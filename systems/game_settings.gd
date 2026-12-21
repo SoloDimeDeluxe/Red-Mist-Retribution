@@ -313,6 +313,7 @@ const TEXTS = {
 	"CREDITS_FANGAME_NOTE": ["Fangame no oficial y gratuito. Los personajes y el universo pertenecen a Project Moon.", "Free, unofficial fangame. The characters and setting belong to Project Moon."],
 	"CREDITS_ART": ["Arte", "Art"],
 	"CREDITS_ART_GEBURA": ["Sprites y retratos de Gebura: Library of Ruina, Project Moon", "Gebura's sprites and portraits: Library of Ruina, Project Moon"],
+	"CREDITS_ART_STAGGER": ["Ícono de Stagger: Limbus Company, Project Moon", "Stagger icon: Limbus Company, Project Moon"],
 	"CREDITS_MUSIC": ["Música", "Music"],
 	"CREDITS_SFX": ["Efectos de sonido", "Sound effects"],
 	"CREDITS_SFX_RAIN": ["Lluvia y pasos bajo la lluvia", "Rain and footsteps in the rain"],

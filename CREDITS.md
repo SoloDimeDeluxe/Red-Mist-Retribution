@@ -10,6 +10,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 
 ## Arte / Art
 - Sprites y retratos de Gebura: Library of Ruina, Project Moon.
+- Ícono de Stagger: Limbus Company, Project Moon.
 
 ## Música / Music
 - Menú principal: "Town - Urban Knights" - Mandraw (Lobotomy Corporation OST, Project Moon).
