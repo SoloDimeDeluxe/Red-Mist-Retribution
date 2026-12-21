@@ -26,6 +26,7 @@ enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION, PLAYER_COUNTER }
 @export var player_settings: Dictionary = {}
 @export var show_hud: bool = false                 # make the HUD visible when this prompt becomes active
 @export var remove_when_done: NodePath             # e.g. a gate wall that opens when the goal is met
+@export var force_stagger_duration: float = 0.0    # if > 0, Gebura gets staggered on entering, for this long
 
 # Abilities to unlock: "variable name:Name shown", for example "has_jump:Salto"
 @export var unlock_on_enter: PackedStringArray = []
@@ -54,6 +55,7 @@ var panel_tween: Tween
 
 
 func _ready() -> void:
+	add_to_group("tutorial_prompts")
 	is_active = start_active
 	# Trigger area
 	var shape = RectangleShape2D.new()
@@ -110,8 +112,11 @@ func _input(event: InputEvent) -> void:
 			# A shared key (A, D, Space...) after using the controller: back to keyboard
 			new_scheme = Scheme.KEYBOARD_MOUSE
 	if new_scheme != scheme:
+		# The scheme is shared by every prompt, so the one that notices the change
+		# has to refresh all of them (before, only the first prompt in the level updated its text)
 		scheme = new_scheme
-		refresh_text()
+		for prompt in get_tree().get_nodes_in_group("tutorial_prompts"):
+			prompt.refresh_text()
 
 
 func _process(_delta: float) -> void:
@@ -147,6 +152,8 @@ func start_phase() -> void:
 		unlock(unlock_on_enter)
 		for key in player_settings:
 			player.set(key, player_settings[key])
+		if force_stagger_duration > 0 and player.has_method("force_stagger"):
+			player.force_stagger(force_stagger_duration)
 		if show_hud:
 			for hud in get_tree().get_nodes_in_group("hud"):
 				hud.visible = true

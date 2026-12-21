@@ -30,6 +30,7 @@ extends Node2D
 @export var stagger_decay_rate: float = 5.0
 @export var staggered_duration: float = 3.0        # helpless for this long when the bar breaks
 @export var staggered_damage_multiplier: float = 2.0  # takes extra damage while staggered (like LoR)
+@export var vulnerable_duration: float = 12.0       # the extra damage lasts this long after the stagger starts
 
 enum AttackState { WAITING, WINDUP, ACTIVE, CLASHING }
 
@@ -46,6 +47,7 @@ var stagger: float = 0.0
 var time_since_parried: float = 0.0
 var is_staggered: bool = false
 var staggered_timer: float = 0.0
+var vulnerable_timer: float = 0.0
 var stagger_icon_tween: Tween
 
 const STAGGER_ICON_SCALE = 0.35
@@ -274,6 +276,9 @@ func stop_warning_flash() -> void:
 # ---------- Stagger ----------
 
 func update_stagger(delta: float) -> void:
+	if vulnerable_timer > 0:
+		vulnerable_timer -= delta
+		update_label()
 	if is_staggered:
 		staggered_timer -= delta
 		if staggered_timer <= 0:
@@ -290,6 +295,7 @@ func break_stagger() -> void:
 	stop_warning_flash()
 	is_staggered = true
 	staggered_timer = staggered_duration
+	vulnerable_timer = vulnerable_duration
 	attack_state = AttackState.WAITING
 	attack_debug.visible = false
 	body_rect.color = Color(0.55, 0.55, 0.6)
@@ -366,21 +372,24 @@ func on_parried(push_direction: int) -> void:
 
 
 func take_hit(damage: int, from_direction: int) -> void:
-	# Staggered enemies take extra damage
-	if is_staggered:
+	# Staggered enemies take extra damage, and it lasts a while after they recover
+	var is_vulnerable = is_staggered or vulnerable_timer > 0
+	if is_vulnerable:
 		damage = int(damage * staggered_damage_multiplier)
 	total_damage += damage
 	hit_count += 1
 	update_label()
 	flash()
 	shake(from_direction)
-	spawn_damage_number(damage, is_staggered)
+	spawn_damage_number(damage, is_vulnerable)
 
 
 func update_label() -> void:
 	var text = "Golpes: %d\nDaño: %d\nStagger: %d/%d" % [hit_count, total_damage, int(stagger), int(max_stagger)]
 	if is_staggered:
 		text += "\n¡STAGGER!"
+	elif vulnerable_timer > 0:
+		text += "\nVulnerable x2: %ds" % int(ceil(vulnerable_timer))
 	elif allow_debug_toggle:
 		# The attack mode line only makes sense where T works (the test room)
 		text += "\nModo: %s (T)" % ("atacando" if is_attack_mode else "quieto")

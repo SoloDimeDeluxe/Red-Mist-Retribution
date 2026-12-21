@@ -23,7 +23,7 @@ size = Vector2(20, 360)
 size = Vector2(20, 360)
 
 [sub_resource type="RectangleShape2D" id="Shape_Ceiling"]
-size = Vector2(9800, 20)
+size = Vector2(10400, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_LowBlock"]
 size = Vector2(44, 36)
@@ -71,17 +71,17 @@ size = Vector2(40, 160)
 size = Vector2(400, 50)
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor4"]
-size = Vector2(1950, 20)
+size = Vector2(2550, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_Gate"]
 size = Vector2(20, 320)
 
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
-level_width = 9800.0
+level_width = 10400.0
 
 [node name="Background" type="ColorRect" parent="."]
-offset_right = 9800.0
+offset_right = 10400.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.13, 0.11, 0.12, 1)
@@ -551,7 +551,7 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(9790, 180)
+position = Vector2(10390, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
 shape = SubResource("Shape_WallRight")
@@ -565,15 +565,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
-position = Vector2(4900.0, 10)
+position = Vector2(5200.0, 10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
 shape = SubResource("Shape_Ceiling")
 
 [node name="ColorRect" type="ColorRect" parent="Ceiling"]
-offset_left = -4900.0
+offset_left = -5200.0
 offset_top = -10.0
-offset_right = 4900.0
+offset_right = 5200.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -800,15 +800,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Floor4" type="StaticBody2D" parent="."]
-position = Vector2(8825.0, 350.0)
+position = Vector2(9125.0, 350.0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor4"]
 shape = SubResource("Shape_Floor4")
 
 [node name="ColorRect" type="ColorRect" parent="Floor4"]
-offset_left = -975.0
+offset_left = -1275.0
 offset_top = -10.0
-offset_right = 975.0
+offset_right = 1275.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -1003,11 +1003,24 @@ done_message = "¡PARRY PERFECTO! Es arriesgado, pero te deja la barra limpia"
 player_settings = {"stagger": 0.0, "stagger_cap": -1.0}
 remove_when_done = NodePath("../../Gate2")
 
+[node name="StaggerPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(9520, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(200, 200)
+message = "¡Quedaste en Stagger! Así no podés moverte, atacar ni bloquear.\nTenés un escape de emergencia: apretá {dash} para salir con un dash.\nCuesta vida, y si tenés poca vida no lo podés usar"
+goal = 3
+goal_counter = "stagger_escape"
+goal_count = 1
+done_message = "¡Bien! Pero ojo: después de un Stagger quedás vulnerable unos 12 segundos\ny recibís el doble de daño, aunque hayas escapado. Con los enemigos pasa lo mismo.\nSi quedás en Stagger, jugá con mucho cuidado"
+player_settings = {"stagger_cap": -1.0}
+force_stagger_duration = 9999.0
+remove_when_done = NodePath("../../Gate3")
+
 [node name="EndPrompt" type="Area2D" parent="Prompts"]
-position = Vector2(9600, 260)
+position = Vector2(10150, 260)
 script = ExtResource("3_prompt")
 area_size = Vector2(240, 200)
-message = "Fin de la sección de bloqueo y parry\n(próximamente: más secciones)"
+message = "Fin de la sección de bloqueo, parry y Stagger\n(próximamente: más secciones)"
 
 [node name="AttackDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(4300, 340)
@@ -1058,6 +1071,20 @@ position = Vector2(9340, 180)
 shape = SubResource("Shape_Gate")
 
 [node name="ColorRect" type="ColorRect" parent="Gate2"]
+offset_left = -10.0
+offset_top = -160.0
+offset_right = 10.0
+offset_bottom = 160.0
+mouse_filter = 2
+color = Color(0.55, 0.2, 0.2, 1)
+
+[node name="Gate3" type="StaticBody2D" parent="."]
+position = Vector2(9900, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gate3"]
+shape = SubResource("Shape_Gate")
+
+[node name="ColorRect" type="ColorRect" parent="Gate3"]
 offset_left = -10.0
 offset_top = -160.0
 offset_right = 10.0

@@ -101,6 +101,8 @@ extends CharacterBody2D
 # the low-HP zone by itself and never leaves you at 1 HP.
 @export var stagger_escape_cost: float = 0.15      # fraction of max HP it costs
 @export var stagger_escape_invulnerability: float = 0.4
+@export var vulnerable_duration: float = 12.0          # after getting staggered, Gebura takes extra damage this long (even if she escapes)
+@export var vulnerable_damage_multiplier: float = 2.0
 
 # Guard-breaking attacks: blocking them breaks the Stagger bar at once (no HP damage).
 # A parry still works, and parrying one is risky, so it clears Gebura's whole Stagger bar as a reward.
@@ -318,6 +320,7 @@ var is_hurt: bool = false
 var hurt_timer: float = 0.0
 var is_staggered: bool = false
 var staggered_timer: float = 0.0
+var vulnerable_timer: float = 0.0   # > 0 while the after-stagger weakness lasts
 var invulnerable_timer: float = 0.0
 
 # Parry state
@@ -2240,6 +2243,9 @@ func update_defense(delta: float) -> void:
 		if staggered_timer <= 0:
 			recover_from_stagger()
 
+	if vulnerable_timer > 0:
+		vulnerable_timer -= delta
+
 	update_debug_stats()
 
 
@@ -2276,6 +2282,10 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 		return
 
 	consecutive_parries = 0
+
+	# After a stagger Gebura stays vulnerable for a while: hits do double damage
+	if vulnerable_timer > 0:
+		damage = int(damage * vulnerable_damage_multiplier)
 
 	if is_blocking and hit_from_front:
 		# Blocked: no HP damage, everything goes to the Stagger bar
@@ -2382,8 +2392,16 @@ func break_stagger() -> void:
 	is_hurt = false
 	is_staggered = true
 	staggered_timer = staggered_duration
+	vulnerable_timer = vulnerable_duration
 	flash_visual(Color(1.0, 0.9, 0.3))
 	show_stagger_icon()
+
+
+# Tutorial helper: stagger Gebura on purpose, for as long as needed
+func force_stagger(duration: float) -> void:
+	stagger = max_stagger
+	break_stagger()
+	staggered_timer = duration
 
 
 func recover_from_stagger() -> void:
@@ -2411,6 +2429,7 @@ func try_stagger_escape() -> void:
 		flash_visual(Color(0.5, 0.5, 0.5))
 		return
 
+	count_action("stagger_escape")
 	var cost = get_stagger_escape_hp_cost()
 	hp -= cost
 	recover_from_stagger()

@@ -118,6 +118,8 @@ func _process(_delta: float) -> void:
 			stagger_text.text = "¡STAGGER! Dash: escapar (-%d vida)" % player.get_stagger_escape_hp_cost()
 		else:
 			stagger_text.text = "¡STAGGER! (vida insuficiente para escapar)"
+	elif player.vulnerable_timer > 0:
+		stagger_text.text = "%d/%d  ¡Vulnerable x2: %ds!" % [int(player.stagger), int(player.max_stagger), int(ceil(player.vulnerable_timer))]
 	else:
 		stagger_text.text = "%d/%d" % [int(player.stagger), int(player.max_stagger)]
 
