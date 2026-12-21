@@ -170,10 +170,9 @@ func handle_jump(delta: float) -> void:
 	if is_attacking and is_on_floor():
 		return
 
-	# Down + jump on a one-way platform drops through it instead of jumping
-	if jump_buffer_timer > 0 and Input.is_action_pressed("move_down") and is_on_one_way_platform():
+	# Pressing down while standing on a one-way platform drops through it
+	if Input.is_action_just_pressed("move_down") and is_on_one_way_platform():
 		drop_through_platform()
-		jump_buffer_timer = 0
 		coyote_timer = 0
 		return
 
@@ -362,11 +361,13 @@ func spawn_dash_ghost() -> void:
 func is_on_one_way_platform() -> bool:
 	if not is_on_floor():
 		return false
-	for i in get_slide_collision_count():
-		var collider = get_slide_collision(i).get_collider()
-		if collider is CollisionObject2D and collider.get_collision_layer_value(2):
-			return true
-	return false
+	# Test a tiny move down (without actually moving) to see what we are standing on.
+	# Slide collisions are not reliable here: standing still on the floor may not register any.
+	var collision = move_and_collide(Vector2(0, 2), true)
+	if collision == null:
+		return false
+	var collider = collision.get_collider()
+	return collider is CollisionObject2D and collider.get_collision_layer_value(2)
 
 
 func drop_through_platform() -> void:
