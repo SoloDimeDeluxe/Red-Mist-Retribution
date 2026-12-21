@@ -64,6 +64,11 @@ extends CharacterBody2D
 @export var focus_duration: float = 8.0            # how long the buff lasts
 @export var focus_cooldown: float = 14.0           # counted from the moment it is cast
 @export var focus_damage_multiplier: float = 1.3
+# Empowered Focus: winning a clash with Focus Spirit (walking into an attack) gives a stronger buff
+@export var focus_empowered_damage_multiplier: float = 1.5
+@export var focus_empowered_extra_duration: float = 4.0
+@export var focus_empowered_strength: int = 3      # like LoR's "gain 3 Strength": +1 to every clash roll
+@export var focus_empowered_cooldown_refund: float = 0.5  # fraction of the cooldown given back
 
 # Onrush: Gebura drifts forward dragging her blade (you can steer it).
 # On contact she strikes, and if the strike connects she drifts again automatically, harder each time.
@@ -296,6 +301,7 @@ var is_focusing: bool = false                      # casting (can't act)
 var focus_cast_timer: float = 0.0
 var focus_active_timer: float = 0.0                # > 0 while the buff is on
 var focus_cooldown_timer: float = 0.0
+var focus_empowered: bool = false                  # current buff came from winning a clash
 
 # Focus Spirit effect nodes (built in code, see setup_focus_effects)
 var focus_aura_particles: CPUParticles2D
@@ -1401,23 +1407,46 @@ func update_focus(delta: float) -> void:
 			end_focus_buff()
 
 
-func finish_focus() -> void:
+func finish_focus(empowered: bool = false) -> void:
 	is_focusing = false
+	focus_empowered = empowered
 	focus_active_timer = focus_duration
 	focus_cooldown_timer = focus_cooldown
+	if empowered:
+		focus_active_timer += focus_empowered_extra_duration
+		focus_cooldown_timer *= 1.0 - focus_empowered_cooldown_refund
+		spawn_floating_text("¡FOCUS POTENCIADO!", Color(1.0, 0.75, 0.3))
 	play_focus_burst_effect()
 	start_focus_aura()
+	set_aura_empowered(empowered)
 
 
 func end_focus_buff() -> void:
 	focus_active_timer = 0.0
+	focus_empowered = false
 	stop_focus_aura()
+
+
+func set_aura_empowered(empowered: bool) -> void:
+	# Empowered aura burns hotter: orange-gold flames instead of plain red
+	if empowered:
+		focus_aura_material.set_shader_parameter("bright_color", Color(1.0, 0.55, 0.15, 0.95))
+		focus_aura_material.set_shader_parameter("dark_color", Color(0.75, 0.08, 0.04, 0.9))
+	else:
+		focus_aura_material.set_shader_parameter("bright_color", Color(1.0, 0.1, 0.08, 0.95))
+		focus_aura_material.set_shader_parameter("dark_color", Color(0.42, 0.02, 0.03, 0.85))
+
+
+func get_effective_strength() -> int:
+	if focus_empowered and focus_active_timer > 0:
+		return strength + focus_empowered_strength
+	return strength
 
 
 func get_damage_multiplier() -> float:
 	var multiplier = 1.0
 	if focus_active_timer > 0:
-		multiplier *= focus_damage_multiplier
+		multiplier *= focus_empowered_damage_multiplier if focus_empowered else focus_damage_multiplier
 	if is_ego_active:
 		multiplier *= ego_damage_multiplier
 	return multiplier
@@ -1830,8 +1859,9 @@ func roll_die(die: Array, bonus: int) -> int:
 
 func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	var enemy_strength = enemy.get("strength") if enemy.get("strength") != null else 0
-	var my_bonus = max(0, (strength - enemy_strength) / 3)
-	var enemy_bonus = max(0, (enemy_strength - strength) / 3)
+	var my_strength = get_effective_strength()
+	var my_bonus = max(0, (my_strength - enemy_strength) / 3)
+	var enemy_bonus = max(0, (enemy_strength - my_strength) / 3)
 
 	# Face each other at a fixed distance and zoom in
 	facing_direction = 1 if enemy.global_position.x > global_position.x else -1
@@ -1904,7 +1934,7 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	# Focus Spirit: winning the clash completes the focus (buff on); losing it wastes it
 	if clash_from_focus:
 		if gebura_won:
-			finish_focus()
+			finish_focus(true)
 		else:
 			focus_cooldown_timer = focus_cooldown
 		clash_from_focus = false

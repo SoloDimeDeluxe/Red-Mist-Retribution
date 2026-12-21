@@ -167,7 +167,8 @@ func update_abilities() -> void:
 	var lines = []
 	if player.has_focus_spirit:
 		if player.focus_active_timer > 0:
-			lines.append("Focus Spirit (Q): activo %.1fs" % player.focus_active_timer)
+			var empowered_text = " (potenciado)" if player.focus_empowered else ""
+			lines.append("Focus Spirit (Q): activo %.1fs%s" % [player.focus_active_timer, empowered_text])
 		else:
 			lines.append(cooldown_text("Focus Spirit", "Q", player.focus_cooldown_timer))
 	if player.has_onrush:
