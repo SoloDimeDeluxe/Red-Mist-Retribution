@@ -513,10 +513,14 @@ func update_attack(delta: float) -> void:
 	if current_attack.get("is_spear", false):
 		is_active = update_spear_jabs()
 
-	# Level Slash: show the swing effect the moment the hit comes out
-	if combo_step > 0 and not attack_effect_spawned and attack_timer >= current_attack["active_start"]:
-		attack_effect_spawned = true
-		spawn_level_slash_effect(combo_step)
+	# Show the swing effect the moment the hit comes out
+	if not attack_effect_spawned and attack_timer >= current_attack["active_start"]:
+		if combo_step > 0:
+			attack_effect_spawned = true
+			spawn_level_slash_effect(combo_step)
+		elif current_attack.get("is_upstanding", false):
+			attack_effect_spawned = true
+			spawn_upstanding_effect(air_slash_count)
 	hitbox_debug.visible = is_active and show_attack_debug
 	if is_active:
 		check_hits()
@@ -557,6 +561,9 @@ func check_hits() -> void:
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
 			# The last hit of Level Slash sweeps the target off its feet
 			if combo_step == GROUND_COMBO.size() and target.has_method("knock_up"):
+				target.knock_up()
+			# So does the last floating slash of Upstanding Slash
+			if current_attack.get("is_upstanding", false) and air_slash_count == upstanding_hover_hits and target.has_method("knock_up"):
 				target.knock_up()
 			apply_hitstop()
 
@@ -789,6 +796,60 @@ func spawn_level_slash_effect(step: int) -> void:
 			spawn_white_swoosh(front, 30.0)
 			for i in 3:
 				spawn_mimicry_eye(front + Vector2(randf_range(-16, 16), randf_range(-14, 12)))
+
+
+# --- Upstanding Slash visuals (based on Archived): a wide red whirl, then a huge vertical arc ---
+
+func make_ellipse_ring(radius_x: float, radius_y: float, thickness: float, color: Color) -> Polygon2D:
+	var points = PackedVector2Array()
+	var steps = 40
+	for i in steps + 1:
+		var angle = TAU * i / steps
+		points.append(Vector2(cos(angle) * radius_x, sin(angle) * radius_y))
+	for i in range(steps, -1, -1):
+		var angle = TAU * i / steps
+		points.append(Vector2(cos(angle) * (radius_x - thickness), sin(angle) * max(radius_y - thickness * 0.4, 1.0)))
+	var polygon = Polygon2D.new()
+	polygon.polygon = points
+	polygon.color = color
+	return polygon
+
+
+func spawn_red_whirl() -> void:
+	# Wide flat ring of red around Gebura, like the spinning vortex in the GIF
+	var whirl = Node2D.new()
+	whirl.position = global_position + Vector2(0, 8)
+	whirl.scale = Vector2(0.6, 0.6)
+	whirl.add_child(make_ellipse_ring(46.0, 15.0, 12.0, Color(0.12, 0.0, 0.02, 0.85)))
+	whirl.add_child(make_ellipse_ring(42.0, 13.0, 9.0, Color(1.0, 0.1, 0.08, 0.95)))
+	get_parent().add_child(whirl)
+
+	var tween = whirl.create_tween().set_parallel(true)
+	tween.tween_property(whirl, "scale", Vector2(1.15, 1.15), 0.22).set_ease(Tween.EASE_OUT)
+	tween.tween_property(whirl, "modulate:a", 0.0, 0.2).set_delay(0.1)
+	tween.chain().tween_callback(whirl.queue_free)
+
+	spawn_white_swoosh(global_position + Vector2(0, 8), 40.0)
+	for i in 3:
+		var angle = randf_range(0.0, TAU)
+		spawn_mimicry_eye(global_position + Vector2(cos(angle) * 38.0, 8.0 + sin(angle) * 12.0))
+
+
+func spawn_upstanding_effect(slash_number: int) -> void:
+	var front = global_position + Vector2(facing_direction * 24, -4)
+	if slash_number == upstanding_hover_hits:
+		# Last floating slash: huge arc going up and over, with a shock ring
+		spawn_crescent(44.0, 12.0, -80.0, 0.28)
+		spawn_shock_ring(front)
+		for i in 2:
+			spawn_mimicry_eye(front + Vector2(randf_range(-12, 12), randf_range(-30, 0)))
+	elif slash_number % 2 == 1:
+		# Side strike: wide red whirl around her
+		spawn_red_whirl()
+	else:
+		# Rising arc
+		spawn_crescent(34.0, 8.0, -55.0, 0.2)
+		spawn_mimicry_eye(front + Vector2(randf_range(-8, 8), randf_range(-20, 0)))
 
 
 func spawn_hit_impact(world_position: Vector2) -> void:
