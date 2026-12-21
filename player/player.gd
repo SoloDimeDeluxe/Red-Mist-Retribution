@@ -41,8 +41,8 @@ extends CharacterBody2D
 # Health and Stagger
 @export var max_hp: int = 100
 @export var max_stagger: float = 100.0
-@export var stagger_decay_delay: float = 1.0       # seconds without being hit before the bar drains
-@export var stagger_decay_rate: float = 20.0       # stagger points drained per second
+@export var stagger_decay_delay: float = 2.5       # seconds without being hit before the bar drains
+@export var stagger_decay_rate: float = 8.0        # stagger points drained per second
 @export var staggered_duration: float = 1.2        # how long Gebura is stunned when the bar breaks
 @export var hurt_duration: float = 0.3             # hitstun after an unblocked hit
 @export var invulnerability_time: float = 0.6      # i-frames after taking HP damage
