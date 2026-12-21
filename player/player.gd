@@ -95,6 +95,11 @@ extends CharacterBody2D
 @export var clash_distance: float = 90.0           # how close they must be
 @export var clash_round_time: float = 0.75         # time per pair of dice
 
+# Focus Spirit can clash while she is focusing, with its LoR dice: a Block die and a Slash die.
+# A die with "block" as third value doesn't hit: winning with it staggers the enemy by the difference,
+# losing with it only lets the difference through.
+const FOCUS_SPIRIT_DICE = [[8, 12, "block"], [5, 7]]
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -324,6 +329,7 @@ var is_clashing: bool = false
 var clash_enemy: Node2D = null
 var clash_my_page: String = ""
 var clash_ui: CanvasLayer = null
+var clash_from_focus: bool = false
 
 # Drop-through state
 var drop_through_timer: float = 0.0
@@ -1381,6 +1387,10 @@ func update_focus(delta: float) -> void:
 		focus_cooldown_timer -= delta
 
 	if is_focusing:
+		# An enemy swinging right now clashes with the focus
+		try_start_clash_on_attack()
+		if is_clashing:
+			return
 		focus_cast_timer -= delta
 		if focus_cast_timer <= 0:
 			finish_focus()
@@ -1773,7 +1783,12 @@ func try_start_clash_on_attack() -> void:
 # (Measuring from the start only would leave out attacks with a long windup or a rush,
 # like Spear, Vertical and Horizontal.)
 func is_clash_ready() -> bool:
-	if is_clashing or not is_attacking or not current_attack.has("dice"):
+	if is_clashing:
+		return false
+	# Focus Spirit clashes during its whole cast
+	if is_focusing:
+		return true
+	if not is_attacking or not current_attack.has("dice"):
 		return false
 	return attack_timer <= current_attack["active_start"] + clash_window
 
@@ -1786,8 +1801,15 @@ func can_clash_with(enemy: Node2D) -> bool:
 func start_clash(enemy: Node2D) -> void:
 	is_clashing = true
 	clash_enemy = enemy
-	var my_dice: Array = current_attack["dice"]
-	clash_my_page = current_attack.get("page", "Ataque")
+	var my_dice: Array
+	clash_from_focus = is_focusing
+	if clash_from_focus:
+		my_dice = FOCUS_SPIRIT_DICE
+		clash_my_page = "Focus Spirit"
+		is_focusing = false
+	else:
+		my_dice = current_attack["dice"]
+		clash_my_page = current_attack.get("page", "Ataque")
 	var enemy_dice: Array = enemy.enter_clash()
 
 	# Gebura's own attack is replaced by the clash
@@ -1796,6 +1818,10 @@ func start_clash(enemy: Node2D) -> void:
 	is_blocking = false
 	hitbox_debug.visible = false
 	run_clash(my_dice, enemy_dice, enemy)
+
+
+func is_block_die(die: Array) -> bool:
+	return die.size() > 2 and die[2] == "block"
 
 
 func roll_die(die: Array, bonus: int) -> int:
@@ -1835,15 +1861,24 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 		var enemy_roll = roll_die(enemy_dice[enemy_index], enemy_bonus)
 		await clash_ui.roll(my_roll, enemy_roll, clash_round_time * 0.5)
 
+		var my_die_is_block = is_block_die(my_dice[my_index])
 		if my_roll > enemy_roll:
 			my_wins += 1
 			enemy_index += 1          # the enemy's die breaks, Gebura's stays
-			gebura_clash_hit(enemy, my_roll, pair_count)
+			if my_die_is_block:
+				# Block die wins: no damage, but the enemy is staggered by the difference
+				set_pose("block")
+				spawn_sparks(Color(0.5, 0.8, 1.0), 12, (global_position + enemy.global_position + Vector2(0, -23)) / 2.0)
+				if enemy.has_method("add_clash_stagger"):
+					enemy.add_clash_stagger(my_roll - enemy_roll)
+			else:
+				gebura_clash_hit(enemy, my_roll, pair_count)
 			clash_ui.break_die("enemy")
 		elif enemy_roll > my_roll:
 			enemy_wins += 1
 			my_index += 1             # Gebura's die breaks, the enemy's stays
-			enemy_clash_hit(enemy, enemy_roll)
+			# A losing block die still soaks up part of the hit
+			enemy_clash_hit(enemy, enemy_roll - my_roll if my_die_is_block else enemy_roll)
 			clash_ui.break_die("gebura")
 		else:
 			my_index += 1             # tie: both break
@@ -1866,6 +1901,13 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	if gebura_won:
 		add_emotion(emotion_gain_clash)
 		spawn_floating_text("¡CLASH GANADO!", Color(1.0, 0.9, 0.4))
+	# Focus Spirit: winning the clash completes the focus (buff on); losing it wastes it
+	if clash_from_focus:
+		if gebura_won:
+			finish_focus()
+		else:
+			focus_cooldown_timer = focus_cooldown
+		clash_from_focus = false
 	clash_ui.close()
 	clash_ui = null
 	var finish = create_tween()

@@ -8,6 +8,12 @@ const PANEL_SIZE = Vector2(250, 66)
 const GEBURA_COLOR = Color(0.95, 0.25, 0.15)
 const ENEMY_COLOR = Color(0.7, 0.7, 0.8)
 const WIN_COLOR = Color(1.0, 0.85, 0.3)
+const BLOCK_COLOR = Color(0.4, 0.75, 1.0)
+
+
+func die_color(die: Array, side_color: Color) -> Color:
+	# Block dice show in blue (like the shield dice in LoR)
+	return BLOCK_COLOR if die.size() > 2 and die[2] == "block" else side_color
 
 var sides: Dictionary = {}
 
@@ -130,7 +136,10 @@ func refresh_side(key: String) -> void:
 	side["value_label"].remove_theme_color_override("font_color")
 	side["value_label"].add_theme_color_override("font_color", Color.WHITE)
 	if index < dice.size():
+		var color = die_color(dice[index], side["color"])
 		side["range_label"].text = "%d~%d" % [dice[index][0], dice[index][1]]
+		side["range_label"].add_theme_color_override("font_color", color)
+		big.get_child(1).default_color = color   # hexagon border
 	else:
 		# Out of dice
 		side["range_label"].text = ""
@@ -142,7 +151,7 @@ func refresh_side(key: String) -> void:
 	for child in queue.get_children():
 		child.queue_free()
 	for i in range(index + 1, dice.size()):
-		var small = make_hexagon(9.0, side["color"])
+		var small = make_hexagon(9.0, die_color(dice[i], side["color"]))
 		small.position = Vector2((i - index - 1) * 24.0, 0)
 		var small_label = make_label("%d~%d" % [dice[i][0], dice[i][1]], 7, Color.WHITE)
 		small_label.position = Vector2(-12, -6)

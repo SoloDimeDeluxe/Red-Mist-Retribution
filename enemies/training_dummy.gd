@@ -175,6 +175,17 @@ func exit_clash() -> void:
 		body_rect.color = Color.WHITE
 
 
+# Gebura won a clash pair with a block die: stagger damage equal to the difference
+func add_clash_stagger(amount: float) -> void:
+	time_since_parried = 0.0
+	stagger += amount
+	if stagger >= max_stagger:
+		stagger = max_stagger
+		break_stagger()
+	else:
+		update_label()
+
+
 func get_clash_page_name() -> String:
 	return guard_break_page_name if guard_break_attacks else clash_page_name
 
