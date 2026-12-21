@@ -73,10 +73,14 @@ func build() -> void:
 	location.add_theme_color_override("font_color", Color(0.92, 0.88, 0.85))
 	location.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	location.add_theme_constant_override("outline_size", 3)
-	location.position = Vector2(400, 8)
-	location.size = Vector2(230, 14)
 	location.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	root.add_child(location)
+	# Pinned to the top right corner and growing to the left, so long names never get cut
+	location.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	location.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	location.offset_right = -8
+	location.offset_left = -8
+	location.offset_top = 8
 
 	# Music credit, bottom left
 	var credit = Label.new()

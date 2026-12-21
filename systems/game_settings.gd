@@ -190,7 +190,7 @@ static func apply_fps_overlay(tree: SceneTree) -> void:
 		fps_overlay = CanvasLayer.new()
 		fps_overlay.layer = 100
 		var label = Label.new()
-		label.position = Vector2(590, 2)
+		label.position = Vector2(4, 348)      # bottom left, out of the way of the HUD and the labels
 		label.add_theme_font_size_override("font_size", 8)
 		label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 		label.add_theme_constant_override("outline_size", 3)
