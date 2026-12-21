@@ -25,6 +25,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Choque de espadas del clash: "SwordClash" - amaiguri, freesound.org/people/amaiguri/sounds/518992/ (licencia a confirmar en la página).
 
 - Stagger: "Staggered" - Limbus Company SFX, Project Moon.
+- Dash: "Whoosh Short 5" - Mellau, freesound.org/people/mellau/sounds/530448/ (CC BY-NC 4.0: solo uso no comercial).
 
 ## Hecho con / Made with
 - Godot Engine (licencia MIT) - https://godotengine.org/license

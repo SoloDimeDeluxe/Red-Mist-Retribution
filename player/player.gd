@@ -730,6 +730,24 @@ static func play_stagger_sound(owner_node: Node, volume_db: float = -3.0) -> voi
 	player.finished.connect(player.queue_free)
 
 
+# Dash sound (also plays on the stagger escape, which is a dash too).
+# Sound: "Whoosh Short 5" - Mellau (freesound.org, CC BY-NC 4.0)
+const DASH_SOUND = preload("res://assets/audio/sfx/dash_whoosh.ogg")
+@export var dash_sound_volume_db: float = -6.0
+var dash_sound_player: AudioStreamPlayer
+
+
+func play_dash_sound() -> void:
+	if dash_sound_player == null:
+		dash_sound_player = AudioStreamPlayer.new()
+		dash_sound_player.bus = "SFX"
+		dash_sound_player.stream = DASH_SOUND
+		add_child(dash_sound_player)
+	dash_sound_player.pitch_scale = randf_range(0.95, 1.08)
+	dash_sound_player.volume_db = dash_sound_volume_db
+	dash_sound_player.play()
+
+
 # ---------- Level Slash ----------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1037,6 +1055,7 @@ func handle_dash_input() -> void:
 
 
 func start_dash() -> void:
+	play_dash_sound()
 	is_blocking = false
 	is_dashing = true
 	dash_timer = dash_duration
