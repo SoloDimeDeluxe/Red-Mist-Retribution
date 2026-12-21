@@ -229,8 +229,9 @@ var focus_cooldown_timer: float = 0.0
 
 # Focus Spirit effect nodes (built in code, see setup_focus_effects)
 var focus_aura_particles: CPUParticles2D
-var focus_glow: Sprite2D
-var focus_glow_tween: Tween
+var focus_aura_sprite: Sprite2D                    # copy of Gebura's sprite with the aura shader, behind her
+var focus_aura_material: ShaderMaterial
+var focus_aura_tween: Tween
 
 # Drop-through state
 var drop_through_timer: float = 0.0
@@ -726,23 +727,23 @@ func setup_focus_effects() -> void:
 	# Red flames rising around Gebura while the buff is active (drawn behind her)
 	focus_aura_particles = CPUParticles2D.new()
 	focus_aura_particles.emitting = false
-	focus_aura_particles.amount = 48
+	focus_aura_particles.amount = 24
 	focus_aura_particles.lifetime = 0.9
 	focus_aura_particles.texture = soft_dot
 	focus_aura_particles.material = make_additive_material()
 	focus_aura_particles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	focus_aura_particles.position = Vector2(0, 14)
 	focus_aura_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	focus_aura_particles.emission_rect_extents = Vector2(14, 10)
+	focus_aura_particles.emission_rect_extents = Vector2(10, 16)
 	focus_aura_particles.direction = Vector2(0, -1)
 	focus_aura_particles.spread = 18.0
 	focus_aura_particles.gravity = Vector2(0, -60)
 	focus_aura_particles.initial_velocity_min = 20.0
 	focus_aura_particles.initial_velocity_max = 50.0
-	focus_aura_particles.scale_amount_min = 0.5
-	focus_aura_particles.scale_amount_max = 1.1
+	focus_aura_particles.scale_amount_min = 0.25
+	focus_aura_particles.scale_amount_max = 0.55
 	var flame_colors = Gradient.new()
-	flame_colors.set_color(0, Color(1.0, 0.25, 0.15, 0.9))
+	flame_colors.set_color(0, Color(1.0, 0.25, 0.15, 0.6))
 	flame_colors.set_color(1, Color(0.6, 0.0, 0.0, 0.0))
 	focus_aura_particles.color_ramp = flame_colors
 	var shrink = Curve.new()
@@ -752,15 +753,28 @@ func setup_focus_effects() -> void:
 	add_child(focus_aura_particles)
 	move_child(focus_aura_particles, 0)
 
-	# Soft red glow behind her body
-	focus_glow = Sprite2D.new()
-	focus_glow.texture = make_soft_circle_texture(64, Color(1.0, 0.15, 0.1, 0.7), Color(1.0, 0.0, 0.0, 0.0))
-	focus_glow.material = make_additive_material()
-	focus_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	focus_glow.scale = Vector2(1.0, 1.4)
-	focus_glow.visible = false
-	add_child(focus_glow)
-	move_child(focus_glow, 0)
+	# Aura that hugs her silhouette: a copy of her sprite with a shader, placed right behind her
+	var noise = FastNoiseLite.new()
+	noise.frequency = 0.04
+	var noise_texture = NoiseTexture2D.new()
+	noise_texture.noise = noise
+	noise_texture.seamless = true
+	noise_texture.width = 128
+	noise_texture.height = 128
+
+	focus_aura_material = ShaderMaterial.new()
+	focus_aura_material.shader = preload("res://player/focus_aura.gdshader")
+	focus_aura_material.set_shader_parameter("noise_tex", noise_texture)
+	focus_aura_material.set_shader_parameter("intensity", 0.0)
+
+	focus_aura_sprite = Sprite2D.new()
+	focus_aura_sprite.material = focus_aura_material
+	focus_aura_sprite.centered = false
+	focus_aura_sprite.scale = sprite.scale
+	focus_aura_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	focus_aura_sprite.visible = false
+	visual.add_child(focus_aura_sprite)
+	visual.move_child(focus_aura_sprite, sprite.get_index())   # just behind the real sprite
 
 
 func spawn_effect_circle(color: Color, start_scale: float, end_scale: float, duration: float, behind: bool) -> void:
@@ -812,25 +826,32 @@ func play_focus_burst_effect() -> void:
 
 func start_focus_aura() -> void:
 	focus_aura_particles.emitting = true
-	focus_glow.visible = true
-	focus_glow.modulate.a = 0.0
-	if focus_glow_tween:
-		focus_glow_tween.kill()
-	# Fade in, then pulse for as long as the buff lasts
-	focus_glow_tween = create_tween()
-	focus_glow_tween.tween_property(focus_glow, "modulate:a", 1.0, 0.2)
-	focus_glow_tween.tween_property(focus_glow, "modulate:a", 0.6, 0.5)
-	focus_glow_tween.tween_property(focus_glow, "modulate:a", 1.0, 0.5)
-	focus_glow_tween.set_loops()
+	focus_aura_sprite.visible = true
+	sync_aura_sprite()
+	if focus_aura_tween:
+		focus_aura_tween.kill()
+	# Fade in, then breathe a little for as long as the buff lasts
+	focus_aura_tween = create_tween()
+	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", 1.0, 0.2)
+	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", 0.75, 0.6)
+	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", 1.0, 0.6)
+	focus_aura_tween.set_loops()
 
 
 func stop_focus_aura() -> void:
 	focus_aura_particles.emitting = false
-	if focus_glow_tween:
-		focus_glow_tween.kill()
-	focus_glow_tween = create_tween()
-	focus_glow_tween.tween_property(focus_glow, "modulate:a", 0.0, 0.4)
-	focus_glow_tween.tween_callback(func(): focus_glow.visible = false)
+	if focus_aura_tween:
+		focus_aura_tween.kill()
+	focus_aura_tween = create_tween()
+	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", 0.0, 0.4)
+	focus_aura_tween.tween_callback(func(): focus_aura_sprite.visible = false)
+
+
+func sync_aura_sprite() -> void:
+	# The aura copy always shows the same pose as Gebura
+	if focus_aura_sprite:
+		focus_aura_sprite.texture = sprite.texture
+		focus_aura_sprite.offset = sprite.offset
 
 
 # ---------- Block, Stagger and taking damage ----------
@@ -1117,6 +1138,7 @@ func set_pose(pose_name: String) -> void:
 	var pose_data: Dictionary = poses.get(pose_name, poses["idle"])
 	sprite.texture = pose_data["texture"]
 	sprite.offset = pose_data["offset"]
+	sync_aura_sprite()
 
 
 func count_frames(prefix: String) -> int:
