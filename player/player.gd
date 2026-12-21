@@ -87,6 +87,14 @@ extends CharacterBody2D
 # A parry still works, and parrying one is risky, so it clears Gebura's whole Stagger bar as a reward.
 @export var parry_beats_guard_break: bool = true
 
+# Clashes (like Library of Ruina): if Gebura and an enemy attack at almost the same time and close
+# to each other, they clash: each side rolls its attack's dice one by one and the higher roll hits.
+# "dice" in every attack is a list of [min, max]. Every 3 points of Strength over the enemy = +1 per roll.
+@export var strength: int = 0
+@export var clash_window: float = 0.2              # how close in time both attacks must start
+@export var clash_distance: float = 90.0           # how close they must be
+@export var clash_round_time: float = 0.75         # time per pair of dice
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -174,29 +182,29 @@ const APPEARANCES = {
 # windup_pose is shown before active_start (empty = use the main pose from the start).
 # hitbox_offset is for facing right; it gets mirrored when facing left.
 const GROUND_COMBO = [
-	{"windup_pose": "", "pose": "slash", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
+	{"dice": [[5, 9], [5, 8]], "windup_pose": "", "pose": "slash", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
 		"damage": 10, "lunge": 80.0, "hitbox_offset": Vector2(24, -4), "hitbox_size": Vector2(40, 34)},
-	{"windup_pose": "", "pose": "pierce", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
+	{"dice": [[5, 9], [5, 8]], "windup_pose": "", "pose": "pierce", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
 		"damage": 10, "lunge": 100.0, "hitbox_offset": Vector2(30, -2), "hitbox_size": Vector2(52, 20)},
-	{"windup_pose": "blunt", "pose": "slash", "duration": 0.45, "active_start": 0.14, "active_end": 0.24,
+	{"dice": [[5, 9], [5, 8]], "windup_pose": "blunt", "pose": "slash", "duration": 0.45, "active_start": 0.14, "active_end": 0.24,
 		"damage": 20, "lunge": 160.0, "hitbox_offset": Vector2(26, -6), "hitbox_size": Vector2(48, 40)},
 ]
 
 # Upward slash (hold up + attack), on the ground or in the air
 # Wind up low (slash pose), then the blade goes up (blunt pose, or vertical_1 for Mimicry / E.G.O.)
-const UP_ATTACK = {"windup_pose": "slash", "pose": "blunt", "duration": 0.30, "active_start": 0.07, "active_end": 0.17,
+const UP_ATTACK = {"dice": [[5, 9], [5, 8]], "windup_pose": "slash", "pose": "blunt", "duration": 0.30, "active_start": 0.07, "active_end": 0.17,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(4, -40), "hitbox_size": Vector2(44, 36),
 	"is_up_attack": true}
 
 # Spear: fast thrust forward that ignores gravity and goes through enemies
 # Startup (magic circle) -> rush forward -> three consecutive jabs, each one hitting again and harder.
-const SPEAR_ATTACK = {"windup_pose": "move", "pose": "pierce", "duration": 0.55, "active_start": 0.08, "active_end": 0.43,
+const SPEAR_ATTACK = {"dice": [[3, 8], [3, 7], [3, 7]], "windup_pose": "move", "pose": "pierce", "duration": 0.55, "active_start": 0.08, "active_end": 0.43,
 	"damage": 6, "lunge": 0.0, "hitbox_offset": Vector2(34, -2), "hitbox_size": Vector2(64, 22),
 	"is_spear": true, "rush_start": 0.08, "rush_end": 0.2,
 	"jab_times": [0.12, 0.24, 0.36], "jab_damage": [6, 7, 8], "jab_active_time": 0.07}
 
 # Upstanding Slash: chainable air slash that keeps Gebura slightly suspended
-const UPSTANDING_SLASH = {"windup_pose": "", "pose": "slash", "duration": 0.26, "active_start": 0.04, "active_end": 0.14,
+const UPSTANDING_SLASH = {"dice": [[6, 10], [6, 9]], "windup_pose": "", "pose": "slash", "duration": 0.26, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(24, -6), "hitbox_size": Vector2(42, 38),
 	"is_upstanding": true}
 
@@ -204,20 +212,20 @@ const UPSTANDING_SLASH = {"windup_pose": "", "pose": "slash", "duration": 0.26, 
 # For now they are triggered with the debug keys; later they will need a full Rage Bar.
 # Vertical (based on Archived's "Goodbye"): dark windup with purple afterimages, a flurry of quick cuts,
 # then one huge finishing split with a beam across the screen. Hits use the same "jab" system as Spear.
-const GREATER_SPLIT_VERTICAL = {"windup_pose": "", "pose": "idle", "duration": 1.3, "active_start": 0.3, "active_end": 1.0,
+const GREATER_SPLIT_VERTICAL = {"dice": [[20, 39]], "windup_pose": "", "pose": "idle", "duration": 1.3, "active_start": 0.3, "active_end": 1.0,
 	"damage": 6, "lunge": 120.0, "hitbox_offset": Vector2(34, -20), "hitbox_size": Vector2(72, 80),
 	"frame_prefix": "vertical", "frame_time": 0.2,
 	"jab_times": [0.3, 0.38, 0.46, 0.54, 0.62, 0.85], "jab_damage": [6, 6, 6, 6, 6, 45], "jab_active_time": 0.07,
 	"afterimage_color": Color(0.55, 0.2, 0.85, 0.5), "afterimage_until": 0.7}
 # Horizontal (based on Archived): a long charge with the blade raised, then ONE enormous spinning cut
 # that hits everything around her (both sides) and knocks them down.
-const GREATER_SPLIT_HORIZONTAL = {"windup_pose": "blunt", "pose": "idle", "duration": 1.1, "active_start": 0.5, "active_end": 0.6,
+const GREATER_SPLIT_HORIZONTAL = {"dice": [[28, 42]], "windup_pose": "blunt", "pose": "idle", "duration": 1.1, "active_start": 0.5, "active_end": 0.6,
 	"damage": 50, "lunge": 0.0, "hitbox_offset": Vector2(0, -10), "hitbox_size": Vector2(640, 130),
 	"frame_prefix": "horizontal", "frame_time": 0.1,
 	"afterimage_color": Color(0.55, 0.2, 0.85, 0.45), "afterimage_until": 0.5, "knocks_up": true}
 
 # Single attack while airborne (before Upstanding Slash is unlocked: one per jump) (one per jump until Upstanding Slash is unlocked)
-const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
+const AIR_ATTACK = {"dice": [[6, 10], [6, 9]], "windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(22, 0), "hitbox_size": Vector2(40, 40)}
 
 @onready var visual: Node2D = $Visual
@@ -311,6 +319,10 @@ var appearance_before_ego: String = "mimicry"
 var vertical_cooldown_timer: float = 0.0
 var horizontal_cooldown_timer: float = 0.0
 
+# Clash state
+var is_clashing: bool = false
+var clash_enemy: Node2D = null
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
@@ -327,6 +339,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Everything stops while a clash sequence plays (it drives the poses itself)
+	if is_clashing:
+		velocity = Vector2.ZERO
+		visual.scale.x = -facing_direction
+		return
+
 	update_timers(delta)
 	update_defense(delta)
 
@@ -565,6 +583,10 @@ func start_attack(attack_data: Dictionary) -> void:
 	attack_hitbox.position = Vector2(hitbox_offset.x * facing_direction, hitbox_offset.y)
 	hitbox_debug.size = hitbox_size
 	hitbox_debug.position = -hitbox_size / 2
+
+	# An attack started right as an enemy is swinging: clash!
+	if attack_data.has("dice") and not is_clashing:
+		try_start_clash_on_attack()
 
 
 func update_attack(delta: float) -> void:
@@ -1724,6 +1746,156 @@ func stop_onrush_trail() -> void:
 	tween.tween_callback(old_trail.queue_free)
 
 
+# ---------- Clashes ----------
+
+func is_facing_and_close(enemy: Node2D) -> bool:
+	var to_enemy = enemy.global_position - global_position
+	return abs(to_enemy.x) <= clash_distance and abs(to_enemy.y + 23) <= 50 and sign(to_enemy.x) == facing_direction
+
+
+# Gebura just started an attack: is an enemy about to swing too?
+func try_start_clash_on_attack() -> void:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy.has_method("can_clash_now") and enemy.can_clash_now(clash_window) and is_facing_and_close(enemy):
+			start_clash(enemy)
+			return
+
+
+# An enemy just swung: did Gebura start an attack a moment ago? (called by enemies)
+func can_clash_with(enemy: Node2D) -> bool:
+	if is_clashing or not is_attacking or not current_attack.has("dice"):
+		return false
+	return attack_timer <= clash_window and is_facing_and_close(enemy)
+
+
+func start_clash(enemy: Node2D) -> void:
+	is_clashing = true
+	clash_enemy = enemy
+	var my_dice: Array = current_attack["dice"]
+	var enemy_dice: Array = enemy.enter_clash()
+
+	# Gebura's own attack is replaced by the clash
+	is_attacking = false
+	is_hovering = false
+	is_blocking = false
+	hitbox_debug.visible = false
+	run_clash(my_dice, enemy_dice, enemy)
+
+
+func roll_die(die: Array, bonus: int) -> int:
+	return randi_range(die[0], die[1]) + bonus
+
+
+func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
+	var enemy_strength = enemy.get("strength") if enemy.get("strength") != null else 0
+	var my_bonus = max(0, (strength - enemy_strength) / 3)
+	var enemy_bonus = max(0, (enemy_strength - strength) / 3)
+
+	# Face each other at a fixed distance and zoom in
+	facing_direction = 1 if enemy.global_position.x > global_position.x else -1
+	var stand_position = Vector2(enemy.global_position.x - facing_direction * 46, global_position.y)
+	set_pose("idle")
+	var setup = create_tween().set_parallel(true)
+	setup.tween_property(self, "global_position", stand_position, 0.12)
+	setup.tween_property(camera, "zoom", Vector2(1.35, 1.35), 0.15)
+	spawn_floating_text("CLASH!", Color(1.0, 0.85, 0.3))
+	await get_tree().create_timer(0.35).timeout
+
+	var my_wins = 0
+	var enemy_wins = 0
+	var rounds = max(my_dice.size(), enemy_dice.size())
+	for i in rounds:
+		var my_roll = roll_die(my_dice[i], my_bonus) if i < my_dice.size() else -1
+		var enemy_roll = roll_die(enemy_dice[i], enemy_bonus) if i < enemy_dice.size() else -1
+		await show_dice(my_roll, enemy_roll, enemy)
+
+		if my_roll >= 0 and (enemy_roll < 0 or my_roll > enemy_roll):
+			# Gebura wins the pair (or hits unopposed): her die deals its value
+			my_wins += 1
+			set_pose("slash" if i % 2 == 0 else "pierce")
+			var damage = int(round(my_roll * get_damage_multiplier()))
+			enemy.take_hit(damage, facing_direction)
+			spawn_hit_impact(enemy.global_position + Vector2(0, -24))
+		elif enemy_roll >= 0 and (my_roll < 0 or enemy_roll > my_roll):
+			# The enemy wins the pair: unblocked rules, half to HP and half to Stagger
+			enemy_wins += 1
+			set_pose("damaged")
+			enemy.clash_strike(facing_direction * -1)
+			take_clash_damage(enemy_roll)
+		else:
+			# Tie: both dice break, sparks fly
+			set_pose("block")
+			spawn_sparks(Color(1.0, 0.9, 0.5), 12, (global_position + enemy.global_position + Vector2(0, -23)) / 2.0)
+		shake_camera(2.0, 0.12)
+		await get_tree().create_timer(clash_round_time * 0.45).timeout
+		set_pose("idle")
+
+	# Wrap up
+	if my_wins > enemy_wins:
+		add_emotion(emotion_gain_clash)
+		spawn_floating_text("¡CLASH GANADO!", Color(1.0, 0.9, 0.4))
+	var finish = create_tween()
+	finish.tween_property(camera, "zoom", Vector2.ONE, 0.2)
+	enemy.exit_clash()
+	is_clashing = false
+	clash_enemy = null
+	current_pose = ""
+	invulnerable_timer = max(invulnerable_timer, 0.3)
+	mark_in_combat()
+
+
+func take_clash_damage(value: int) -> void:
+	var hp_damage = int(ceil(value / 2.0))
+	hp = max(hp - hp_damage, 0)
+	time_without_damage = 0.0
+	flash_visual(Color(1.0, 0.3, 0.3))
+	add_stagger(value - hp_damage)
+	if hp <= 0:
+		hp = max_hp   # testing: no death yet
+
+
+func show_dice(my_roll: int, enemy_roll: int, enemy: Node2D) -> void:
+	# Two dice labels that spin through random numbers, then land on the real rolls
+	var my_label = make_dice_label(global_position + Vector2(-12, -70), Color(1.0, 0.35, 0.3))
+	var enemy_label = make_dice_label(enemy.global_position + Vector2(-12, -92), Color(0.85, 0.85, 0.9))
+	var spin_time = clash_round_time * 0.5
+	var elapsed = 0.0
+	while elapsed < spin_time:
+		my_label.text = str(randi_range(1, 20)) if my_roll >= 0 else "-"
+		enemy_label.text = str(randi_range(1, 20)) if enemy_roll >= 0 else "-"
+		await get_tree().create_timer(0.05).timeout
+		elapsed += 0.05
+	my_label.text = str(my_roll) if my_roll >= 0 else "-"
+	enemy_label.text = str(enemy_roll) if enemy_roll >= 0 else "-"
+
+	# The winner's number grows and turns gold, the loser's fades
+	var my_won = my_roll > enemy_roll
+	var enemy_won = enemy_roll > my_roll
+	for pair in [[my_label, my_won], [enemy_label, enemy_won]]:
+		var label: Label = pair[0]
+		var tween = label.create_tween()
+		if pair[1]:
+			label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+			tween.tween_property(label, "scale", Vector2(1.5, 1.5), 0.1)
+		else:
+			tween.tween_property(label, "modulate:a", 0.35, 0.1)
+		tween.tween_interval(clash_round_time * 0.45)
+		tween.tween_property(label, "modulate:a", 0.0, 0.1)
+		tween.tween_callback(label.queue_free)
+
+
+func make_dice_label(world_position: Vector2, color: Color) -> Label:
+	var label = Label.new()
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 4)
+	label.pivot_offset = Vector2(12, 10)
+	get_parent().add_child(label)
+	label.global_position = world_position
+	return label
+
+
 # ---------- Emotion Bar and E.G.O. ----------
 
 func mark_in_combat() -> void:
@@ -1870,8 +2042,8 @@ func update_defense(delta: float) -> void:
 # attacker (optional) gets on_parried() called when Gebura parries it.
 # guard_break: blocking this attack breaks the Stagger bar no matter how full it is.
 func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false) -> void:
-	# The dash and Onrush dodge everything
-	if is_dashing or is_onrushing:
+	# The dash and Onrush dodge everything (and nothing hits during a clash)
+	if is_dashing or is_onrushing or is_clashing:
 		return
 	if invulnerable_timer > 0 and not is_blocking:
 		return
@@ -2122,6 +2294,10 @@ func update_debug_stats() -> void:
 # ---------- Visuals ----------
 
 func update_visuals() -> void:
+	# During a clash the sequence picks the poses
+	if is_clashing:
+		return
+
 	# Blink while invulnerable after a hit
 	sprite.visible = invulnerable_timer <= 0 or int(invulnerable_timer * 20) % 2 == 0
 

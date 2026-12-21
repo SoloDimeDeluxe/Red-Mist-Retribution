@@ -9,6 +9,11 @@ extends Node2D
 @export var attack_damage: int = 20
 @export var attack_reach: float = 30.0
 
+# Clash dice (like Library of Ruina): list of [min, max]. Strength gives +1 per 3 points over Gebura.
+@export var clash_dice: Array = [[4, 8], [4, 7]]
+@export var guard_break_clash_dice: Array = [[8, 14]]
+@export var strength: int = 0
+
 # Guard-breaking attacks: longer windup with a clear warning; blocking them breaks Gebura's guard
 @export var guard_break_attacks: bool = false
 @export var guard_break_windup_time: float = 0.8
@@ -20,7 +25,7 @@ extends Node2D
 @export var staggered_duration: float = 3.0        # helpless for this long when the bar breaks
 @export var staggered_damage_multiplier: float = 2.0  # takes extra damage while staggered (like LoR)
 
-enum AttackState { WAITING, WINDUP, ACTIVE }
+enum AttackState { WAITING, WINDUP, ACTIVE, CLASHING }
 
 var total_damage: int = 0
 var hit_count: int = 0
@@ -65,6 +70,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# Frozen while a clash plays out (Gebura's script runs the sequence)
+	if attack_state == AttackState.CLASHING:
+		return
+
 	update_stagger(delta)
 
 	# Staggered enemies can't attack
@@ -104,6 +113,13 @@ func start_windup() -> void:
 
 func start_active() -> void:
 	stop_warning_flash()
+
+	# Gebura started an attack a moment ago, right in front of us: clash instead of hitting
+	var player = get_tree().get_first_node_in_group("player")
+	if player and player.can_clash_with(self):
+		player.start_clash(self)
+		return
+
 	attack_state = AttackState.ACTIVE
 	state_timer = active_time
 	has_hit_this_attack = false
@@ -127,6 +143,41 @@ func end_attack() -> void:
 	state_timer = attack_interval
 	attack_debug.visible = false
 	body_rect.color = Color.WHITE
+
+
+# ---------- Clashes ----------
+
+# Gebura asks this when she starts an attack: are we swinging right now (or about to)?
+func can_clash_now(window: float) -> bool:
+	if not is_attack_mode or is_staggered:
+		return false
+	if attack_state == AttackState.WINDUP and state_timer <= window:
+		return true
+	if attack_state == AttackState.ACTIVE:
+		return true
+	return false
+
+
+func enter_clash() -> Array:
+	stop_warning_flash()
+	attack_state = AttackState.CLASHING
+	attack_debug.visible = false
+	body_rect.color = Color(1.0, 0.75, 0.4)
+	return guard_break_clash_dice if guard_break_attacks else clash_dice
+
+
+func exit_clash() -> void:
+	attack_state = AttackState.WAITING
+	state_timer = attack_interval
+	if not is_staggered:
+		body_rect.color = Color.WHITE
+
+
+# Visual for when the dummy wins a pair of dice
+func clash_strike(direction: int) -> void:
+	var tween = create_tween()
+	tween.tween_property(body_rect, "position:x", -12.0 + 6.0 * direction, 0.05)
+	tween.tween_property(body_rect, "position:x", -12.0, 0.1)
 
 
 # ---------- Guard break warning ----------
