@@ -19,6 +19,7 @@ var emotion_bar: ProgressBar
 var emotion_text: Label
 var emotion_fill: StyleBoxFlat
 var spear_pips: Array = []
+var spear_recharge_label: Label
 var abilities_label: Label
 
 const EMOTION_COLOR = Color(0.75, 0.05, 0.1)
@@ -54,6 +55,9 @@ func _ready() -> void:
 		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		root.add_child(pip)
 		spear_pips.append(pip)
+
+	# Recharge time, right next to the squares
+	spear_recharge_label = make_label(root, "", Vector2(LEFT + LABEL_WIDTH + 3 * 11.0 + 4.0, 42.0))
 
 	abilities_label = make_label(root, "", Vector2(LEFT, 56.0))
 
@@ -140,6 +144,11 @@ func update_spear_pips() -> void:
 		pip.visible = i < player.spear_max_charges
 		pip.color = Color(1.0, 0.3, 0.25) if i < player.spear_charges else Color(0.25, 0.25, 0.3)
 
+	if player.spear_charges <= 0:
+		spear_recharge_label.text = "(recargando: %.1fs)" % player.spear_recharge_timer
+	else:
+		spear_recharge_label.text = ""
+
 
 func cooldown_text(ability_name: String, key: String, timer: float) -> String:
 	if timer > 0:
@@ -154,8 +163,6 @@ func update_abilities() -> void:
 			lines.append("Focus Spirit (Q): activo %.1fs" % player.focus_active_timer)
 		else:
 			lines.append(cooldown_text("Focus Spirit", "Q", player.focus_cooldown_timer))
-	if player.spear_charges <= 0:
-		lines.append("Spear: recargando %.1fs" % player.spear_recharge_timer)
 	if player.has_onrush:
 		lines.append(cooldown_text("Onrush", "E", player.onrush_cooldown_timer))
 	if player.is_ego_active:
