@@ -632,6 +632,24 @@ func play_hit_sound(base_pitch: float = 1.0) -> void:
 	player.play()
 
 
+# Block sound: steel against steel when an attack is blocked.
+# Sound: "Swords Clash - High Quality #3" - Christopherderp (freesound.org, CC0)
+const BLOCK_SOUND = preload("res://assets/audio/sfx/block_swords_clash.ogg")
+@export var block_sound_volume_db: float = -5.0
+var block_sound_player: AudioStreamPlayer
+
+
+func play_block_sound(base_pitch: float = 1.0) -> void:
+	if block_sound_player == null:
+		block_sound_player = AudioStreamPlayer.new()
+		block_sound_player.bus = "SFX"
+		block_sound_player.stream = BLOCK_SOUND
+		add_child(block_sound_player)
+	block_sound_player.pitch_scale = base_pitch * randf_range(0.94, 1.06)
+	block_sound_player.volume_db = block_sound_volume_db
+	block_sound_player.play()
+
+
 # ---------- Level Slash ----------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2473,6 +2491,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 		stagger = max_stagger
 		velocity.x = from_direction * block_pushback * 1.5
 		spawn_floating_text("¡GUARDIA ROTA!", Color(1.0, 0.85, 0.3))
+		play_block_sound(0.8)   # lower and heavier: the guard gives way
 		shake_camera(3.0, 0.2)
 		break_stagger()
 		return
@@ -2497,6 +2516,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	if is_blocking and hit_from_front and not unblockable:
 		# Blocked: no HP damage, everything goes to the Stagger bar
 		count_action("block")
+		play_block_sound()
 		add_stagger(damage)
 		add_emotion(emotion_gain_block)
 		velocity.x = from_direction * block_pushback
