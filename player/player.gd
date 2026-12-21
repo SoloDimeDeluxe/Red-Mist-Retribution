@@ -50,6 +50,18 @@ extends CharacterBody2D
 @export var block_pushback: float = 70.0
 @export var show_debug_stats: bool = true          # HP / Stagger text above Gebura
 
+# Parry: press block right before a hit lands
+@export var parry_window: float = 0.15             # seconds after pressing block where a hit counts as a parry
+@export var parry_lockout: float = 0.15            # extra time before a new press can open the window (stops spamming)
+@export var parries_to_clear_stagger: int = 3      # this many parries in a row empty the Stagger bar
+@export var parry_hitstop: float = 0.08
+# Assist options (accessibility / testing)
+@export var auto_parry: bool = false               # every blocked hit from the front counts as a parry
+
+# Testing helpers for the Stagger bar
+@export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
+@export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
+
 # Which sprite set Gebura uses. Later the story will change this; for now pick it here.
 @export_enum("fixer", "mimicry", "ego") var appearance: String = "fixer"
 # Testing only: R cycles appearances, 1 plays Greater Split: Vertical, 2 plays Greater Split: Horizontal
@@ -196,6 +208,12 @@ var is_staggered: bool = false
 var staggered_timer: float = 0.0
 var invulnerable_timer: float = 0.0
 
+# Parry state
+var parry_timer: float = 0.0                       # > 0 while the parry window is open
+var parry_lockout_timer: float = 0.0
+var parry_pose_timer: float = 0.0                  # shows the parry pose for a moment
+var consecutive_parries: int = 0
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
@@ -203,6 +221,7 @@ var drop_through_timer: float = 0.0
 func _ready() -> void:
 	add_to_group("player")
 	hp = max_hp
+	stagger = starting_stagger
 	spear_charges = spear_max_charges
 	set_pose("idle")
 	hitbox_debug.visible = false
@@ -607,6 +626,11 @@ func handle_block_input() -> void:
 	# Hold block on the ground, when not in the middle of an attack
 	is_blocking = Input.is_action_pressed("block") and is_on_floor() and not is_attacking
 
+	# A fresh press opens the parry window (unless it was pressed too recently)
+	if is_blocking and Input.is_action_just_pressed("block") and parry_lockout_timer <= 0:
+		parry_timer = parry_window
+		parry_lockout_timer = parry_window + parry_lockout
+
 
 func update_defense(delta: float) -> void:
 	# The recovery countdown only runs while NOT blocking:
@@ -617,11 +641,17 @@ func update_defense(delta: float) -> void:
 		time_since_hit += delta
 
 	# Stagger drains on its own after a moment without being hit or blocking
-	if time_since_hit >= stagger_decay_delay and stagger > 0:
+	if stagger_passive_recovery and time_since_hit >= stagger_decay_delay and stagger > 0:
 		stagger = max(stagger - stagger_decay_rate * delta, 0.0)
 
 	if invulnerable_timer > 0:
 		invulnerable_timer -= delta
+	if parry_timer > 0:
+		parry_timer -= delta
+	if parry_lockout_timer > 0:
+		parry_lockout_timer -= delta
+	if parry_pose_timer > 0:
+		parry_pose_timer -= delta
 
 	if is_hurt:
 		hurt_timer -= delta
@@ -632,14 +662,15 @@ func update_defense(delta: float) -> void:
 		staggered_timer -= delta
 		if staggered_timer <= 0:
 			is_staggered = false
-			stagger = 0.0
+			stagger = starting_stagger
 			hide_stagger_icon()
 
 	update_debug_stats()
 
 
-# Called by enemy attacks. from_direction: 1 = pushed to the right, -1 = pushed to the left
-func take_hit(damage: int, from_direction: int) -> void:
+# Called by enemy attacks. from_direction: 1 = pushed to the right, -1 = pushed to the left.
+# attacker (optional) gets on_parried() called when Gebura parries it.
+func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
 	# The dash dodges everything
 	if is_dashing:
 		return
@@ -650,6 +681,14 @@ func take_hit(damage: int, from_direction: int) -> void:
 
 	# Blocking only works against hits coming from the front
 	var hit_from_front = from_direction == -facing_direction
+
+	# Parry: block pressed just before the hit (or auto parry is on)
+	if is_blocking and hit_from_front and (parry_timer > 0 or auto_parry):
+		parry(damage, attacker)
+		return
+
+	consecutive_parries = 0
+
 	if is_blocking and hit_from_front:
 		# Blocked: no HP damage, everything goes to the Stagger bar
 		add_stagger(damage)
@@ -675,6 +714,54 @@ func take_hit(damage: int, from_direction: int) -> void:
 	# Testing only: refill HP instead of dying
 	if hp <= 0:
 		hp = max_hp
+
+
+func parry(damage: int, attacker: Node) -> void:
+	# The damage that would have gone in is taken OFF the Stagger bar instead
+	stagger = max(stagger - damage, 0.0)
+	consecutive_parries += 1
+	if consecutive_parries >= parries_to_clear_stagger:
+		stagger = 0.0
+
+	# Chaining parries is allowed: the next press can open a new window right away
+	parry_timer = 0.0
+	parry_lockout_timer = 0.0
+	parry_pose_timer = 0.2
+
+	flash_visual(Color(1.0, 0.95, 0.6))
+	spawn_parry_text()
+	hitstop(parry_hitstop)
+
+	if attacker and attacker.has_method("on_parried"):
+		attacker.on_parried(facing_direction)   # push the attacker away from Gebura
+
+
+func spawn_parry_text() -> void:
+	var label = Label.new()
+	label.text = "PARRY"
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(1.0, 0.9, 0.35))
+	label.add_theme_color_override("font_outline_color", Color(0.2, 0.05, 0.0))
+	label.add_theme_constant_override("outline_size", 4)
+	label.position = Vector2(-22, -30)
+	label.pivot_offset = Vector2(22, 10)
+	label.scale = Vector2(0.4, 0.4)
+	add_child(label)
+
+	# Pop in, float up, fade out
+	var tween = create_tween()
+	tween.tween_property(label, "scale", Vector2(1.15, 1.15), 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(label, "scale", Vector2.ONE, 0.06)
+	tween.set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - 14, 0.4).set_delay(0.1)
+	tween.tween_property(label, "modulate:a", 0.0, 0.4).set_delay(0.1)
+	tween.chain().tween_callback(label.queue_free)
+
+
+func hitstop(duration: float) -> void:
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
 
 
 func add_stagger(amount: float) -> void:
@@ -744,6 +831,8 @@ func update_debug_stats() -> void:
 		state = "  ¡STAGGER!"
 	elif is_blocking:
 		state = "  (bloqueando)"
+	if consecutive_parries > 0:
+		state += "  Parrys: %d" % consecutive_parries
 	debug_stats_label.text = "Vida: %d/%d\nStagger: %d/%d%s" % [hp, max_hp, int(stagger), int(max_stagger), state]
 
 
@@ -758,6 +847,10 @@ func update_visuals() -> void:
 
 	if is_staggered or is_hurt:
 		set_pose("damaged")
+		return
+
+	if parry_pose_timer > 0:
+		set_pose("evade")
 		return
 
 	if is_blocking:

@@ -86,7 +86,7 @@ func check_attack_hit() -> void:
 	for area in attack_hitbox.get_overlapping_areas():
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
-			target.take_hit(attack_damage, attack_direction)
+			target.take_hit(attack_damage, attack_direction, self)
 			has_hit_this_attack = true
 			return
 
@@ -96,6 +96,18 @@ func end_attack() -> void:
 	state_timer = attack_interval
 	attack_debug.visible = false
 	body_rect.color = Color.WHITE
+
+
+# Called by Gebura when she parries this dummy's attack
+func on_parried(push_direction: int) -> void:
+	# Knocked off balance: flashes blue, shakes and waits longer before the next attack
+	attack_state = AttackState.WAITING
+	state_timer = attack_interval + 0.6
+	attack_debug.visible = false
+	body_rect.color = Color(0.5, 0.8, 1.0)
+	var tween = create_tween()
+	tween.tween_property(body_rect, "color", Color.WHITE, 0.4)
+	shake(push_direction)
 
 
 func take_hit(damage: int, from_direction: int) -> void:
