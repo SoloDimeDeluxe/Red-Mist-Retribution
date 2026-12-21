@@ -2353,7 +2353,8 @@ func update_defense(delta: float) -> void:
 # Called by enemy attacks. from_direction: 1 = pushed to the right, -1 = pushed to the left.
 # attacker (optional) gets on_parried() called when Gebura parries it.
 # guard_break: blocking this attack breaks the Stagger bar no matter how full it is.
-func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false) -> void:
+# unblockable: projectiles and the like (no block, no parry)
+func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false, unblockable: bool = false) -> void:
 	# The dash and Onrush dodge everything (and nothing hits during a clash)
 	# (the basic Onrush is not invulnerable)
 	if is_dashing or is_clashing or (is_onrushing and has_full_onrush):
@@ -2369,12 +2370,12 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 
 	# Parry: block pressed just before the hit (or auto parry is on)
 	var can_parry = not guard_break or parry_beats_guard_break
-	if has_parry and is_blocking and hit_from_front and can_parry and (parry_timer > 0 or auto_parry):
+	if has_parry and is_blocking and hit_from_front and can_parry and not unblockable and (parry_timer > 0 or auto_parry):
 		parry(damage, attacker, guard_break)
 		return
 
 	# Guard break: blocking it shatters the guard at once (still no HP damage)
-	if is_blocking and hit_from_front and guard_break:
+	if is_blocking and hit_from_front and guard_break and not unblockable:
 		consecutive_parries = 0
 		stagger = max_stagger
 		velocity.x = from_direction * block_pushback * 1.5
@@ -2391,7 +2392,16 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	# Basic aura ("Aura resistente"): less damage
 	damage = int(round(damage * get_damage_taken_multiplier()))
 
-	if is_blocking and hit_from_front:
+	# Ataque embestida: no HP damage while charging, but the hit still fills the Stagger bar
+	# (the full Onrush already dodged everything above)
+	if is_onrushing:
+		count_action("onrush_absorb")
+		flash_visual(Color(1.0, 0.85, 0.4))
+		spawn_floating_text("Stagger +%d" % damage, Color(1.0, 0.85, 0.3))
+		add_stagger(damage)
+		return
+
+	if is_blocking and hit_from_front and not unblockable:
 		# Blocked: no HP damage, everything goes to the Stagger bar
 		count_action("block")
 		add_stagger(damage)
@@ -2498,6 +2508,11 @@ func add_stagger(amount: float) -> void:
 
 func break_stagger() -> void:
 	end_attack()
+	# Staggered in the middle of an Ataque embestida: it stops right there
+	if is_onrushing:
+		stop_onrush_trail()
+		onrush_mist.emitting = false
+		is_onrushing = false
 	is_blocking = false
 	is_hurt = false
 	is_staggered = true

@@ -37,6 +37,11 @@ extends Node2D
 @export var damage_multipliers: Dictionary = {}
 @export var max_hp: int = 0                         # 0 = can't die (training dummy); more = it breaks at that much damage
 
+# Ranged dummy: instead of swinging, it fires a projectile (can't be blocked, the dash goes through it)
+@export var shoots_projectiles: bool = false
+@export var projectile_speed: float = 200.0
+@export var projectile_damage: int = 20
+
 enum AttackState { WAITING, WINDUP, ACTIVE, CLASHING }
 
 var total_damage: int = 0
@@ -138,6 +143,11 @@ func start_windup() -> void:
 func start_active() -> void:
 	stop_warning_flash()
 
+	if shoots_projectiles:
+		fire_projectile()
+		end_attack()
+		return
+
 	# Gebura started an attack a moment ago, right in front of us: clash instead of hitting
 	var player = get_tree().get_first_node_in_group("player")
 	if player and player.can_clash_with(self):
@@ -160,6 +170,15 @@ func check_attack_hit() -> void:
 			target.take_hit(attack_damage, attack_direction, self, guard_break_attacks)
 			has_hit_this_attack = true
 			return
+
+
+func fire_projectile() -> void:
+	var projectile = preload("res://enemies/projectile.gd").new()
+	projectile.direction = attack_direction
+	projectile.speed = projectile_speed
+	projectile.damage = projectile_damage
+	projectile.global_position = global_position + Vector2(attack_direction * 16, -24)
+	get_tree().current_scene.add_child(projectile)
 
 
 func end_attack() -> void:
@@ -185,7 +204,8 @@ func should_wait_before_attacking() -> bool:
 
 # Gebura asks this when she starts an attack: are we swinging right now (or about to)?
 func can_clash_now(window: float) -> bool:
-	if not is_attack_mode or is_staggered:
+	# Shooting isn't a melee swing: nothing to clash with
+	if not is_attack_mode or is_staggered or shoots_projectiles:
 		return false
 	if attack_state == AttackState.WINDUP and state_timer <= window:
 		return true
