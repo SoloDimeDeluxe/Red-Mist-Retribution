@@ -748,6 +748,8 @@ func check_hits() -> void:
 			target.take_hit(damage, facing_direction)
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
 			count_action("hit")
+			if not is_on_floor():
+				count_action("air_hit")
 			if combo_step == GROUND_COMBO.size():
 				count_action("combo_finisher")
 			if current_attack.get("is_spear", false):
