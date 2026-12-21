@@ -27,6 +27,11 @@ extends CharacterBody2D
 @export var dash_cooldown: float = 0.35
 @export var dash_ghost_interval: float = 0.03      # how often an afterimage is left behind
 
+# Spear (attack during a dash): a fast piercing thrust that uses charges
+@export var spear_speed: float = 380.0
+@export var spear_max_charges: int = 3
+@export var spear_recharge_time: float = 1.5      # seconds to get one charge back
+
 # Drop-through platforms (one-way platforms live on physics layer 2)
 @export var drop_through_time: float = 0.2
 
@@ -60,6 +65,11 @@ const GROUND_COMBO = [
 const UP_ATTACK = {"windup_pose": "", "pose": "blunt", "duration": 0.30, "active_start": 0.05, "active_end": 0.15,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(4, -40), "hitbox_size": Vector2(44, 36)}
 
+# Spear: fast thrust forward that ignores gravity and goes through enemies
+const SPEAR_ATTACK = {"windup_pose": "", "pose": "pierce", "duration": 0.32, "active_start": 0.0, "active_end": 0.18,
+	"damage": 15, "lunge": 0.0, "hitbox_offset": Vector2(34, -2), "hitbox_size": Vector2(64, 18),
+	"is_spear": true}
+
 # Single attack while airborne (one per jump until Upstanding Slash is unlocked)
 const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(22, 0), "hitbox_size": Vector2(40, 40)}
@@ -92,11 +102,16 @@ var dash_cooldown_timer: float = 0.0
 var dash_ghost_timer: float = 0.0
 var air_dash_used: bool = false
 
+# Spear state
+var spear_charges: int = 3
+var spear_recharge_timer: float = 0.0
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
 
 func _ready() -> void:
+	spear_charges = spear_max_charges
 	set_pose("idle")
 	hitbox_debug.visible = false
 
@@ -125,6 +140,11 @@ func _physics_process(delta: float) -> void:
 
 
 func apply_gravity(delta: float) -> void:
+	# Spear flies straight, like the dash
+	if is_spear_active():
+		velocity.y = 0
+		return
+
 	if is_on_floor():
 		return
 
@@ -137,6 +157,14 @@ func apply_gravity(delta: float) -> void:
 
 
 func handle_horizontal_movement(delta: float) -> void:
+	# Spear: full speed while the thrust is active, then it slows down
+	if is_attacking and current_attack.get("is_spear", false):
+		if is_spear_active():
+			velocity.x = facing_direction * spear_speed
+		else:
+			velocity.x = move_toward(velocity.x, 0, attack_friction * delta)
+		return
+
 	# During a ground attack the lunge just slows down, no steering
 	if is_attacking and is_on_floor():
 		velocity.x = move_toward(velocity.x, 0, attack_friction * delta)
@@ -239,6 +267,13 @@ func start_attack(attack_data: Dictionary) -> void:
 func update_attack(delta: float) -> void:
 	attack_timer += delta
 
+	# Leave afterimages while the Spear is flying
+	if is_spear_active():
+		dash_ghost_timer -= delta
+		if dash_ghost_timer <= 0:
+			spawn_dash_ghost()
+			dash_ghost_timer = dash_ghost_interval
+
 	var is_active = attack_timer >= current_attack["active_start"] and attack_timer <= current_attack["active_end"]
 	hitbox_debug.visible = is_active and show_attack_debug
 	if is_active:
@@ -285,6 +320,13 @@ func update_timers(delta: float) -> void:
 	if dash_cooldown_timer > 0:
 		dash_cooldown_timer -= delta
 
+	# Spear charges come back one at a time
+	if spear_charges < spear_max_charges:
+		spear_recharge_timer -= delta
+		if spear_recharge_timer <= 0:
+			spear_charges += 1
+			spear_recharge_timer = spear_recharge_time
+
 	# Turn one-way platform collisions back on after dropping through
 	if drop_through_timer > 0:
 		drop_through_timer -= delta
@@ -319,6 +361,11 @@ func start_dash() -> void:
 
 
 func update_dash(delta: float) -> void:
+	# Attack during the dash turns it into a Spear (if there are charges left)
+	if Input.is_action_just_pressed("attack") and spear_charges > 0:
+		start_spear()
+		return
+
 	# Straight horizontal burst, gravity ignored
 	velocity = Vector2(dash_direction * dash_speed, 0)
 
@@ -337,6 +384,22 @@ func end_dash() -> void:
 	dash_cooldown_timer = dash_cooldown
 	# Keep normal running speed so the dash flows into movement
 	velocity.x = dash_direction * move_speed
+
+
+func start_spear() -> void:
+	# The dash ends and flows straight into the thrust
+	is_dashing = false
+	dash_cooldown_timer = dash_cooldown
+	spear_charges -= 1
+	if spear_recharge_timer <= 0:
+		spear_recharge_timer = spear_recharge_time
+	combo_step = 0
+	facing_direction = dash_direction
+	start_attack(SPEAR_ATTACK)
+
+
+func is_spear_active() -> bool:
+	return is_attacking and current_attack.get("is_spear", false) and attack_timer <= current_attack["active_end"]
 
 
 func spawn_dash_ghost() -> void:
