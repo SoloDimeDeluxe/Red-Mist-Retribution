@@ -72,6 +72,16 @@ const STAGGER_ICON_SCALE = 0.35
 
 func _ready() -> void:
 	add_to_group("enemies")
+	# Black outline around the white body, so it reads on the white Hana walls
+	var outline = ColorRect.new()
+	outline.color = Color(0.05, 0.05, 0.06)
+	outline.position = body_rect.position - Vector2(2, 2)
+	outline.size = body_rect.size + Vector2(4, 4)
+	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(outline)
+	move_child(outline, body_rect.get_index())
+	info_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	info_label.add_theme_constant_override("outline_size", 4)
 	if start_in_attack_mode:
 		is_attack_mode = true
 		state_timer = attack_interval

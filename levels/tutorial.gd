@@ -12,7 +12,12 @@ extends Node2D
 var music_player: AudioStreamPlayer
 
 
+const HANA_HALL = preload("res://assets/backgrounds/hana_hq_hall.png")
+const HANA_LOGO = preload("res://assets/ui/hana_logo.png")
+
+
 func _ready() -> void:
+	build_hana_look()
 	var player = get_tree().get_first_node_in_group("player")
 	if player == null:
 		return
@@ -41,3 +46,45 @@ func start_music() -> void:
 	add_child(music_player)
 	music_player.play()
 	create_tween().tween_property(music_player, "volume_db", -10.0, 2.0)
+
+
+# ---------- Hana Association look: white hall behind, black walls, the logo around ----------
+
+func build_hana_look() -> void:
+	# The Hana headquarters hall far behind, scrolling slower than the level (parallax)
+	var parallax = Parallax2D.new()
+	parallax.scroll_scale = Vector2(0.15, 0.0)
+	parallax.repeat_size = Vector2(640, 0)
+	parallax.repeat_times = 3
+	var hall = Sprite2D.new()
+	hall.texture = HANA_HALL
+	hall.centered = false
+	hall.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	hall.scale = Vector2(640.0 / HANA_HALL.get_width(), 360.0 / HANA_HALL.get_height())
+	parallax.add_child(hall)
+	add_child(parallax)
+	move_child(parallax, 0)
+
+	# Logo on every gate (the red walls that open when a section is done)
+	for child in get_children():
+		if child is StaticBody2D and child.name.begins_with("Gate"):
+			add_logo(child, Vector2.ZERO, 0.07, 1.0)
+
+	# Big faint logos along the walls, like banners
+	var x = 900.0
+	while x < level_width - 400.0:
+		add_logo(self, Vector2(x, 120), 0.22, 0.18)
+		x += 1600.0
+
+
+func add_logo(parent: Node, at: Vector2, logo_scale: float, alpha: float) -> void:
+	var logo = Sprite2D.new()
+	logo.texture = HANA_LOGO
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	logo.position = at
+	logo.scale = Vector2(logo_scale, logo_scale)
+	logo.modulate.a = alpha
+	parent.add_child(logo)
+	# Banners go behind the walls and Gebura
+	if parent == self:
+		move_child(logo, 1)

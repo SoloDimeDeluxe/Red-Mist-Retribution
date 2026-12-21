@@ -1,5 +1,7 @@
 extends Area2D
 
+const HANA_LOGO = preload("res://assets/ui/hana_logo.png")
+
 # Tutorial message that appears at the bottom of the screen while Gebura is inside this area.
 # Write keys as {action_name} in the text (for example "{move_left}") and they are replaced by
 # the real key or button, so it stays right after remapping and when using a controller.
@@ -80,9 +82,11 @@ func _ready() -> void:
 	add_child(layer)
 	panel = PanelContainer.new()
 	var style = StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.04, 0.05, 0.88)
-	style.border_color = Color(0.85, 0.2, 0.15)
+	# Hana Association look: white panel, black text and border, gold accent line on the left
+	style.bg_color = Color(0.97, 0.97, 0.96, 0.95)
+	style.border_color = Color(0.08, 0.08, 0.09)
 	style.set_border_width_all(1)
+	style.border_width_left = 3
 	style.set_corner_radius_all(3)
 	style.content_margin_left = 10
 	style.content_margin_right = 10
@@ -92,10 +96,24 @@ func _ready() -> void:
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(panel)
 
+	var row = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(row)
+	var logo = TextureRect.new()
+	logo.texture = HANA_LOGO
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(16, 16)
+	logo.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(logo)
+
 	label = Label.new()
 	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", Color(0.06, 0.06, 0.07))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	panel.add_child(label)
+	row.add_child(label)
 	panel.modulate.a = 0.0
 	panel.visible = false
 

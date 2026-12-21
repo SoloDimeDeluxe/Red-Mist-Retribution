@@ -81,7 +81,7 @@ intro_lines = [{"speaker": "Gebura", "title_es": "Aspirante a Fixer", "title_en"
 offset_right = 13700.0
 offset_bottom = 360.0
 mouse_filter = 2
-color = Color(0.13, 0.11, 0.12, 1)
+color = Color(1, 1, 1, 0)
 
 [node name="Pillar1" type="ColorRect" parent="Background"]
 offset_left = 230.0
@@ -89,7 +89,7 @@ offset_top = 40.0
 offset_right = 250.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar2" type="ColorRect" parent="Background"]
 offset_left = 390.0
@@ -97,7 +97,7 @@ offset_top = 40.0
 offset_right = 410.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar3" type="ColorRect" parent="Background"]
 offset_left = 550.0
@@ -105,7 +105,7 @@ offset_top = 40.0
 offset_right = 570.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar4" type="ColorRect" parent="Background"]
 offset_left = 710.0
@@ -113,7 +113,7 @@ offset_top = 40.0
 offset_right = 730.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar5" type="ColorRect" parent="Background"]
 offset_left = 870.0
@@ -121,7 +121,7 @@ offset_top = 40.0
 offset_right = 890.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar6" type="ColorRect" parent="Background"]
 offset_left = 1030.0
@@ -129,7 +129,7 @@ offset_top = 40.0
 offset_right = 1050.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar7" type="ColorRect" parent="Background"]
 offset_left = 1190.0
@@ -137,7 +137,7 @@ offset_top = 40.0
 offset_right = 1210.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar8" type="ColorRect" parent="Background"]
 offset_left = 1350.0
@@ -145,7 +145,7 @@ offset_top = 40.0
 offset_right = 1370.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar9" type="ColorRect" parent="Background"]
 offset_left = 1510.0
@@ -153,7 +153,7 @@ offset_top = 40.0
 offset_right = 1530.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar10" type="ColorRect" parent="Background"]
 offset_left = 1670.0
@@ -161,7 +161,7 @@ offset_top = 40.0
 offset_right = 1690.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar11" type="ColorRect" parent="Background"]
 offset_left = 1830.0
@@ -169,7 +169,7 @@ offset_top = 40.0
 offset_right = 1850.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar12" type="ColorRect" parent="Background"]
 offset_left = 1990.0
@@ -177,7 +177,7 @@ offset_top = 40.0
 offset_right = 2010.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar13" type="ColorRect" parent="Background"]
 offset_left = 2150.0
@@ -185,7 +185,7 @@ offset_top = 40.0
 offset_right = 2170.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar14" type="ColorRect" parent="Background"]
 offset_left = 2310.0
@@ -193,7 +193,7 @@ offset_top = 40.0
 offset_right = 2330.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar15" type="ColorRect" parent="Background"]
 offset_left = 2470.0
@@ -201,7 +201,7 @@ offset_top = 40.0
 offset_right = 2490.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar16" type="ColorRect" parent="Background"]
 offset_left = 2630.0
@@ -209,7 +209,7 @@ offset_top = 40.0
 offset_right = 2650.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar17" type="ColorRect" parent="Background"]
 offset_left = 2790.0
@@ -217,7 +217,7 @@ offset_top = 40.0
 offset_right = 2810.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar18" type="ColorRect" parent="Background"]
 offset_left = 2950.0
@@ -225,7 +225,7 @@ offset_top = 40.0
 offset_right = 2970.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar19" type="ColorRect" parent="Background"]
 offset_left = 3110.0
@@ -233,7 +233,7 @@ offset_top = 40.0
 offset_right = 3130.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar20" type="ColorRect" parent="Background"]
 offset_left = 3270.0
@@ -241,7 +241,7 @@ offset_top = 40.0
 offset_right = 3290.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar21" type="ColorRect" parent="Background"]
 offset_left = 3430.0
@@ -249,7 +249,7 @@ offset_top = 40.0
 offset_right = 3450.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar22" type="ColorRect" parent="Background"]
 offset_left = 3590.0
@@ -257,7 +257,7 @@ offset_top = 40.0
 offset_right = 3610.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="Pillar23" type="ColorRect" parent="Background"]
 offset_left = 3750.0
@@ -265,7 +265,7 @@ offset_top = 40.0
 offset_right = 3770.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB1" type="ColorRect" parent="Background"]
 offset_left = 3910.0
@@ -273,7 +273,7 @@ offset_top = 40.0
 offset_right = 3930.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB2" type="ColorRect" parent="Background"]
 offset_left = 4070.0
@@ -281,7 +281,7 @@ offset_top = 40.0
 offset_right = 4090.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB3" type="ColorRect" parent="Background"]
 offset_left = 4230.0
@@ -289,7 +289,7 @@ offset_top = 40.0
 offset_right = 4250.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB4" type="ColorRect" parent="Background"]
 offset_left = 4390.0
@@ -297,7 +297,7 @@ offset_top = 40.0
 offset_right = 4410.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB5" type="ColorRect" parent="Background"]
 offset_left = 4550.0
@@ -305,7 +305,7 @@ offset_top = 40.0
 offset_right = 4570.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB6" type="ColorRect" parent="Background"]
 offset_left = 4710.0
@@ -313,7 +313,7 @@ offset_top = 40.0
 offset_right = 4730.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB7" type="ColorRect" parent="Background"]
 offset_left = 4870.0
@@ -321,7 +321,7 @@ offset_top = 40.0
 offset_right = 4890.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB8" type="ColorRect" parent="Background"]
 offset_left = 5030.0
@@ -329,7 +329,7 @@ offset_top = 40.0
 offset_right = 5050.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarB9" type="ColorRect" parent="Background"]
 offset_left = 5190.0
@@ -337,7 +337,7 @@ offset_top = 40.0
 offset_right = 5210.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC1" type="ColorRect" parent="Background"]
 offset_left = 5350.0
@@ -345,7 +345,7 @@ offset_top = 40.0
 offset_right = 5370.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC2" type="ColorRect" parent="Background"]
 offset_left = 5510.0
@@ -353,7 +353,7 @@ offset_top = 40.0
 offset_right = 5530.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC3" type="ColorRect" parent="Background"]
 offset_left = 5670.0
@@ -361,7 +361,7 @@ offset_top = 40.0
 offset_right = 5690.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC4" type="ColorRect" parent="Background"]
 offset_left = 5830.0
@@ -369,7 +369,7 @@ offset_top = 40.0
 offset_right = 5850.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC5" type="ColorRect" parent="Background"]
 offset_left = 5990.0
@@ -377,7 +377,7 @@ offset_top = 40.0
 offset_right = 6010.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC6" type="ColorRect" parent="Background"]
 offset_left = 6150.0
@@ -385,7 +385,7 @@ offset_top = 40.0
 offset_right = 6170.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC7" type="ColorRect" parent="Background"]
 offset_left = 6310.0
@@ -393,7 +393,7 @@ offset_top = 40.0
 offset_right = 6330.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarC8" type="ColorRect" parent="Background"]
 offset_left = 6470.0
@@ -401,7 +401,7 @@ offset_top = 40.0
 offset_right = 6490.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarD1" type="ColorRect" parent="Background"]
 offset_left = 6630.0
@@ -409,7 +409,7 @@ offset_top = 40.0
 offset_right = 6650.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarD2" type="ColorRect" parent="Background"]
 offset_left = 6790.0
@@ -417,7 +417,7 @@ offset_top = 40.0
 offset_right = 6810.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarD3" type="ColorRect" parent="Background"]
 offset_left = 6950.0
@@ -425,7 +425,7 @@ offset_top = 40.0
 offset_right = 6970.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarD4" type="ColorRect" parent="Background"]
 offset_left = 7110.0
@@ -433,7 +433,7 @@ offset_top = 40.0
 offset_right = 7130.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PogoPitShadow" type="ColorRect" parent="Background"]
 offset_left = 7560.0
@@ -449,7 +449,7 @@ offset_top = 40.0
 offset_right = 8010.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarE2" type="ColorRect" parent="Background"]
 offset_left = 8150.0
@@ -457,7 +457,7 @@ offset_top = 40.0
 offset_right = 8170.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarE3" type="ColorRect" parent="Background"]
 offset_left = 8310.0
@@ -465,7 +465,7 @@ offset_top = 40.0
 offset_right = 8330.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PillarE4" type="ColorRect" parent="Background"]
 offset_left = 8470.0
@@ -473,7 +473,7 @@ offset_top = 40.0
 offset_right = 8490.0
 offset_bottom = 340.0
 mouse_filter = 2
-color = Color(0.19, 0.16, 0.17, 1)
+color = Color(0.05, 0.05, 0.06, 0.12)
 
 [node name="PitShadow1" type="ColorRect" parent="Background"]
 offset_left = 2900.0
@@ -503,7 +503,7 @@ offset_top = -10.0
 offset_right = 1450.0
 offset_bottom = 10.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="Floor2" type="StaticBody2D" parent="."]
 position = Vector2(3147.5, 350)
@@ -517,7 +517,7 @@ offset_top = -10.0
 offset_right = 202.5
 offset_bottom = 10.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="Floor3" type="StaticBody2D" parent="."]
 position = Vector2(5445.0, 350)
@@ -531,7 +531,7 @@ offset_top = -10.0
 offset_right = 1955.0
 offset_bottom = 10.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="WallLeft" type="StaticBody2D" parent="."]
 position = Vector2(10, 180)
@@ -545,7 +545,7 @@ offset_top = -180.0
 offset_right = 10.0
 offset_bottom = 180.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
 position = Vector2(13690, 180)
@@ -559,7 +559,7 @@ offset_top = -180.0
 offset_right = 10.0
 offset_bottom = 180.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
 position = Vector2(6850.0, 10)
@@ -573,7 +573,7 @@ offset_top = -10.0
 offset_right = 6850.0
 offset_bottom = 10.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="LowBlock" type="StaticBody2D" parent="."]
 position = Vector2(1500, 322)
@@ -587,7 +587,7 @@ offset_top = -18.0
 offset_right = 22.0
 offset_bottom = 18.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="PlatformLow" type="StaticBody2D" parent="."]
 position = Vector2(1800, 295)
@@ -603,7 +603,7 @@ offset_top = -5.0
 offset_right = 45.0
 offset_bottom = 5.0
 mouse_filter = 2
-color = Color(0.45, 0.4, 0.42, 1)
+color = Color(0.32, 0.32, 0.35, 1)
 
 [node name="PlatformHigh" type="StaticBody2D" parent="."]
 position = Vector2(1920, 245)
@@ -619,7 +619,7 @@ offset_top = -5.0
 offset_right = 45.0
 offset_bottom = 5.0
 mouse_filter = 2
-color = Color(0.45, 0.4, 0.42, 1)
+color = Color(0.32, 0.32, 0.35, 1)
 
 [node name="TallWall" type="StaticBody2D" parent="."]
 position = Vector2(2010, 265)
@@ -633,7 +633,7 @@ offset_top = -75.0
 offset_right = 22.0
 offset_bottom = 75.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="TunnelCeiling" type="StaticBody2D" parent="."]
 position = Vector2(2940, 163)
@@ -647,7 +647,7 @@ offset_top = -123.0
 offset_right = 160.0
 offset_bottom = 123.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="Pedestal1" type="StaticBody2D" parent="."]
 position = Vector2(5650, 274)
@@ -693,7 +693,7 @@ offset_top = -5.0
 offset_right = 40.0
 offset_bottom = 5.0
 mouse_filter = 2
-color = Color(0.45, 0.4, 0.42, 1)
+color = Color(0.32, 0.32, 0.35, 1)
 
 [node name="PogoStep2" type="StaticBody2D" parent="."]
 position = Vector2(7360.0, 245.0)
@@ -709,7 +709,7 @@ offset_top = -5.0
 offset_right = 40.0
 offset_bottom = 5.0
 mouse_filter = 2
-color = Color(0.45, 0.4, 0.42, 1)
+color = Color(0.32, 0.32, 0.35, 1)
 
 [node name="StartLedge" type="StaticBody2D" parent="."]
 position = Vector2(7480.0, 277.5)
@@ -723,7 +723,7 @@ offset_top = -82.5
 offset_right = 80.0
 offset_bottom = 82.5
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="PogoPillar1" type="StaticBody2D" parent="."]
 position = Vector2(7680.0, 320.0)
@@ -737,7 +737,7 @@ offset_top = -40.0
 offset_right = 20.0
 offset_bottom = 40.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="PogoPillar2" type="StaticBody2D" parent="."]
 position = Vector2(7770.0, 320.0)
@@ -751,7 +751,7 @@ offset_top = -40.0
 offset_right = 20.0
 offset_bottom = 40.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="RightPillar" type="StaticBody2D" parent="."]
 position = Vector2(7830.0, 280.0)
@@ -765,7 +765,7 @@ offset_top = -80.0
 offset_right = 20.0
 offset_bottom = 80.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="Floor4" type="StaticBody2D" parent="."]
 position = Vector2(10775.0, 350.0)
@@ -779,7 +779,7 @@ offset_top = -10.0
 offset_right = 2925.0
 offset_bottom = 10.0
 mouse_filter = 2
-color = Color(0.35, 0.33, 0.36, 1)
+color = Color(0.07, 0.07, 0.08, 1)
 
 [node name="Pit1" type="Area2D" parent="."]
 position = Vector2(2922, 400)
@@ -1197,7 +1197,7 @@ offset_top = -160.0
 offset_right = 10.0
 offset_bottom = 160.0
 mouse_filter = 2
-color = Color(0.55, 0.2, 0.2, 1)
+color = Color(0.06, 0.06, 0.07, 1)
 
 [node name="Gate2" type="StaticBody2D" parent="."]
 position = Vector2(9340, 180)
@@ -1211,7 +1211,7 @@ offset_top = -160.0
 offset_right = 10.0
 offset_bottom = 160.0
 mouse_filter = 2
-color = Color(0.55, 0.2, 0.2, 1)
+color = Color(0.06, 0.06, 0.07, 1)
 
 [node name="Gate3" type="StaticBody2D" parent="."]
 position = Vector2(9900, 180)
@@ -1225,7 +1225,7 @@ offset_top = -160.0
 offset_right = 10.0
 offset_bottom = 160.0
 mouse_filter = 2
-color = Color(0.55, 0.2, 0.2, 1)
+color = Color(0.06, 0.06, 0.07, 1)
 
 [node name="Gate4" type="StaticBody2D" parent="."]
 position = Vector2(10420, 180)
@@ -1239,7 +1239,7 @@ offset_top = -160.0
 offset_right = 10.0
 offset_bottom = 160.0
 mouse_filter = 2
-color = Color(0.55, 0.2, 0.2, 1)
+color = Color(0.06, 0.06, 0.07, 1)
 
 [node name="Gate5" type="StaticBody2D" parent="."]
 position = Vector2(10960, 180)
@@ -1253,7 +1253,7 @@ offset_top = -160.0
 offset_right = 10.0
 offset_bottom = 160.0
 mouse_filter = 2
-color = Color(0.55, 0.2, 0.2, 1)
+color = Color(0.06, 0.06, 0.07, 1)
 
 [node name="Gate6" type="StaticBody2D" parent="."]
 position = Vector2(11520, 180)
@@ -1267,7 +1267,7 @@ offset_top = -160.0
 offset_right = 10.0
 offset_bottom = 160.0
 mouse_filter = 2
-color = Color(0.55, 0.2, 0.2, 1)
+color = Color(0.06, 0.06, 0.07, 1)
 
 [node name="Gate7" type="StaticBody2D" parent="."]
 position = Vector2(12400, 180)
@@ -1281,7 +1281,7 @@ offset_top = -160.0
 offset_right = 10.0
 offset_bottom = 160.0
 mouse_filter = 2
-color = Color(0.55, 0.2, 0.2, 1)
+color = Color(0.06, 0.06, 0.07, 1)
 
 [node name="BlockDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(8580, 340)

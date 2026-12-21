@@ -11,6 +11,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 ## Arte / Art
 - Sprites y retratos de Gebura: Library of Ruina, Project Moon.
 - Ícono de Stagger: Limbus Company, Project Moon.
+- Salón de la Asociación Hana (fondo del tutorial): Library of Ruina, Project Moon.
 
 ## Música / Music
 - Menú principal: "Town - Urban Knights" - Mandraw (Lobotomy Corporation OST, Project Moon).
@@ -23,6 +24,8 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Golpes: "Bloody Blade 2" - Kreastricon62, freesound.org/people/kreastricon62/sounds/323526/ (CC0).
 - Golpes pierce: "knife sharpen 03" - Anthousai, freesound.org/people/anthousai/sounds/336592/ (CC0).
 - Golpes blunt: "Custom_yasmoasa_koyama_heaven_feel_heavy_sword_hit" - Artninja, freesound.org/people/Artninja/sounds/819311/ (CC BY 4.0). Incluye sonidos de magnuswaker y Logicogonist (el autor pide acreditarlos).
+- Ataques slash que no pegan: "whip" - morgantj, freesound.org/people/morgantj/sounds/60756/ (CC BY 4.0).
+- Esquivar con el dash: "WhipStick 21" - Department64, freesound.org/people/department64/sounds/607859/ (CC BY 4.0).
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).

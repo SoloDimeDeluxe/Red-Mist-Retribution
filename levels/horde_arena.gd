@@ -48,9 +48,16 @@ func make_wall(x: float) -> StaticBody2D:
 	var look = ColorRect.new()
 	look.position = Vector2(-10, -160)
 	look.size = Vector2(20, 320)
-	look.color = Color(0.55, 0.2, 0.2, 1)
+	look.color = Color(0.06, 0.06, 0.07, 1)
 	look.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wall.add_child(look)
+	# Hana logo on the door
+	var logo = Sprite2D.new()
+	logo.texture = preload("res://assets/ui/hana_logo.png")
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	logo.scale = Vector2(0.07, 0.07)
+	logo.position = Vector2(0, 0)
+	wall.add_child(logo)
 	wall.global_position = Vector2(x, 180.0)
 	add_child.call_deferred(wall)
 	return wall

@@ -651,6 +651,49 @@ func play_hit_sound(base_pitch: float = 1.0, damage_type: String = "slash") -> v
 	player.play()
 
 
+# Miss sound: a slash that hits nothing cuts the air.
+# Sound: "whip" - morgantj (freesound.org, CC BY 4.0), 4 cracks cut from it
+const MISS_SOUNDS = [
+	preload("res://assets/audio/sfx/slash_miss_1.ogg"),
+	preload("res://assets/audio/sfx/slash_miss_2.ogg"),
+	preload("res://assets/audio/sfx/slash_miss_3.ogg"),
+	preload("res://assets/audio/sfx/slash_miss_4.ogg"),
+]
+@export var miss_sound_volume_db: float = -10.0
+var miss_sound_player: AudioStreamPlayer
+var attack_connected: bool = false   # this attack hit something
+var miss_checked: bool = false
+
+
+func play_miss_sound() -> void:
+	if miss_sound_player == null:
+		miss_sound_player = AudioStreamPlayer.new()
+		miss_sound_player.bus = "SFX"
+		add_child(miss_sound_player)
+	miss_sound_player.stream = MISS_SOUNDS[randi() % MISS_SOUNDS.size()]
+	miss_sound_player.pitch_scale = randf_range(0.95, 1.1)
+	miss_sound_player.volume_db = miss_sound_volume_db
+	miss_sound_player.play()
+
+
+# Dodge sound: an attack goes through Gebura while she dashes.
+# Sound: "WhipStick 21" - Department64 (freesound.org, CC BY 4.0)
+const DODGE_SOUND = preload("res://assets/audio/sfx/dodge_whipstick.ogg")
+@export var dodge_sound_volume_db: float = -6.0
+var dodge_sound_player: AudioStreamPlayer
+
+
+func play_dodge_sound() -> void:
+	if dodge_sound_player == null:
+		dodge_sound_player = AudioStreamPlayer.new()
+		dodge_sound_player.bus = "SFX"
+		dodge_sound_player.stream = DODGE_SOUND
+		add_child(dodge_sound_player)
+	dodge_sound_player.pitch_scale = randf_range(0.95, 1.08)
+	dodge_sound_player.volume_db = dodge_sound_volume_db
+	dodge_sound_player.play()
+
+
 # Block sound: steel against steel when an attack is blocked.
 # Sound: "Swords Clash - High Quality #3" - Christopherderp (freesound.org, CC0)
 const BLOCK_SOUND = preload("res://assets/audio/sfx/block_swords_clash.ogg")
@@ -874,6 +917,8 @@ func start_attack(attack_data: Dictionary) -> void:
 	attack_effect_spawned = false
 	spear_jab_index = -1
 	hit_targets.clear()
+	attack_connected = false
+	miss_checked = false
 
 	# Place and size the hitbox in front of Gebura
 	var hitbox_size: Vector2 = attack_data["hitbox_size"]
@@ -922,6 +967,12 @@ func update_attack(delta: float) -> void:
 		if dash_ghost_timer <= 0:
 			spawn_dash_ghost()
 			dash_ghost_timer = dash_ghost_interval
+
+	# A slash that's over without touching anything: whip swish
+	if not miss_checked and attack_timer > current_attack["active_end"]:
+		miss_checked = true
+		if not attack_connected and current_attack.get("damage_type", "slash") == "slash":
+			play_miss_sound()
 
 	var is_active = attack_timer >= current_attack["active_start"] and attack_timer <= current_attack["active_end"]
 	if current_attack.has("jab_times"):
@@ -979,6 +1030,7 @@ func check_hits() -> void:
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction, current_attack.get("damage_type", "slash"))
 			play_hit_sound(1.0, current_attack.get("damage_type", "slash"))
+			attack_connected = true
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
 			count_action("hit")
 			if not is_on_floor():
@@ -2592,7 +2644,11 @@ func update_defense(delta: float) -> void:
 func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false, unblockable: bool = false, damage_type: String = "slash") -> void:
 	# The dash and Onrush dodge everything (and nothing hits during a clash)
 	# (the basic Onrush is not invulnerable)
-	if is_dashing or is_clashing or (is_onrushing and has_full_onrush):
+	if is_dashing:
+		play_dodge_sound()
+		spawn_floating_text("¡Esquivado!", Color(0.6, 0.9, 1.0))
+		return
+	if is_clashing or (is_onrushing and has_full_onrush):
 		return
 	if invulnerable_timer > 0 and not is_blocking:
 		return
