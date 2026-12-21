@@ -21,6 +21,15 @@ extends CharacterBody2D
 @export var hitstop_duration: float = 0.05         # tiny freeze when a hit connects
 @export var show_attack_debug: bool = true         # draws the hitbox while it is active
 
+# Dash tuning
+@export var dash_speed: float = 340.0
+@export var dash_duration: float = 0.15
+@export var dash_cooldown: float = 0.35
+@export var dash_ghost_interval: float = 0.03      # how often an afterimage is left behind
+
+# Drop-through platforms (one-way platforms live on physics layer 2)
+@export var drop_through_time: float = 0.2
+
 # Placeholder poses taken from Gebura's Library of Ruina sprites.
 # The art faces LEFT by default. Each offset puts the feet on the node's origin.
 # Textures are 3x the in-game size (Sprite2D is scaled to 1/3) so they stay sharp with canvas_items stretch.
@@ -47,6 +56,10 @@ const GROUND_COMBO = [
 		"damage": 20, "lunge": 160.0, "hitbox_offset": Vector2(26, -6), "hitbox_size": Vector2(48, 40)},
 ]
 
+# Upward slash (hold up + attack), on the ground or in the air
+const UP_ATTACK = {"windup_pose": "", "pose": "blunt", "duration": 0.30, "active_start": 0.05, "active_end": 0.15,
+	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(4, -40), "hitbox_size": Vector2(44, 36)}
+
 # Single attack while airborne (one per jump until Upstanding Slash is unlocked)
 const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(22, 0), "hitbox_size": Vector2(40, 40)}
@@ -71,6 +84,17 @@ var attack_queued: bool = false                    # attack pressed during a hit
 var air_attack_used: bool = false
 var hit_targets: Array = []                        # hurtboxes already hit by the current swing
 
+# Dash state
+var is_dashing: bool = false
+var dash_direction: int = 1
+var dash_timer: float = 0.0
+var dash_cooldown_timer: float = 0.0
+var dash_ghost_timer: float = 0.0
+var air_dash_used: bool = false
+
+# Drop-through state
+var drop_through_timer: float = 0.0
+
 
 func _ready() -> void:
 	set_pose("idle")
@@ -78,16 +102,24 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	apply_gravity(delta)
-	handle_attack_input()
-	if is_attacking:
-		update_attack(delta)
-	handle_horizontal_movement(delta)
-	handle_jump(delta)
+	update_timers(delta)
+	handle_dash_input()
+
+	if is_dashing:
+		update_dash(delta)
+	else:
+		apply_gravity(delta)
+		handle_attack_input()
+		if is_attacking:
+			update_attack(delta)
+		handle_horizontal_movement(delta)
+		handle_jump(delta)
+
 	move_and_slide()
 
 	if is_on_floor():
 		air_attack_used = false
+		air_dash_used = false
 
 	update_visuals()
 
@@ -138,6 +170,13 @@ func handle_jump(delta: float) -> void:
 	if is_attacking and is_on_floor():
 		return
 
+	# Down + jump on a one-way platform drops through it instead of jumping
+	if jump_buffer_timer > 0 and Input.is_action_pressed("move_down") and is_on_one_way_platform():
+		drop_through_platform()
+		jump_buffer_timer = 0
+		coyote_timer = 0
+		return
+
 	# Jump if a press is buffered and we are (or just were) on the ground
 	if jump_buffer_timer > 0 and coyote_timer > 0:
 		velocity.y = jump_velocity
@@ -161,12 +200,18 @@ func handle_attack_input() -> void:
 			attack_queued = true
 		return
 
+	var holding_up = Input.is_action_pressed("move_up")
+
 	if is_on_floor():
-		start_ground_step(1)
+		if holding_up:
+			combo_step = 0
+			start_attack(UP_ATTACK)
+		else:
+			start_ground_step(1)
 	elif not air_attack_used:
 		air_attack_used = true
 		combo_step = 0
-		start_attack(AIR_ATTACK)
+		start_attack(UP_ATTACK if holding_up else AIR_ATTACK)
 
 
 func start_ground_step(step: int) -> void:
@@ -235,11 +280,111 @@ func apply_hitstop() -> void:
 	Engine.time_scale = 1.0
 
 
+# ---------- Dash ----------
+
+func update_timers(delta: float) -> void:
+	if dash_cooldown_timer > 0:
+		dash_cooldown_timer -= delta
+
+	# Turn one-way platform collisions back on after dropping through
+	if drop_through_timer > 0:
+		drop_through_timer -= delta
+		if drop_through_timer <= 0:
+			set_collision_mask_value(2, true)
+
+
+func handle_dash_input() -> void:
+	if not Input.is_action_just_pressed("dash"):
+		return
+	# No dash while attacking, during another dash, on cooldown, or twice in the air
+	if is_dashing or is_attacking or dash_cooldown_timer > 0:
+		return
+	if not is_on_floor() and air_dash_used:
+		return
+
+	start_dash()
+
+
+func start_dash() -> void:
+	is_dashing = true
+	dash_timer = dash_duration
+	dash_ghost_timer = 0.0
+	if not is_on_floor():
+		air_dash_used = true
+
+	# Dash where the player is pushing, or where Gebura is facing
+	var input_direction = Input.get_axis("move_left", "move_right")
+	if input_direction != 0:
+		facing_direction = sign(input_direction)
+	dash_direction = facing_direction
+
+
+func update_dash(delta: float) -> void:
+	# Straight horizontal burst, gravity ignored
+	velocity = Vector2(dash_direction * dash_speed, 0)
+
+	dash_ghost_timer -= delta
+	if dash_ghost_timer <= 0:
+		spawn_dash_ghost()
+		dash_ghost_timer = dash_ghost_interval
+
+	dash_timer -= delta
+	if dash_timer <= 0:
+		end_dash()
+
+
+func end_dash() -> void:
+	is_dashing = false
+	dash_cooldown_timer = dash_cooldown
+	# Keep normal running speed so the dash flows into movement
+	velocity.x = dash_direction * move_speed
+
+
+func spawn_dash_ghost() -> void:
+	# Fading red copy of the current pose, left in the world behind Gebura
+	var ghost = Sprite2D.new()
+	ghost.texture = sprite.texture
+	ghost.offset = sprite.offset
+	ghost.centered = false
+	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ghost.scale = Vector2(visual.scale.x * sprite.scale.x, sprite.scale.y)
+	ghost.modulate = Color(1.0, 0.25, 0.25, 0.5)
+	get_parent().add_child(ghost)
+	ghost.global_position = visual.global_position
+
+	var tween = ghost.create_tween()
+	tween.tween_property(ghost, "modulate:a", 0.0, 0.2)
+	tween.tween_callback(ghost.queue_free)
+
+
+# ---------- Drop-through platforms ----------
+
+func is_on_one_way_platform() -> bool:
+	if not is_on_floor():
+		return false
+	for i in get_slide_collision_count():
+		var collider = get_slide_collision(i).get_collider()
+		if collider is CollisionObject2D and collider.get_collision_layer_value(2):
+			return true
+	return false
+
+
+func drop_through_platform() -> void:
+	# Ignore layer 2 for a moment and nudge down so we fall off the platform
+	set_collision_mask_value(2, false)
+	drop_through_timer = drop_through_time
+	position.y += 2
+
+
 # ---------- Visuals ----------
 
 func update_visuals() -> void:
 	# The art faces left, so flip the whole Visual node when facing right
 	visual.scale.x = -facing_direction
+
+	if is_dashing:
+		set_pose("move")
+		return
 
 	if is_attacking:
 		var windup_pose: String = current_attack["windup_pose"]

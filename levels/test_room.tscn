@@ -63,10 +63,12 @@ offset_bottom = 180.0
 color = Color(0.35, 0.35, 0.38, 1)
 
 [node name="PlatformLow" type="StaticBody2D" parent="."]
+collision_layer = 2
 position = Vector2(160, 300)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformLow"]
 shape = SubResource("Shape_PlatformLow")
+one_way_collision = true
 
 [node name="ColorRect" type="ColorRect" parent="PlatformLow"]
 offset_left = -64.0
@@ -76,10 +78,12 @@ offset_bottom = 6.0
 color = Color(0.35, 0.35, 0.38, 1)
 
 [node name="PlatformMid" type="StaticBody2D" parent="."]
+collision_layer = 2
 position = Vector2(320, 255)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformMid"]
 shape = SubResource("Shape_PlatformMid")
+one_way_collision = true
 
 [node name="ColorRect" type="ColorRect" parent="PlatformMid"]
 offset_left = -64.0
@@ -89,10 +93,12 @@ offset_bottom = 6.0
 color = Color(0.35, 0.35, 0.38, 1)
 
 [node name="PlatformHigh" type="StaticBody2D" parent="."]
+collision_layer = 2
 position = Vector2(480, 210)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformHigh"]
 shape = SubResource("Shape_PlatformHigh")
+one_way_collision = true
 
 [node name="ColorRect" type="ColorRect" parent="PlatformHigh"]
 offset_left = -64.0
