@@ -32,6 +32,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Menús (confirmar): "UI Confirm Positive Chime V03" - zenosounds, freesound.org/people/zenosounds/sounds/885391/ (CC BY 4.0).
 - Texto de los diálogos: "CASHIER-REGISTER-KEYBOARD-BEEP-CALC" - newagesoup, freesound.org/people/newagesoup/sounds/348240/ (CC0).
 - Nuevo personaje hablando: "hint" - dland, freesound.org/people/dland/sounds/320181/ (CC0).
+- Fin de cada línea de diálogo: "Pokey Button Press" - adhdreaming, freesound.org/people/adhdreaming/sounds/664815/ (licencia a confirmar en la página).
 - Ítem obtenido: "Warm Success Notification" - zenosounds, freesound.org/people/zenosounds/sounds/878437/ (CC BY 4.0).
 
 ## Hecho con / Made with

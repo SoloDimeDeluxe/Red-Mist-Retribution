@@ -28,6 +28,9 @@ const TEXT_BLIPS = [
 	preload("res://assets/audio/sfx/text_blip_4.ogg"),
 ]
 const SPEAKER_SOUND = preload("res://assets/audio/sfx/dialogue_speaker.ogg")
+# Line done (you press to move on, or the dialogue closes): "Pokey Button Press" - adhdreaming (freesound.org)
+const LINE_DONE_SOUND = preload("res://assets/audio/sfx/dialogue_next.ogg")
+const LINE_DONE_VOLUME_DB = -8.0
 const CHARS_PER_BLIP = 3              # one beep every few letters, so it doesn't turn into a buzz
 const BLIP_VOLUME_DB = -14.0
 const SPEAKER_VOLUME_DB = -8.0
@@ -37,6 +40,7 @@ var next_blip_player: int = 0
 var last_blip_char: int = 0
 var last_speaker: String = ""
 var speaker_player: AudioStreamPlayer
+var line_done_player: AudioStreamPlayer
 
 var lines: Array = []
 var line_index: int = -1
@@ -179,6 +183,11 @@ func setup_sounds() -> void:
 	speaker_player.stream = SPEAKER_SOUND
 	speaker_player.volume_db = SPEAKER_VOLUME_DB
 	add_child(speaker_player)
+	line_done_player = AudioStreamPlayer.new()
+	line_done_player.bus = "SFX"
+	line_done_player.stream = LINE_DONE_SOUND
+	line_done_player.volume_db = LINE_DONE_VOLUME_DB
+	add_child(line_done_player)
 
 
 func play_blip() -> void:
@@ -289,6 +298,8 @@ func _input(event: InputEvent) -> void:
 	if is_typing:
 		finish_typing()
 	else:
+		# The line is over: little press sound, then the next one (or the end of the dialogue)
+		line_done_player.play()
 		next_line()
 
 
