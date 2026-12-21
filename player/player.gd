@@ -413,6 +413,10 @@ func _ready() -> void:
 	get_parent().add_child.call_deferred(pause_menu)
 	hp = max_hp
 	stagger = starting_stagger
+	# Dark outline so she always reads against the background
+	var outline_material = ShaderMaterial.new()
+	outline_material.shader = preload("res://player/outline.gdshader")
+	sprite.material = outline_material
 	setup_focus_effects()
 	setup_onrush_effects()
 	spear_charges = spear_max_charges

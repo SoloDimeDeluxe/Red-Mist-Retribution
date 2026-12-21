@@ -61,11 +61,26 @@ func build_hana_look() -> void:
 	hall.centered = false
 	hall.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	hall.scale = Vector2(640.0 / HANA_HALL.get_width(), 360.0 / HANA_HALL.get_height())
+	# Toned down so Gebura, the walls and the dummies stand out in front of it
+	hall.modulate = Color(0.6, 0.6, 0.66)
 	parallax.add_child(hall)
 	add_child(parallax)
 	move_child(parallax, 0)
 
-	# Logo on every gate (the red walls that open when a section is done)
+	# Gold line on top of floors, walls and platforms (gold from the Hana logo):
+	# it marks the edges, so gaps and pits are easy to see
+	for child in get_children():
+		if child is StaticBody2D and not child.name.begins_with("Gate") and child.name != "Ceiling":
+			for piece in child.get_children():
+				if piece is ColorRect and piece.color.a > 0.9 and piece.color.v < 0.4:
+					var edge = ColorRect.new()
+					edge.color = Color(0.85, 0.72, 0.42)
+					edge.position = Vector2(piece.offset_left, piece.offset_top)
+					edge.size = Vector2(piece.offset_right - piece.offset_left, 2)
+					edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					child.add_child(edge)
+
+	# Logo on every gate (the walls that open when a section is done)
 	for child in get_children():
 		if child is StaticBody2D and child.name.begins_with("Gate"):
 			add_logo(child, Vector2.ZERO, 0.07, 1.0)
