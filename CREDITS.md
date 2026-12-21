@@ -24,5 +24,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).
 - Choque de espadas del clash: "SwordClash" - amaiguri, freesound.org/people/amaiguri/sounds/518992/ (licencia a confirmar en la página).
 
+- Stagger: "Staggered" - Limbus Company SFX, Project Moon.
+
 ## Hecho con / Made with
 - Godot Engine (licencia MIT) - https://godotengine.org/license

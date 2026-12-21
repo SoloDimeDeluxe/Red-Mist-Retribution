@@ -715,6 +715,21 @@ func play_clash_sound(stream: AudioStream, volume_db: float) -> void:
 	player.play()
 
 
+# Stagger sound (Gebura and enemies use the same one).
+# Sound: "Staggered" - Limbus Company SFX, Project Moon
+const STAGGER_SOUND = preload("res://assets/audio/sfx/staggered_limbus.ogg")
+
+
+static func play_stagger_sound(owner_node: Node, volume_db: float = -3.0) -> void:
+	var player = AudioStreamPlayer.new()
+	player.bus = "SFX"
+	player.stream = STAGGER_SOUND
+	player.volume_db = volume_db
+	owner_node.add_child(player)
+	player.play()
+	player.finished.connect(player.queue_free)
+
+
 # ---------- Level Slash ----------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2732,6 +2747,7 @@ func break_stagger() -> void:
 	is_staggered = true
 	staggered_timer = staggered_duration
 	vulnerable_timer = vulnerable_duration
+	play_stagger_sound(self)
 	flash_visual(Color(1.0, 0.9, 0.3))
 	show_stagger_icon()
 

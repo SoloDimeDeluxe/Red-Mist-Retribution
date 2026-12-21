@@ -324,6 +324,10 @@ func break_stagger() -> void:
 	is_staggered = true
 	staggered_timer = staggered_duration
 	vulnerable_timer = vulnerable_duration
+	# Same Limbus Company "Staggered" sound as Gebura
+	var gebura = get_tree().get_first_node_in_group("player")
+	if gebura:
+		gebura.play_stagger_sound(self)
 	attack_state = AttackState.WAITING
 	attack_debug.visible = false
 	body_rect.color = Color(0.55, 0.55, 0.6)
