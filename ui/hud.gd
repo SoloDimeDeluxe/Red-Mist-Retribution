@@ -111,7 +111,14 @@ func _process(_delta: float) -> void:
 
 	stagger_bar.max_value = player.max_stagger
 	stagger_bar.value = player.stagger
-	stagger_text.text = "¡STAGGER!" if player.is_staggered else "%d/%d" % [int(player.stagger), int(player.max_stagger)]
+	if player.is_staggered:
+		# Tell the player whether the escape is available and what it costs
+		if player.can_stagger_escape():
+			stagger_text.text = "¡STAGGER! Bloqueo: escapar (-%d vida)" % player.get_stagger_escape_hp_cost()
+		else:
+			stagger_text.text = "¡STAGGER! (vida insuficiente para escapar)"
+	else:
+		stagger_text.text = "%d/%d" % [int(player.stagger), int(player.max_stagger)]
 
 	update_emotion_bar()
 	update_spear_pips()

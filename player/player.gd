@@ -77,6 +77,12 @@ extends CharacterBody2D
 @export var onrush_max_chain: int = 6
 @export var onrush_cooldown: float = 5.0
 
+# Stagger escape ("botón de auxilio"): press block while staggered to break free, paying HP.
+# It needs at least (low-HP Emotion threshold + cost) of max HP, so it never drops you into
+# the low-HP zone by itself and never leaves you at 1 HP.
+@export var stagger_escape_cost: float = 0.15      # fraction of max HP it costs
+@export var stagger_escape_invulnerability: float = 0.4
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -319,6 +325,9 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	update_timers(delta)
 	update_defense(delta)
+
+	if is_staggered and Input.is_action_just_pressed("block"):
+		try_stagger_escape()
 
 	if is_staggered or is_hurt:
 		# No control while stunned: just fall and slide to a stop
@@ -1848,9 +1857,7 @@ func update_defense(delta: float) -> void:
 	if is_staggered:
 		staggered_timer -= delta
 		if staggered_timer <= 0:
-			is_staggered = false
-			stagger = starting_stagger
-			hide_stagger_icon()
+			recover_from_stagger()
 
 	update_debug_stats()
 
@@ -1971,6 +1978,59 @@ func break_stagger() -> void:
 	staggered_timer = staggered_duration
 	flash_visual(Color(1.0, 0.9, 0.3))
 	show_stagger_icon()
+
+
+func recover_from_stagger() -> void:
+	is_staggered = false
+	stagger = starting_stagger
+	hide_stagger_icon()
+
+
+func get_stagger_escape_hp_cost() -> int:
+	return int(ceil(max_hp * stagger_escape_cost))
+
+
+func get_stagger_escape_min_hp() -> int:
+	# Low-HP threshold + the cost: paying it can never push Gebura into the low-HP zone
+	return int(ceil(max_hp * (emotion_low_hp_threshold + stagger_escape_cost)))
+
+
+func can_stagger_escape() -> bool:
+	return is_staggered and hp >= get_stagger_escape_min_hp()
+
+
+func try_stagger_escape() -> void:
+	if not can_stagger_escape():
+		# Not enough HP: a dull grey flash so the player knows it was refused
+		flash_visual(Color(0.5, 0.5, 0.5))
+		return
+
+	var cost = get_stagger_escape_hp_cost()
+	hp -= cost
+	recover_from_stagger()
+	invulnerable_timer = stagger_escape_invulnerability
+
+	# Break free: red burst, ring and the HP paid floating up
+	spawn_effect_circle(Color(1.0, 0.2, 0.15, 0.9), 0.3, 2.2, 0.3, false)
+	spawn_shock_ring(global_position)
+	flash_visual(Color(1.0, 0.5, 0.5))
+	hitstop(0.06)
+	spawn_floating_text("-%d" % cost, Color(1.0, 0.3, 0.3))
+
+
+func spawn_floating_text(text: String, color: Color) -> void:
+	var label = Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 3)
+	label.position = Vector2(-10, -50)
+	add_child(label)
+	var tween = create_tween().set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - 18, 0.6)
+	tween.tween_property(label, "modulate:a", 0.0, 0.6).set_delay(0.2)
+	tween.chain().tween_callback(label.queue_free)
 
 
 const STAGGER_ICON_SCALE = 0.4
