@@ -215,6 +215,7 @@ var spear_charges: int = 3
 var spear_recharge_timer: float = 0.0
 
 # Upstanding Slash state
+var attack_effect_spawned: bool = false            # the swing effect of the current hit was already shown
 var spear_jab_index: int = -1                     # which of the three jabs is happening (-1 = none yet)
 var air_slash_count: int = 0                       # air slashes done in the current jump
 var is_hovering: bool = false                      # current air slash is keeping Gebura up
@@ -486,6 +487,7 @@ func start_attack(attack_data: Dictionary) -> void:
 	is_hovering = false
 	attack_timer = 0.0
 	attack_queued = false
+	attack_effect_spawned = false
 	hit_targets.clear()
 
 	# Place and size the hitbox in front of Gebura
@@ -510,6 +512,11 @@ func update_attack(delta: float) -> void:
 	var is_active = attack_timer >= current_attack["active_start"] and attack_timer <= current_attack["active_end"]
 	if current_attack.get("is_spear", false):
 		is_active = update_spear_jabs()
+
+	# Level Slash: show the swing effect the moment the hit comes out
+	if combo_step > 0 and not attack_effect_spawned and attack_timer >= current_attack["active_start"]:
+		attack_effect_spawned = true
+		spawn_level_slash_effect(combo_step)
 	hitbox_debug.visible = is_active and show_attack_debug
 	if is_active:
 		check_hits()
@@ -547,6 +554,10 @@ func check_hits() -> void:
 				base_damage = current_attack["jab_damage"][spear_jab_index]
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction)
+			spawn_hit_impact(target.global_position + Vector2(0, -24))
+			# The last hit of Level Slash sweeps the target off its feet
+			if combo_step == GROUND_COMBO.size() and target.has_method("knock_up"):
+				target.knock_up()
 			apply_hitstop()
 
 
@@ -674,6 +685,122 @@ func update_spear_jabs() -> bool:
 	if spear_jab_index < 0:
 		return false
 	return attack_timer <= jab_times[spear_jab_index] + current_attack["jab_active_time"]
+
+
+# --- Level Slash visuals (based on Archived): a crescent swing, then a sweeping slash, then a big finisher ---
+
+func make_crescent_polygon(radius: float, thickness: float, half_angle_degrees: float, color: Color) -> Polygon2D:
+	# Crescent facing right: thick in the middle, thin at the tips, a bit squashed vertically
+	var points = PackedVector2Array()
+	var half_angle = deg_to_rad(half_angle_degrees)
+	var steps = 16
+	for i in steps + 1:
+		var angle = lerp(-half_angle, half_angle, float(i) / steps)
+		points.append(Vector2(cos(angle), sin(angle) * 0.7) * radius)
+	for i in range(steps, -1, -1):
+		var t = float(i) / steps
+		var angle = lerp(-half_angle, half_angle, t)
+		var inner_radius = radius - thickness * sin(t * PI)
+		points.append(Vector2(cos(angle) * inner_radius - thickness * 0.4 * sin(t * PI), sin(angle) * 0.7 * inner_radius))
+	var polygon = Polygon2D.new()
+	polygon.polygon = points
+	polygon.color = color
+	return polygon
+
+
+func spawn_crescent(radius: float, thickness: float, tilt_degrees: float, duration: float) -> void:
+	# Dark layer under a bright red one, like the layered arcs in the GIF
+	var slash = Node2D.new()
+	slash.position = global_position + Vector2(facing_direction * 6, -2)
+	slash.scale = Vector2(facing_direction * 0.8, 0.8)
+	slash.rotation_degrees = tilt_degrees * facing_direction
+	slash.add_child(make_crescent_polygon(radius + 3, thickness + 4, 80, Color(0.12, 0.0, 0.02, 0.9)))
+	slash.add_child(make_crescent_polygon(radius, thickness, 75, Color(1.0, 0.1, 0.08, 0.95)))
+	get_parent().add_child(slash)
+
+	var tween = slash.create_tween().set_parallel(true)
+	tween.tween_property(slash, "scale", Vector2(facing_direction * 1.1, 1.1), duration).set_ease(Tween.EASE_OUT)
+	tween.tween_property(slash, "modulate:a", 0.0, duration).set_delay(duration * 0.3)
+	tween.chain().tween_callback(slash.queue_free)
+
+
+func spawn_sweep_lines() -> void:
+	# Long red lines that sweep forward along the ground
+	for line_data in [{"y": -8.0, "width": 2.0}, {"y": -1.0, "width": 5.0}, {"y": 6.0, "width": 3.0}]:
+		var line = Line2D.new()
+		var start = global_position + Vector2(facing_direction * 8, line_data["y"])
+		line.points = PackedVector2Array([start, start + Vector2(facing_direction * 90, randf_range(-3, 3))])
+		line.width = line_data["width"]
+		var taper = Curve.new()
+		taper.add_point(Vector2(0, 0.3))
+		taper.add_point(Vector2(0.4, 1))
+		taper.add_point(Vector2(1, 0.05))
+		line.width_curve = taper
+		line.default_color = Color(1.0, 0.1, 0.08, 0.95)
+		get_parent().add_child(line)
+		var tween = line.create_tween().set_parallel(true)
+		tween.tween_property(line, "position:x", facing_direction * 12.0, 0.2)
+		tween.tween_property(line, "modulate:a", 0.0, 0.2)
+		tween.chain().tween_callback(line.queue_free)
+
+
+func spawn_white_swoosh(center: Vector2, radius: float) -> void:
+	var swoosh = Line2D.new()
+	var arc_points = PackedVector2Array()
+	var arc_start = randf_range(0.0, TAU)
+	for i in 10:
+		var arc_angle = arc_start + i * 0.3
+		arc_points.append(Vector2(cos(arc_angle), sin(arc_angle) * 0.5) * radius)
+	swoosh.points = arc_points
+	swoosh.position = center
+	swoosh.width = 1.5
+	swoosh.default_color = Color(1, 1, 1, 0.6)
+	get_parent().add_child(swoosh)
+	fade_and_free(swoosh, 0.3, 1.3)
+
+
+func spawn_shock_ring(center: Vector2) -> void:
+	var ring = Line2D.new()
+	ring.points = make_circle_points(10.0, 32)
+	ring.position = center
+	ring.width = 1.5
+	ring.default_color = Color(1.0, 0.8, 0.8, 0.8)
+	get_parent().add_child(ring)
+	fade_and_free(ring, 0.3, 3.5)
+
+
+func spawn_level_slash_effect(step: int) -> void:
+	var front = global_position + Vector2(facing_direction * 30, -2)
+	match step:
+		1:
+			# Rapid strike: quick crescent
+			spawn_crescent(30.0, 7.0, -10.0, 0.18)
+			spawn_mimicry_eye(front + Vector2(randf_range(-6, 6), randf_range(-8, 8)))
+		2:
+			# Sweeping slash along the ground
+			spawn_sweep_lines()
+			spawn_white_swoosh(front, 24.0)
+			for i in 2:
+				spawn_mimicry_eye(global_position + Vector2(facing_direction * randf_range(20, 70), randf_range(-4, 8)))
+		3:
+			# Finisher: big crescent, shock ring and more eyes
+			spawn_crescent(40.0, 11.0, 8.0, 0.25)
+			spawn_shock_ring(front)
+			spawn_white_swoosh(front, 30.0)
+			for i in 3:
+				spawn_mimicry_eye(front + Vector2(randf_range(-16, 16), randf_range(-14, 12)))
+
+
+func spawn_hit_impact(world_position: Vector2) -> void:
+	# Bright flash and blood where the blade connects
+	var flash = Sprite2D.new()
+	flash.texture = make_soft_circle_texture(32, Color(1.0, 0.95, 0.7, 1.0), Color(1.0, 0.5, 0.1, 0.0))
+	flash.material = make_additive_material()
+	flash.position = world_position
+	flash.scale = Vector2(0.4, 0.4)
+	get_parent().add_child(flash)
+	fade_and_free(flash, 0.15, 2.5)
+	spawn_sparks(Color(0.85, 0.05, 0.05), 8, world_position)
 
 
 # --- Spear visuals: magic circle on startup, then a red streak, a white swoosh, a Mimicry eye and blood per jab ---
@@ -965,7 +1092,8 @@ func spawn_effect_circle(color: Color, start_scale: float, end_scale: float, dur
 	tween.chain().tween_callback(circle.queue_free)
 
 
-func spawn_sparks(color: Color, count: int) -> void:
+# Burst of particles. By default on Gebura; pass a world position to leave it somewhere else.
+func spawn_sparks(color: Color, count: int, world_position: Variant = null) -> void:
 	var sparks = CPUParticles2D.new()
 	sparks.one_shot = true
 	sparks.explosiveness = 0.9
@@ -979,7 +1107,11 @@ func spawn_sparks(color: Color, count: int) -> void:
 	sparks.initial_velocity_min = 40.0
 	sparks.initial_velocity_max = 90.0
 	sparks.color = color
-	add_child(sparks)
+	if world_position == null:
+		add_child(sparks)
+	else:
+		get_parent().add_child(sparks)
+		sparks.global_position = world_position
 	sparks.emitting = true
 	sparks.finished.connect(sparks.queue_free)
 
