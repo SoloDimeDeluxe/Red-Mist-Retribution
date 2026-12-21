@@ -124,7 +124,7 @@ const FOCUS_SPIRIT_DICE = [[8, 12, "block"], [5, 7]]
 @export var dive_speed: float = 360.0
 @export var dive_angle_degrees: float = 50.0       # 0 = straight forward, 90 = straight down
 @export var pogo_bounce_speed: float = 300.0
-@export var pogo_push_back: float = 70.0
+@export var pogo_push_back: float = 20.0
 
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
@@ -775,6 +775,7 @@ func check_hits() -> void:
 
 func pogo_bounce() -> void:
 	# Bounce up and a little back, and get the air tools back (like a Hollow Knight pogo)
+	count_action("pogo")
 	end_attack()
 	velocity = Vector2(-facing_direction * pogo_push_back, -pogo_bounce_speed)
 	air_dash_used = false

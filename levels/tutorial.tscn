@@ -13,7 +13,7 @@ size = Vector2(2900, 20)
 size = Vector2(405, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor3"]
-size = Vector2(3710, 20)
+size = Vector2(3910, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_WallLeft"]
 size = Vector2(20, 360)
@@ -22,7 +22,7 @@ size = Vector2(20, 360)
 size = Vector2(20, 360)
 
 [sub_resource type="RectangleShape2D" id="Shape_Ceiling"]
-size = Vector2(7200, 20)
+size = Vector2(8600, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_LowBlock"]
 size = Vector2(44, 36)
@@ -48,12 +48,36 @@ size = Vector2(48, 8)
 [sub_resource type="RectangleShape2D" id="Shape_Pedestal3"]
 size = Vector2(48, 8)
 
+[sub_resource type="RectangleShape2D" id="Shape_PogoStep1"]
+size = Vector2(80, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_PogoStep2"]
+size = Vector2(80, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_StartLedge"]
+size = Vector2(160, 165)
+
+[sub_resource type="RectangleShape2D" id="Shape_PogoPillar1"]
+size = Vector2(40, 80)
+
+[sub_resource type="RectangleShape2D" id="Shape_PogoPillar2"]
+size = Vector2(40, 80)
+
+[sub_resource type="RectangleShape2D" id="Shape_RightPillar"]
+size = Vector2(40, 160)
+
+[sub_resource type="RectangleShape2D" id="Shape_RightLedge"]
+size = Vector2(400, 50)
+
+[sub_resource type="RectangleShape2D" id="Shape_Floor4"]
+size = Vector2(750, 20)
+
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
-level_width = 7200.0
+level_width = 8600.0
 
 [node name="Background" type="ColorRect" parent="."]
-offset_right = 7200.0
+offset_right = 8600.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.13, 0.11, 0.12, 1)
@@ -410,6 +434,46 @@ offset_bottom = 340.0
 mouse_filter = 2
 color = Color(0.19, 0.16, 0.17, 1)
 
+[node name="PogoPitShadow" type="ColorRect" parent="Background"]
+offset_left = 7560.0
+offset_top = 200.0
+offset_right = 7810.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.05, 0.03, 0.04, 1)
+
+[node name="PillarE1" type="ColorRect" parent="Background"]
+offset_left = 7990.0
+offset_top = 40.0
+offset_right = 8010.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarE2" type="ColorRect" parent="Background"]
+offset_left = 8150.0
+offset_top = 40.0
+offset_right = 8170.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarE3" type="ColorRect" parent="Background"]
+offset_left = 8310.0
+offset_top = 40.0
+offset_right = 8330.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarE4" type="ColorRect" parent="Background"]
+offset_left = 8470.0
+offset_top = 40.0
+offset_right = 8490.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
 [node name="PitShadow1" type="ColorRect" parent="Background"]
 offset_left = 2900.0
 offset_top = 340.0
@@ -455,15 +519,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Floor3" type="StaticBody2D" parent="."]
-position = Vector2(5345.0, 350)
+position = Vector2(5445.0, 350)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor3"]
 shape = SubResource("Shape_Floor3")
 
 [node name="ColorRect" type="ColorRect" parent="Floor3"]
-offset_left = -1855.0
+offset_left = -1955.0
 offset_top = -10.0
-offset_right = 1855.0
+offset_right = 1955.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -483,7 +547,7 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(7190, 180)
+position = Vector2(8590, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
 shape = SubResource("Shape_WallRight")
@@ -497,15 +561,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
-position = Vector2(3600.0, 10)
+position = Vector2(4300.0, 10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
 shape = SubResource("Shape_Ceiling")
 
 [node name="ColorRect" type="ColorRect" parent="Ceiling"]
-offset_left = -3600.0
+offset_left = -4300.0
 offset_top = -10.0
-offset_right = 3600.0
+offset_right = 4300.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -629,6 +693,122 @@ offset_bottom = 4.0
 mouse_filter = 2
 color = Color(0.55, 0.15, 0.15, 1)
 
+[node name="PogoStep1" type="StaticBody2D" parent="."]
+position = Vector2(7280.0, 295.0)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PogoStep1"]
+shape = SubResource("Shape_PogoStep1")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="PogoStep1"]
+offset_left = -40.0
+offset_top = -5.0
+offset_right = 40.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.45, 0.4, 0.42, 1)
+
+[node name="PogoStep2" type="StaticBody2D" parent="."]
+position = Vector2(7360.0, 245.0)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PogoStep2"]
+shape = SubResource("Shape_PogoStep2")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="PogoStep2"]
+offset_left = -40.0
+offset_top = -5.0
+offset_right = 40.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.45, 0.4, 0.42, 1)
+
+[node name="StartLedge" type="StaticBody2D" parent="."]
+position = Vector2(7480.0, 277.5)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="StartLedge"]
+shape = SubResource("Shape_StartLedge")
+
+[node name="ColorRect" type="ColorRect" parent="StartLedge"]
+offset_left = -80.0
+offset_top = -82.5
+offset_right = 80.0
+offset_bottom = 82.5
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="PogoPillar1" type="StaticBody2D" parent="."]
+position = Vector2(7680.0, 320.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PogoPillar1"]
+shape = SubResource("Shape_PogoPillar1")
+
+[node name="ColorRect" type="ColorRect" parent="PogoPillar1"]
+offset_left = -20.0
+offset_top = -40.0
+offset_right = 20.0
+offset_bottom = 40.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="PogoPillar2" type="StaticBody2D" parent="."]
+position = Vector2(7770.0, 320.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PogoPillar2"]
+shape = SubResource("Shape_PogoPillar2")
+
+[node name="ColorRect" type="ColorRect" parent="PogoPillar2"]
+offset_left = -20.0
+offset_top = -40.0
+offset_right = 20.0
+offset_bottom = 40.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="RightPillar" type="StaticBody2D" parent="."]
+position = Vector2(7830.0, 280.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightPillar"]
+shape = SubResource("Shape_RightPillar")
+
+[node name="ColorRect" type="ColorRect" parent="RightPillar"]
+offset_left = -20.0
+offset_top = -80.0
+offset_right = 20.0
+offset_bottom = 80.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="RightLedge" type="StaticBody2D" parent="."]
+position = Vector2(8050.0, 225.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RightLedge"]
+shape = SubResource("Shape_RightLedge")
+
+[node name="ColorRect" type="ColorRect" parent="RightLedge"]
+offset_left = -200.0
+offset_top = -25.0
+offset_right = 200.0
+offset_bottom = 25.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="Floor4" type="StaticBody2D" parent="."]
+position = Vector2(8225.0, 350.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor4"]
+shape = SubResource("Shape_Floor4")
+
+[node name="ColorRect" type="ColorRect" parent="Floor4"]
+offset_left = -375.0
+offset_top = -10.0
+offset_right = 375.0
+offset_bottom = 10.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
 [node name="Pit1" type="Area2D" parent="."]
 position = Vector2(2922, 400)
 script = ExtResource("4_respawn")
@@ -640,6 +820,12 @@ position = Vector2(3420, 400)
 script = ExtResource("4_respawn")
 area_size = Vector2(180, 60)
 respawn_position = Vector2(3290, 310)
+
+[node name="PogoPit" type="Area2D" parent="."]
+position = Vector2(7685, 400)
+script = ExtResource("4_respawn")
+area_size = Vector2(300, 60)
+respawn_position = Vector2(7480, 165)
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(80, 310)
@@ -761,11 +947,22 @@ goal_count = 1
 done_message = "¡Bien! El ataque hacia arriba sirve en el piso y en el aire"
 unlock_on_enter = PackedStringArray("has_up_attack:Ataque hacia arriba")
 
-[node name="EndPrompt" type="Area2D" parent="Prompts"]
-position = Vector2(7080, 260)
+[node name="DivePrompt" type="Area2D" parent="Prompts"]
+position = Vector2(7470, 200)
 script = ExtResource("3_prompt")
-area_size = Vector2(200, 200)
-message = "Fin de la sección de ataques aéreos\n(próximamente: más secciones)"
+area_size = Vector2(160, 120)
+message = "Picada: en el aire, mantené {move_down} y atacá con {attack}.\nSi le pegás a algo rebotás hacia arriba: usá los muñecos para cruzar"
+goal = 3
+goal_counter = "pogo"
+goal_count = 1
+done_message = "¡Bien! Rebotá de muñeco en muñeco hasta el otro lado.\nDespués de cada rebote recuperás el dash y el ataque aéreo"
+unlock_on_enter = PackedStringArray("has_dive:Picada")
+
+[node name="EndPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(8450, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(240, 200)
+message = "Fin de la sección de picada\n(próximamente: más secciones)"
 
 [node name="AttackDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(4300, 340)
@@ -785,4 +982,12 @@ allow_debug_toggle = false
 
 [node name="UpAttackDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(6760, 270)
+allow_debug_toggle = false
+
+[node name="PogoDummy1" parent="." instance=ExtResource("5_dummy")]
+position = Vector2(7680, 280)
+allow_debug_toggle = false
+
+[node name="PogoDummy2" parent="." instance=ExtResource("5_dummy")]
+position = Vector2(7770, 280)
 allow_debug_toggle = false
