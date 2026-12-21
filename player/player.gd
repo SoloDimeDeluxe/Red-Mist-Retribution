@@ -2490,7 +2490,17 @@ func update_debug_stats() -> void:
 
 # ---------- Visuals ----------
 
+const IDLE_GRACE_TIME = 0.12
+var idle_grace_timer: float = 0.0
+
+
 func update_visuals() -> void:
+	# Keep the run pose a little after letting go of the direction
+	if Input.get_axis("move_left", "move_right") != 0:
+		idle_grace_timer = IDLE_GRACE_TIME
+	else:
+		idle_grace_timer = max(idle_grace_timer - get_physics_process_delta_time(), 0.0)
+
 	# During a clash the sequence picks the poses
 	if is_clashing:
 		return
@@ -2549,9 +2559,9 @@ func update_visuals() -> void:
 		return
 
 	if is_on_floor():
-		# Idle only when no direction is held (going by speed made her flicker to idle
-		# for a frame when turning around, because the speed passes through 0)
-		if Input.get_axis("move_left", "move_right") != 0:
+		# Idle only after no direction has been held for a short moment. When turning around,
+		# for a frame or two neither key (or the stick's center) is held, and that made her flicker.
+		if idle_grace_timer > 0:
 			set_pose("move")
 		else:
 			set_pose("idle")
