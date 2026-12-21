@@ -1104,7 +1104,8 @@ position = Vector2(12560, 260)
 script = ExtResource("3_prompt")
 area_size = Vector2(200, 200)
 message = "Última prueba: derrotá a toda la horda usando todo lo que aprendiste.\nSi te quedás sin vida, la pelea vuelve a empezar"
-player_settings = {"can_die": true, "stagger": 0.0, "vulnerable_timer": 0.0}
+player_settings = {"can_die": true}
+heal_player = true
 
 [node name="EndPrompt" type="Area2D" parent="Prompts"]
 position = Vector2(13570, 260)

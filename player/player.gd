@@ -2370,8 +2370,9 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	mark_in_combat()
 
 
-# True if the enemy died during the clash (or was already freed)
-func is_enemy_gone(enemy: Node) -> bool:
+# True if the enemy died during the clash (or was already freed).
+# No type on the argument on purpose: a typed one rejects an already freed enemy and crashes.
+func is_enemy_gone(enemy) -> bool:
 	return not is_instance_valid(enemy) or enemy.get("is_dead") == true
 
 
@@ -2709,6 +2710,17 @@ func check_death() -> void:
 		died.emit()
 	else:
 		hp = max_hp   # testing: no death yet, HP refills
+
+
+# Full HP and clean bars (used before the tutorial's final fight)
+func heal_fully() -> void:
+	if is_staggered:
+		recover_from_stagger()
+	hp = max_hp
+	stagger = 0.0
+	vulnerable_timer = 0.0
+	spawn_floating_text("¡Vida y Stagger restaurados!", Color(0.5, 1.0, 0.6))
+	flash_visual(Color(0.6, 1.0, 0.7))
 
 
 # Back on her feet for another try: full HP, clean bars, nothing in progress

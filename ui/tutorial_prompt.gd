@@ -28,6 +28,7 @@ enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION, PLAYER_COUNTER }
 @export var remove_when_done: NodePath             # e.g. a gate wall that opens when the goal is met
 @export var also_remove_when_done: Array[NodePath] = []   # more things to remove (e.g. the section's enemies)
 @export var force_stagger_duration: float = 0.0    # if > 0, Gebura gets staggered on entering, for this long
+@export var heal_player: bool = false              # full HP and an empty Stagger bar when this prompt starts
 
 # Abilities to unlock: "variable name:Name shown", for example "has_jump:Salto"
 @export var unlock_on_enter: PackedStringArray = []
@@ -153,6 +154,8 @@ func start_phase() -> void:
 		unlock(unlock_on_enter)
 		for key in player_settings:
 			player.set(key, player_settings[key])
+		if heal_player and player.has_method("heal_fully"):
+			player.heal_fully()
 		if force_stagger_duration > 0 and player.has_method("force_stagger"):
 			player.force_stagger(force_stagger_duration)
 		if show_hud:
