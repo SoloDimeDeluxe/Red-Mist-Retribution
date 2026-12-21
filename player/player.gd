@@ -633,7 +633,7 @@ func update_defense(delta: float) -> void:
 		if staggered_timer <= 0:
 			is_staggered = false
 			stagger = 0.0
-			stagger_icon.visible = false
+			hide_stagger_icon()
 
 	update_debug_stats()
 
@@ -696,16 +696,37 @@ func break_stagger() -> void:
 
 const STAGGER_ICON_SCALE = 0.4
 
+var stagger_icon_tween: Tween
+
+
 func show_stagger_icon() -> void:
-	# Pop in over Gebura's head with a little overshoot and wobble
+	# Pop in on Gebura's torso with a little overshoot and wobble
+	if stagger_icon_tween:
+		stagger_icon_tween.kill()
 	stagger_icon.visible = true
+	stagger_icon.modulate.a = 1.0
 	stagger_icon.scale = Vector2.ZERO
 	stagger_icon.rotation_degrees = -12.0
 	var tween = create_tween().set_parallel(true)
+	stagger_icon_tween = tween
 	tween.tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE * 1.3, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tween.tween_property(stagger_icon, "rotation_degrees", 6.0, 0.12)
 	tween.chain().tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE, 0.1)
 	tween.tween_property(stagger_icon, "rotation_degrees", 0.0, 0.1)
+
+
+func hide_stagger_icon() -> void:
+	# Same pop in reverse: swell a bit, then shrink away with a twist and fade
+	if stagger_icon_tween:
+		stagger_icon_tween.kill()
+	var tween = create_tween().set_parallel(true)
+	stagger_icon_tween = tween
+	tween.tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE * 1.2, 0.08)
+	tween.tween_property(stagger_icon, "rotation_degrees", -6.0, 0.08)
+	tween.chain().tween_property(stagger_icon, "scale", Vector2.ZERO, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_property(stagger_icon, "rotation_degrees", 14.0, 0.14)
+	tween.tween_property(stagger_icon, "modulate:a", 0.0, 0.14)
+	tween.chain().tween_callback(func(): stagger_icon.visible = false)
 
 
 func flash_visual(color: Color) -> void:
