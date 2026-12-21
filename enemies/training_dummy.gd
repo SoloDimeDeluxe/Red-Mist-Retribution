@@ -9,6 +9,10 @@ extends Node2D
 @export var attack_damage: int = 20
 @export var attack_reach: float = 30.0
 
+# Guard-breaking attacks: longer windup with a clear warning; blocking them breaks Gebura's guard
+@export var guard_break_attacks: bool = false
+@export var guard_break_windup_time: float = 0.8
+
 # Enemy Stagger: filled by Gebura's parries. Much smaller than Gebura's bar.
 @export var max_stagger: float = 60.0              # 3 parries of a 20 damage attack
 @export var stagger_decay_delay: float = 3.0       # seconds without being parried before it drains
@@ -25,6 +29,7 @@ var attack_state: AttackState = AttackState.WAITING
 var state_timer: float = 0.0
 var attack_direction: int = -1
 var has_hit_this_attack: bool = false
+var warning_tween: Tween
 
 var stagger: float = 0.0
 var time_since_parried: float = 0.0
@@ -51,6 +56,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# T toggles attack mode (a raw key, so it doesn't need an action in the Input Map)
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_T:
 		is_attack_mode = not is_attack_mode
+		stop_warning_flash()
 		attack_state = AttackState.WAITING
 		state_timer = attack_interval
 		attack_debug.visible = false
@@ -89,10 +95,15 @@ func start_windup() -> void:
 		attack_direction = 1 if player.global_position.x > global_position.x else -1
 	attack_hitbox.position = Vector2(attack_direction * attack_reach, -24)
 
-	body_rect.color = Color(1.0, 0.85, 0.2)
+	if guard_break_attacks:
+		state_timer = guard_break_windup_time
+		show_guard_break_warning()
+	else:
+		body_rect.color = Color(1.0, 0.85, 0.2)
 
 
 func start_active() -> void:
+	stop_warning_flash()
 	attack_state = AttackState.ACTIVE
 	state_timer = active_time
 	has_hit_this_attack = false
@@ -106,7 +117,7 @@ func check_attack_hit() -> void:
 	for area in attack_hitbox.get_overlapping_areas():
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
-			target.take_hit(attack_damage, attack_direction, self)
+			target.take_hit(attack_damage, attack_direction, self, guard_break_attacks)
 			has_hit_this_attack = true
 			return
 
@@ -116,6 +127,56 @@ func end_attack() -> void:
 	state_timer = attack_interval
 	attack_debug.visible = false
 	body_rect.color = Color.WHITE
+
+
+# ---------- Guard break warning ----------
+
+func show_guard_break_warning() -> void:
+	# 1) Body flashes red / white the whole windup
+	stop_warning_flash()
+	warning_tween = create_tween().set_loops()
+	warning_tween.tween_property(body_rect, "color", Color(1.0, 0.1, 0.1), 0.08)
+	warning_tween.tween_property(body_rect, "color", Color(1.0, 0.95, 0.95), 0.08)
+
+	# 2) Big red "!" that pops over its head
+	var mark = Label.new()
+	mark.text = "!"
+	mark.add_theme_font_size_override("font_size", 26)
+	mark.add_theme_color_override("font_color", Color(1.0, 0.15, 0.1))
+	mark.add_theme_color_override("font_outline_color", Color.BLACK)
+	mark.add_theme_constant_override("outline_size", 5)
+	mark.position = Vector2(-6, -142)
+	mark.pivot_offset = Vector2(6, 18)
+	mark.scale = Vector2.ZERO
+	add_child(mark)
+	var mark_tween = mark.create_tween()
+	mark_tween.tween_property(mark, "scale", Vector2(1.3, 1.3), 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	mark_tween.tween_property(mark, "scale", Vector2.ONE, 0.08)
+	mark_tween.tween_interval(guard_break_windup_time - 0.3)
+	mark_tween.tween_property(mark, "modulate:a", 0.0, 0.1)
+	mark_tween.tween_callback(mark.queue_free)
+
+	# 3) Red ring closing in on the dummy: when it reaches it, the hit comes out
+	var ring = Line2D.new()
+	var points = PackedVector2Array()
+	for i in 33:
+		var angle = TAU * i / 32.0
+		points.append(Vector2(cos(angle), sin(angle)) * 30.0)
+	ring.points = points
+	ring.width = 2.0
+	ring.default_color = Color(1.0, 0.15, 0.1, 0.9)
+	ring.position = Vector2(0, -24)
+	ring.scale = Vector2(2.5, 2.5)
+	add_child(ring)
+	var ring_tween = ring.create_tween()
+	ring_tween.tween_property(ring, "scale", Vector2(0.3, 0.3), guard_break_windup_time).set_ease(Tween.EASE_IN)
+	ring_tween.tween_callback(ring.queue_free)
+
+
+func stop_warning_flash() -> void:
+	if warning_tween:
+		warning_tween.kill()
+		warning_tween = null
 
 
 # ---------- Stagger ----------
@@ -134,6 +195,7 @@ func update_stagger(delta: float) -> void:
 
 
 func break_stagger() -> void:
+	stop_warning_flash()
 	is_staggered = true
 	staggered_timer = staggered_duration
 	attack_state = AttackState.WAITING
@@ -190,6 +252,7 @@ func knock_up() -> void:
 
 # Called by Gebura when she parries this dummy's attack
 func on_parried(push_direction: int) -> void:
+	stop_warning_flash()
 	# Each parry fills the dummy's own Stagger bar with the damage it tried to deal
 	time_since_parried = 0.0
 	stagger += attack_damage

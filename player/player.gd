@@ -83,6 +83,9 @@ extends CharacterBody2D
 @export var stagger_escape_cost: float = 0.15      # fraction of max HP it costs
 @export var stagger_escape_invulnerability: float = 0.4
 
+# Guard-breaking attacks: blocking them breaks the Stagger bar at once (no HP damage). A parry still works.
+@export var parry_beats_guard_break: bool = true
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -109,7 +112,7 @@ extends CharacterBody2D
 @export var greater_split_cooldown: float = 6.0    # Vertical and Horizontal, each
 
 # Which sprite set Gebura uses outside of the E.G.O. Later the story will change this.
-@export_enum("fixer", "mimicry", "ego") var appearance: String = "fixer"
+@export_enum("fixer", "mimicry", "ego") var appearance: String = "mimicry"
 # Testing only: F1 cycles appearances, F2 fills the Emotion Bar
 @export var debug_ego_controls: bool = true
 
@@ -303,7 +306,7 @@ var in_combat_timer: float = 0.0
 var time_without_damage: float = 0.0
 var time_at_low_hp: float = 0.0
 var is_ego_active: bool = false
-var appearance_before_ego: String = "fixer"
+var appearance_before_ego: String = "mimicry"
 var vertical_cooldown_timer: float = 0.0
 var horizontal_cooldown_timer: float = 0.0
 
@@ -1864,7 +1867,8 @@ func update_defense(delta: float) -> void:
 
 # Called by enemy attacks. from_direction: 1 = pushed to the right, -1 = pushed to the left.
 # attacker (optional) gets on_parried() called when Gebura parries it.
-func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
+# guard_break: blocking this attack breaks the Stagger bar no matter how full it is.
+func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false) -> void:
 	# The dash and Onrush dodge everything
 	if is_dashing or is_onrushing:
 		return
@@ -1878,8 +1882,19 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
 	var hit_from_front = from_direction == -facing_direction
 
 	# Parry: block pressed just before the hit (or auto parry is on)
-	if is_blocking and hit_from_front and (parry_timer > 0 or auto_parry):
+	var can_parry = not guard_break or parry_beats_guard_break
+	if is_blocking and hit_from_front and can_parry and (parry_timer > 0 or auto_parry):
 		parry(damage, attacker)
+		return
+
+	# Guard break: blocking it shatters the guard at once (still no HP damage)
+	if is_blocking and hit_from_front and guard_break:
+		consecutive_parries = 0
+		stagger = max_stagger
+		velocity.x = from_direction * block_pushback * 1.5
+		spawn_floating_text("¡GUARDIA ROTA!", Color(1.0, 0.85, 0.3))
+		shake_camera(3.0, 0.2)
+		break_stagger()
 		return
 
 	consecutive_parries = 0
