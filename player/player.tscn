@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://d1lpjww1h3qty" path="res://player/player.gd" id="1_oul6g"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2prxk"]
-size = Vector2(16, 32)
+size = Vector2(18, 46)
 
 [node name="Player" type="CharacterBody2D" unique_id=932001552]
 script = ExtResource("1_oul6g")
@@ -11,12 +11,13 @@ script = ExtResource("1_oul6g")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=644513746]
 shape = SubResource("RectangleShape2D_2prxk")
 
-[node name="ColorRect" type="ColorRect" parent="." unique_id=2078092841]
-offset_left = -8.0
-offset_top = -16.0
-offset_right = 8.0
-offset_bottom = 16.0
-color = Color(1, 0, 0.048927784, 1)
+[node name="Visual" type="Node2D" parent="."]
+position = Vector2(0, 23)
+
+[node name="Sprite2D" type="Sprite2D" parent="Visual"]
+texture_filter = 2
+scale = Vector2(0.33333334, 0.33333334)
+centered = false
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1462790961]
 position_smoothing_enabled = true

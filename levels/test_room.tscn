@@ -101,4 +101,4 @@ offset_bottom = 6.0
 color = Color(0.35, 0.35, 0.38, 1)
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
-position = Vector2(60, 320)
+position = Vector2(60, 310)
