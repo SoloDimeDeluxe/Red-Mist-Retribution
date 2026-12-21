@@ -5,6 +5,9 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_2prxk"]
 size = Vector2(18, 46)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(18, 46)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
 size = Vector2(40, 34)
 
@@ -37,6 +40,22 @@ offset_right = 40.0
 offset_bottom = 34.0
 mouse_filter = 2
 color = Color(1, 1, 1, 0.35)
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="DebugStats" type="Label" parent="."]
+offset_left = -60.0
+offset_top = -62.0
+offset_right = 60.0
+offset_bottom = -34.0
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1462790961]
 position_smoothing_enabled = true

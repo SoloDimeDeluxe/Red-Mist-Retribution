@@ -38,6 +38,18 @@ extends CharacterBody2D
 @export var upstanding_lift: float = -60.0         # small upward push on each floating slash
 @export var upstanding_hover_gravity: float = 0.15 # gravity multiplier while a floating slash is active
 
+# Health and Stagger
+@export var max_hp: int = 100
+@export var max_stagger: float = 100.0
+@export var stagger_decay_delay: float = 1.0       # seconds without being hit before the bar drains
+@export var stagger_decay_rate: float = 20.0       # stagger points drained per second
+@export var staggered_duration: float = 1.2        # how long Gebura is stunned when the bar breaks
+@export var hurt_duration: float = 0.3             # hitstun after an unblocked hit
+@export var invulnerability_time: float = 0.6      # i-frames after taking HP damage
+@export var hurt_knockback: float = 140.0
+@export var block_pushback: float = 70.0
+@export var show_debug_stats: bool = true          # HP / Stagger text above Gebura
+
 # Which sprite set Gebura uses. Later the story will change this; for now pick it here.
 @export_enum("fixer", "mimicry", "ego") var appearance: String = "fixer"
 # Testing only: R cycles appearances, 1 plays Greater Split: Vertical, 2 plays Greater Split: Horizontal
@@ -140,6 +152,7 @@ const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "activ
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var hitbox_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 @onready var hitbox_debug: ColorRect = $AttackHitbox/DebugRect
+@onready var debug_stats_label: Label = $DebugStats
 
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
@@ -171,11 +184,24 @@ var spear_recharge_timer: float = 0.0
 var air_slash_count: int = 0                       # air slashes done in the current jump
 var is_hovering: bool = false                      # current air slash is keeping Gebura up
 
+# Defense state
+var hp: int = 100
+var stagger: float = 0.0
+var time_since_hit: float = 0.0
+var is_blocking: bool = false
+var is_hurt: bool = false
+var hurt_timer: float = 0.0
+var is_staggered: bool = false
+var staggered_timer: float = 0.0
+var invulnerable_timer: float = 0.0
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("player")
+	hp = max_hp
 	spear_charges = spear_max_charges
 	set_pose("idle")
 	hitbox_debug.visible = false
@@ -183,18 +209,26 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	update_timers(delta)
-	handle_dash_input()
+	update_defense(delta)
 
-	if is_dashing:
-		update_dash(delta)
-	else:
+	if is_staggered or is_hurt:
+		# No control while stunned: just fall and slide to a stop
 		apply_gravity(delta)
-		handle_debug_input()
-		handle_attack_input()
-		if is_attacking:
-			update_attack(delta)
-		handle_horizontal_movement(delta)
-		handle_jump(delta)
+		velocity.x = move_toward(velocity.x, 0, friction * 0.5 * delta)
+	else:
+		handle_dash_input()
+		if is_dashing:
+			update_dash(delta)
+		else:
+			apply_gravity(delta)
+			handle_debug_input()
+			handle_block_input()
+			if not is_blocking:
+				handle_attack_input()
+			if is_attacking:
+				update_attack(delta)
+			handle_horizontal_movement(delta)
+			handle_jump(delta)
 
 	move_and_slide()
 
@@ -227,6 +261,11 @@ func apply_gravity(delta: float) -> void:
 
 
 func handle_horizontal_movement(delta: float) -> void:
+	# Blocking plants Gebura in place
+	if is_blocking:
+		velocity.x = move_toward(velocity.x, 0, friction * delta)
+		return
+
 	# Spear: full speed while the thrust is active, then it slows down
 	if is_attacking and current_attack.get("is_spear", false):
 		if is_spear_active():
@@ -264,8 +303,8 @@ func handle_jump(delta: float) -> void:
 	else:
 		jump_buffer_timer -= delta
 
-	# Can't jump in the middle of a ground attack (the buffer keeps the press for later)
-	if is_attacking and is_on_floor():
+	# Can't jump in the middle of a ground attack or while blocking (the buffer keeps the press)
+	if (is_attacking or is_blocking) and is_on_floor():
 		return
 
 	# Pressing down while standing on a one-way platform drops through it
@@ -467,6 +506,7 @@ func handle_dash_input() -> void:
 
 
 func start_dash() -> void:
+	is_blocking = false
 	is_dashing = true
 	dash_timer = dash_duration
 	dash_ghost_timer = 0.0
@@ -560,11 +600,126 @@ func drop_through_platform() -> void:
 	position.y += 2
 
 
+# ---------- Block, Stagger and taking damage ----------
+
+func handle_block_input() -> void:
+	# Hold block on the ground, when not in the middle of an attack
+	is_blocking = Input.is_action_pressed("block") and is_on_floor() and not is_attacking
+
+
+func update_defense(delta: float) -> void:
+	time_since_hit += delta
+
+	# Stagger drains on its own after a moment without being hit
+	if time_since_hit >= stagger_decay_delay and stagger > 0:
+		stagger = max(stagger - stagger_decay_rate * delta, 0.0)
+
+	if invulnerable_timer > 0:
+		invulnerable_timer -= delta
+
+	if is_hurt:
+		hurt_timer -= delta
+		if hurt_timer <= 0:
+			is_hurt = false
+
+	if is_staggered:
+		staggered_timer -= delta
+		if staggered_timer <= 0:
+			is_staggered = false
+			stagger = 0.0
+
+	update_debug_stats()
+
+
+# Called by enemy attacks. from_direction: 1 = pushed to the right, -1 = pushed to the left
+func take_hit(damage: int, from_direction: int) -> void:
+	# The dash dodges everything
+	if is_dashing:
+		return
+	if invulnerable_timer > 0 and not is_blocking:
+		return
+
+	time_since_hit = 0.0
+
+	# Blocking only works against hits coming from the front
+	var hit_from_front = from_direction == -facing_direction
+	if is_blocking and hit_from_front:
+		# Blocked: no HP damage, everything goes to the Stagger bar
+		add_stagger(damage)
+		velocity.x = from_direction * block_pushback
+		flash_visual(Color(0.6, 0.8, 1.0))
+		return
+
+	# Unblocked: half to HP, half to Stagger
+	var hp_damage = int(ceil(damage / 2.0))
+	hp = max(hp - hp_damage, 0)
+	invulnerable_timer = invulnerability_time
+	flash_visual(Color(1.0, 0.3, 0.3))
+
+	# Stop whatever Gebura was doing
+	end_attack()
+	is_blocking = false
+	is_hurt = true
+	hurt_timer = hurt_duration
+	velocity = Vector2(from_direction * hurt_knockback, -120)
+
+	add_stagger(damage - hp_damage)
+
+	# Testing only: refill HP instead of dying
+	if hp <= 0:
+		hp = max_hp
+
+
+func add_stagger(amount: float) -> void:
+	stagger += amount
+	if stagger >= max_stagger:
+		stagger = max_stagger
+		break_stagger()
+
+
+func break_stagger() -> void:
+	end_attack()
+	is_blocking = false
+	is_hurt = false
+	is_staggered = true
+	staggered_timer = staggered_duration
+	flash_visual(Color(1.0, 0.9, 0.3))
+
+
+func flash_visual(color: Color) -> void:
+	visual.modulate = color
+	var tween = create_tween()
+	tween.tween_property(visual, "modulate", Color.WHITE, 0.25)
+
+
+func update_debug_stats() -> void:
+	debug_stats_label.visible = show_debug_stats
+	if not show_debug_stats:
+		return
+	var state = ""
+	if is_staggered:
+		state = "  ¡STAGGER!"
+	elif is_blocking:
+		state = "  (bloqueando)"
+	debug_stats_label.text = "Vida: %d/%d\nStagger: %d/%d%s" % [hp, max_hp, int(stagger), int(max_stagger), state]
+
+
 # ---------- Visuals ----------
 
 func update_visuals() -> void:
+	# Blink while invulnerable after a hit
+	sprite.visible = invulnerable_timer <= 0 or int(invulnerable_timer * 20) % 2 == 0
+
 	# The art faces left, so flip the whole Visual node when facing right
 	visual.scale.x = -facing_direction
+
+	if is_staggered or is_hurt:
+		set_pose("damaged")
+		return
+
+	if is_blocking:
+		set_pose("block")
+		return
 
 	if is_dashing:
 		set_pose("move")
