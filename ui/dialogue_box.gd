@@ -1,0 +1,248 @@
+class_name DialogueBox
+extends CanvasLayer
+
+# Visual novel style dialogue (like the story scenes of Library of Ruina).
+# The game pauses, the speaker's portrait slides in, and the text types itself out.
+#
+# How to use it from any script:
+#     await DialogueBox.play(get_tree(), lines)
+# Each line is a Dictionary:
+#     {"speaker": "Gebura", "title_es": "...", "title_en": "...",
+#      "portrait": "res://assets/portraits/gebura/gebura_tired.png", "side": "right",
+#      "es": "Texto en español", "en": "English text"}
+# Speakers who aren't talking stay on screen but get darker.
+
+signal finished
+
+const BASE_CHARS_PER_SECOND = 40.0
+const PORTRAIT_HEIGHT = 560.0        # tall on purpose: shows her from the head to the thighs
+const RED = Color(0.9, 0.16, 0.12)
+
+var lines: Array = []
+var line_index: int = -1
+var visible_chars: float = 0.0
+var is_typing: bool = false
+var portraits: Dictionary = {}       # side -> TextureRect
+var portrait_paths: Dictionary = {}  # side -> texture path currently shown
+var was_paused: bool = false
+
+var root: Control
+var name_label: Label
+var title_label: Label
+var text_label: Label
+var next_marker: ColorRect
+var blink_time: float = 0.0
+
+
+static func play(tree: SceneTree, dialogue_lines: Array) -> void:
+	var box = DialogueBox.new()
+	box.lines = dialogue_lines
+	tree.current_scene.add_child(box)
+	await box.finished
+
+
+func _ready() -> void:
+	layer = 90
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("dialogue")
+	was_paused = get_tree().paused
+	get_tree().paused = true
+	build()
+	root.modulate.a = 0.0
+	root.create_tween().tween_property(root, "modulate:a", 1.0, 0.2)
+	next_line()
+
+
+func build() -> void:
+	root = Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+
+	# Darken the game a bit so the scene reads as a "story moment"
+	var shade = ColorRect.new()
+	shade.color = Color(0, 0, 0, 0.35)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(shade)
+
+	# Portrait slots (left and right), behind the text box
+	for side in ["left", "right"]:
+		var portrait = TextureRect.new()
+		portrait.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		portrait.visible = false
+		root.add_child(portrait)
+		portraits[side] = portrait
+
+	# Text area: a dark band fading up from the bottom
+	var gradient = Gradient.new()
+	gradient.set_color(0, Color(0, 0, 0, 0.0))
+	gradient.add_point(0.35, Color(0.03, 0.01, 0.01, 0.85))
+	gradient.set_color(gradient.get_point_count() - 1, Color(0.03, 0.01, 0.01, 0.95))
+	var gradient_texture = GradientTexture2D.new()
+	gradient_texture.gradient = gradient
+	gradient_texture.fill_from = Vector2(0, 0)
+	gradient_texture.fill_to = Vector2(0, 1)
+	var band = TextureRect.new()
+	band.texture = gradient_texture
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.position = Vector2(0, 220)
+	band.size = Vector2(640, 140)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(band)
+
+	# Name plate: the title small and tilted above the name, like in LoR
+	title_label = Label.new()
+	title_label.add_theme_font_size_override("font_size", 8)
+	title_label.add_theme_color_override("font_color", Color(0.8, 0.72, 0.68))
+	title_label.position = Vector2(40, 256)
+	title_label.rotation_degrees = -4
+	root.add_child(title_label)
+
+	name_label = Label.new()
+	name_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	name_label.add_theme_font_size_override("font_size", 18)
+	name_label.add_theme_color_override("font_color", Color(1, 1, 1))
+	name_label.add_theme_color_override("font_outline_color", Color(0.25, 0.02, 0.02))
+	name_label.add_theme_constant_override("outline_size", 5)
+	name_label.position = Vector2(38, 264)
+	name_label.rotation_degrees = -4
+	root.add_child(name_label)
+
+	var underline = ColorRect.new()
+	underline.color = RED
+	underline.position = Vector2(40, 290)
+	underline.size = Vector2(120, 2)
+	underline.rotation_degrees = -4
+	root.add_child(underline)
+
+	text_label = Label.new()
+	text_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	text_label.add_theme_font_size_override("font_size", 11)
+	text_label.add_theme_color_override("font_color", Color(0.95, 0.92, 0.9))
+	text_label.position = Vector2(56, 296)
+	text_label.size = Vector2(430, 60)
+	root.add_child(text_label)
+
+	# Small red diamond that blinks when the line is finished
+	next_marker = ColorRect.new()
+	next_marker.color = RED
+	next_marker.size = Vector2(6, 6)
+	next_marker.pivot_offset = Vector2(3, 3)
+	next_marker.rotation_degrees = 45
+	next_marker.position = Vector2(492, 346)
+	next_marker.visible = false
+	root.add_child(next_marker)
+
+	var skip_hint = Label.new()
+	skip_hint.text = "DIALOGUE_SKIP"
+	skip_hint.add_theme_font_size_override("font_size", 8)
+	skip_hint.add_theme_color_override("font_color", Color(0.6, 0.55, 0.55))
+	skip_hint.position = Vector2(560, 344)
+	root.add_child(skip_hint)
+
+
+# ---------- Lines ----------
+
+func next_line() -> void:
+	line_index += 1
+	if line_index >= lines.size():
+		finish()
+		return
+	var line: Dictionary = lines[line_index]
+	var spanish = GameSettings.language == "es"
+
+	name_label.text = line.get("speaker", "")
+	title_label.text = line.get("title_es" if spanish else "title_en", line.get("title_es", ""))
+	text_label.text = line.get("es" if spanish else "en", line.get("es", ""))
+	text_label.visible_characters = 0
+	visible_chars = 0.0
+	is_typing = true
+	next_marker.visible = false
+
+	var side: String = line.get("side", "right")
+	if line.has("portrait"):
+		show_portrait(side, line["portrait"])
+	# The one talking is lit, the rest are darker
+	for other_side in portraits:
+		var portrait: TextureRect = portraits[other_side]
+		portrait.modulate = Color(1, 1, 1) if other_side == side else Color(0.4, 0.4, 0.45)
+
+
+func show_portrait(side: String, path: String) -> void:
+	var portrait: TextureRect = portraits[side]
+	var texture: Texture2D = load(path)
+	if texture == null:
+		return
+	var is_new = not portrait.visible
+	var same_picture = portrait_paths.get(side, "") == path
+	portrait.texture = texture
+	portrait_paths[side] = path
+	var width = PORTRAIT_HEIGHT * texture.get_width() / float(texture.get_height())
+	portrait.size = Vector2(width, PORTRAIT_HEIGHT)
+	var target_x = 640.0 - width - 40.0 if side == "right" else 40.0
+	portrait.position = Vector2(target_x, 12)
+	portrait.visible = true
+	if is_new:
+		# Slide in from the side
+		portrait.position.x += 30.0 if side == "right" else -30.0
+		portrait.self_modulate.a = 0.0
+		var tween = portrait.create_tween().set_parallel(true)
+		tween.tween_property(portrait, "position:x", target_x, 0.25).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tween.tween_property(portrait, "self_modulate:a", 1.0, 0.25)
+	elif not same_picture:
+		# New expression: a tiny hop
+		var tween = portrait.create_tween()
+		tween.tween_property(portrait, "position:y", 8.0, 0.06)
+		tween.tween_property(portrait, "position:y", 12.0, 0.08)
+
+
+func _process(delta: float) -> void:
+	if is_typing:
+		visible_chars += BASE_CHARS_PER_SECOND * GameSettings.text_speed * delta
+		text_label.visible_characters = int(visible_chars)
+		if visible_chars >= text_label.get_total_character_count():
+			finish_typing()
+	else:
+		blink_time += delta
+		next_marker.visible = fmod(blink_time, 0.8) < 0.5
+
+
+func finish_typing() -> void:
+	is_typing = false
+	text_label.visible_characters = -1
+	blink_time = 0.0
+	next_marker.visible = true
+
+
+func _input(event: InputEvent) -> void:
+	# Skip the whole scene
+	if event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		finish()
+		return
+	var advance = event.is_action_pressed("ui_accept") or event.is_action_pressed("attack") \
+		or event.is_action_pressed("jump") or event.is_action_pressed("interact") \
+		or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+	if not advance:
+		return
+	get_viewport().set_input_as_handled()
+	# First press finishes the line, the next one moves on
+	if is_typing:
+		finish_typing()
+	else:
+		next_line()
+
+
+func finish() -> void:
+	set_process_input(false)
+	set_process(false)
+	var tween = root.create_tween()
+	tween.tween_property(root, "modulate:a", 0.0, 0.2)
+	await tween.finished
+	get_tree().paused = was_paused
+	finished.emit()
+	queue_free()

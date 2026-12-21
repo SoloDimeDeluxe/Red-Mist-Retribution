@@ -5,6 +5,7 @@ extends Node2D
 @export var area_name: String = "Tutorial"   # shown on the pause menu map
 @export var level_width: float = 1280.0
 @export var level_height: float = 360.0
+@export var intro_lines: Array = []          # dialogue played when the level starts
 
 
 func _ready() -> void:
@@ -16,3 +17,8 @@ func _ready() -> void:
 	camera.limit_top = 0
 	camera.limit_right = int(level_width)
 	camera.limit_bottom = int(level_height)
+
+	# Opening dialogue, right after the level appears
+	if intro_lines.size() > 0:
+		await get_tree().create_timer(0.4).timeout
+		await DialogueBox.play(get_tree(), intro_lines)

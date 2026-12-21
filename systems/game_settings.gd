@@ -308,6 +308,8 @@ const TEXTS = {
 	"MENU_QUIT": ["Salir", "Quit"],
 	"MENU_SUBTITLE": ["Un fangame de Project Moon", "A Project Moon fangame"],
 	"MENU_HINT": ["Fangame no oficial. Library of Ruina © Project Moon", "Unofficial fangame. Library of Ruina © Project Moon"],
+	# Dialogue
+	"DIALOGUE_SKIP": ["Esc: saltar", "Esc: skip"],
 	# Pause menu and map
 	"PAUSE_TITLE": ["PAUSA", "PAUSED"],
 	"PAUSE_RESUME": ["Continuar", "Resume"],
