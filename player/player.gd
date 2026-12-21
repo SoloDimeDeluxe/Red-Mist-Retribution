@@ -16,9 +16,10 @@ extends CharacterBody2D
 @export var coyote_time: float = 0.1               # can still jump shortly after leaving a ledge
 @export var jump_buffer_time: float = 0.1          # jump pressed slightly before landing still counts
 
-var coyote_timer: float = 0.0
-var jump_buffer_timer: float = 0.0
-var facing_direction: int = 1                      # 1 = right, -1 = left (used later for attacks)
+# Level Slash tuning
+@export var attack_friction: float = 600.0         # how fast the attack lunge slows down
+@export var hitstop_duration: float = 0.05         # tiny freeze when a hit connects
+@export var show_attack_debug: bool = true         # draws the hitbox while it is active
 
 # Placeholder poses taken from Gebura's Library of Ruina sprites.
 # The art faces LEFT by default. Each offset puts the feet on the node's origin.
@@ -34,22 +35,61 @@ const POSES = {
 	"damaged": {"texture": preload("res://assets/sprites/gebura/gebura_damaged.png"), "offset": Vector2(-45, -197)},
 }
 
+# Level Slash: 3-hit ground combo. Times are seconds from the start of each hit.
+# windup_pose is shown before active_start (empty = use the main pose from the start).
+# hitbox_offset is for facing right; it gets mirrored when facing left.
+const GROUND_COMBO = [
+	{"windup_pose": "", "pose": "slash", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
+		"damage": 10, "lunge": 80.0, "hitbox_offset": Vector2(24, -4), "hitbox_size": Vector2(40, 34)},
+	{"windup_pose": "", "pose": "pierce", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
+		"damage": 10, "lunge": 100.0, "hitbox_offset": Vector2(30, -2), "hitbox_size": Vector2(52, 20)},
+	{"windup_pose": "blunt", "pose": "slash", "duration": 0.45, "active_start": 0.14, "active_end": 0.24,
+		"damage": 20, "lunge": 160.0, "hitbox_offset": Vector2(26, -6), "hitbox_size": Vector2(48, 40)},
+]
+
+# Single attack while airborne (one per jump until Upstanding Slash is unlocked)
+const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
+	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(22, 0), "hitbox_size": Vector2(40, 40)}
+
 @onready var visual: Node2D = $Visual
 @onready var sprite: Sprite2D = $Visual/Sprite2D
+@onready var attack_hitbox: Area2D = $AttackHitbox
+@onready var hitbox_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
+@onready var hitbox_debug: ColorRect = $AttackHitbox/DebugRect
 
+var coyote_timer: float = 0.0
+var jump_buffer_timer: float = 0.0
+var facing_direction: int = 1                      # 1 = right, -1 = left
 var current_pose: String = ""
 
-
-func _physics_process(delta: float) -> void:
-	apply_gravity(delta)
-	handle_horizontal_movement(delta)
-	handle_jump(delta)
-	move_and_slide()
-	update_visuals()
+# Attack state
+var is_attacking: bool = false
+var current_attack: Dictionary = {}
+var combo_step: int = 0                            # 1..3 during the ground combo, 0 otherwise
+var attack_timer: float = 0.0
+var attack_queued: bool = false                    # attack pressed during a hit, chains the next one
+var air_attack_used: bool = false
+var hit_targets: Array = []                        # hurtboxes already hit by the current swing
 
 
 func _ready() -> void:
 	set_pose("idle")
+	hitbox_debug.visible = false
+
+
+func _physics_process(delta: float) -> void:
+	apply_gravity(delta)
+	handle_attack_input()
+	if is_attacking:
+		update_attack(delta)
+	handle_horizontal_movement(delta)
+	handle_jump(delta)
+	move_and_slide()
+
+	if is_on_floor():
+		air_attack_used = false
+
+	update_visuals()
 
 
 func apply_gravity(delta: float) -> void:
@@ -65,11 +105,18 @@ func apply_gravity(delta: float) -> void:
 
 
 func handle_horizontal_movement(delta: float) -> void:
+	# During a ground attack the lunge just slows down, no steering
+	if is_attacking and is_on_floor():
+		velocity.x = move_toward(velocity.x, 0, attack_friction * delta)
+		return
+
 	var input_direction = Input.get_axis("move_left", "move_right")
 
 	if input_direction != 0:
 		velocity.x = move_toward(velocity.x, input_direction * move_speed, acceleration * delta)
-		facing_direction = sign(input_direction)
+		# Facing is locked while attacking
+		if not is_attacking:
+			facing_direction = sign(input_direction)
 	else:
 		velocity.x = move_toward(velocity.x, 0, friction * delta)
 
@@ -87,6 +134,10 @@ func handle_jump(delta: float) -> void:
 	else:
 		jump_buffer_timer -= delta
 
+	# Can't jump in the middle of a ground attack (the buffer keeps the press for later)
+	if is_attacking and is_on_floor():
+		return
+
 	# Jump if a press is buffered and we are (or just were) on the ground
 	if jump_buffer_timer > 0 and coyote_timer > 0:
 		velocity.y = jump_velocity
@@ -98,9 +149,105 @@ func handle_jump(delta: float) -> void:
 		velocity.y *= jump_cut_multiplier
 
 
+# ---------- Level Slash ----------
+
+func handle_attack_input() -> void:
+	if not Input.is_action_just_pressed("attack"):
+		return
+
+	if is_attacking:
+		# Pressing again during a ground hit queues the next hit of the combo
+		if combo_step > 0 and combo_step < GROUND_COMBO.size():
+			attack_queued = true
+		return
+
+	if is_on_floor():
+		start_ground_step(1)
+	elif not air_attack_used:
+		air_attack_used = true
+		combo_step = 0
+		start_attack(AIR_ATTACK)
+
+
+func start_ground_step(step: int) -> void:
+	combo_step = step
+	start_attack(GROUND_COMBO[step - 1])
+	# Small forward slide, like the lunges in Library of Ruina
+	velocity.x = facing_direction * current_attack["lunge"]
+
+
+func start_attack(attack_data: Dictionary) -> void:
+	is_attacking = true
+	current_attack = attack_data
+	attack_timer = 0.0
+	attack_queued = false
+	hit_targets.clear()
+
+	# Place and size the hitbox in front of Gebura
+	var hitbox_size: Vector2 = attack_data["hitbox_size"]
+	var hitbox_offset: Vector2 = attack_data["hitbox_offset"]
+	hitbox_shape.shape.size = hitbox_size
+	attack_hitbox.position = Vector2(hitbox_offset.x * facing_direction, hitbox_offset.y)
+	hitbox_debug.size = hitbox_size
+	hitbox_debug.position = -hitbox_size / 2
+
+
+func update_attack(delta: float) -> void:
+	attack_timer += delta
+
+	var is_active = attack_timer >= current_attack["active_start"] and attack_timer <= current_attack["active_end"]
+	hitbox_debug.visible = is_active and show_attack_debug
+	if is_active:
+		check_hits()
+
+	if attack_timer >= current_attack["duration"]:
+		var can_chain = attack_queued and combo_step > 0 and combo_step < GROUND_COMBO.size() and is_on_floor()
+		if can_chain:
+			start_ground_step(combo_step + 1)
+		else:
+			end_attack()
+
+
+func end_attack() -> void:
+	is_attacking = false
+	combo_step = 0
+	attack_queued = false
+	hitbox_debug.visible = false
+
+
+func check_hits() -> void:
+	for area in attack_hitbox.get_overlapping_areas():
+		if area in hit_targets:
+			continue
+		hit_targets.append(area)
+
+		# Hurtboxes are direct children of whatever can be hit
+		var target = area.get_parent()
+		if target.has_method("take_hit"):
+			target.take_hit(current_attack["damage"], facing_direction)
+			apply_hitstop()
+
+
+func apply_hitstop() -> void:
+	# Slow time almost to a stop for a moment so the hit feels heavy
+	Engine.time_scale = 0.05
+	await get_tree().create_timer(hitstop_duration, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+
+# ---------- Visuals ----------
+
 func update_visuals() -> void:
 	# The art faces left, so flip the whole Visual node when facing right
 	visual.scale.x = -facing_direction
+
+	if is_attacking:
+		var windup_pose: String = current_attack["windup_pose"]
+		if windup_pose != "" and attack_timer < current_attack["active_start"]:
+			set_pose(windup_pose)
+		else:
+			set_pose(current_attack["pose"])
+		return
 
 	if is_on_floor():
 		if abs(velocity.x) > 10.0:

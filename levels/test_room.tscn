@@ -1,6 +1,7 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="PackedScene" uid="uid://bhcjymg8bx4t7" path="res://player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://enemies/training_dummy.tscn" id="2_dummy"]
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor"]
 size = Vector2(640, 20)
@@ -102,3 +103,6 @@ color = Color(0.35, 0.35, 0.38, 1)
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(60, 310)
+
+[node name="TrainingDummy" parent="." instance=ExtResource("2_dummy")]
+position = Vector2(420, 340)
