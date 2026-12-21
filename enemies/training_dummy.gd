@@ -497,6 +497,8 @@ func spawn_floating_label(text: String, color: Color) -> void:
 
 
 func spawn_damage_number(damage: int, is_critical: bool = false) -> void:
+	if not GameSettings.damage_numbers:
+		return
 	var label = Label.new()
 	label.text = str(damage)
 	# Bigger orange numbers for hits on a staggered enemy

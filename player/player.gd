@@ -405,7 +405,12 @@ var drop_through_timer: float = 0.0
 
 
 func _ready() -> void:
+	GameSettings.ensure_loaded(get_tree())   # options and key bindings, also when starting a level with F6
 	add_to_group("player")
+	# Every level gets the pause menu (with the map) through Gebura
+	var pause_menu = preload("res://ui/pause_menu.gd").new()
+	pause_menu.player = self
+	get_parent().add_child.call_deferred(pause_menu)
 	hp = max_hp
 	stagger = starting_stagger
 	setup_focus_effects()
@@ -1337,6 +1342,13 @@ func spawn_lightning(center: Vector2) -> void:
 
 
 func shake_camera(strength: float, duration: float) -> void:
+	# Options: shake strength (0 = off) and controller vibration along with it
+	if GameSettings.vibration and Input.get_connected_joypads().size() > 0:
+		var power = clamp(strength / 4.0, 0.1, 1.0)
+		Input.start_joy_vibration(Input.get_connected_joypads()[0], power * 0.6, power, duration)
+	strength *= GameSettings.screen_shake
+	if strength <= 0.01:
+		return
 	var tween = create_tween()
 	var steps = int(duration / 0.04)
 	for i in steps:
@@ -1347,6 +1359,8 @@ func shake_camera(strength: float, duration: float) -> void:
 
 
 func flash_screen(color: Color, duration: float) -> void:
+	if not GameSettings.screen_flashes:
+		return
 	# Full screen color flash on its own layer, above everything
 	var layer = CanvasLayer.new()
 	layer.layer = 50
@@ -2419,7 +2433,8 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	time_without_damage = 0.0
 	invulnerable_timer = invulnerability_time
 	# Show how much HP the hit took (handy to see the aura and the vulnerability at work)
-	spawn_floating_text("-%d" % hp_damage, Color(1.0, 0.35, 0.3))
+	if GameSettings.damage_numbers:
+		spawn_floating_text("-%d" % hp_damage, Color(1.0, 0.35, 0.3))
 	if focus_active_timer > 0:
 		count_action("aura_hit")
 		if vulnerable_timer > 0:

@@ -2,6 +2,7 @@ extends Node2D
 
 # Tutorial level. Keeps the camera inside the level and sets up Gebura for the start of the story.
 
+@export var area_name: String = "Tutorial"   # shown on the pause menu map
 @export var level_width: float = 1280.0
 @export var level_height: float = 360.0
 
