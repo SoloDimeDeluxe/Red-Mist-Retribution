@@ -2549,7 +2549,9 @@ func update_visuals() -> void:
 		return
 
 	if is_on_floor():
-		if abs(velocity.x) > 10.0:
+		# Idle only when no direction is held (going by speed made her flicker to idle
+		# for a frame when turning around, because the speed passes through 0)
+		if Input.get_axis("move_left", "move_right") != 0:
 			set_pose("move")
 		else:
 			set_pose("idle")
