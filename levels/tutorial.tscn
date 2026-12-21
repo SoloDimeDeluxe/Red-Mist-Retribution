@@ -23,7 +23,7 @@ size = Vector2(20, 360)
 size = Vector2(20, 360)
 
 [sub_resource type="RectangleShape2D" id="Shape_Ceiling"]
-size = Vector2(10400, 20)
+size = Vector2(10900, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_LowBlock"]
 size = Vector2(44, 36)
@@ -41,9 +41,6 @@ size = Vector2(44, 150)
 size = Vector2(320, 246)
 
 [sub_resource type="RectangleShape2D" id="Shape_Pedestal1"]
-size = Vector2(48, 8)
-
-[sub_resource type="RectangleShape2D" id="Shape_Pedestal2"]
 size = Vector2(48, 8)
 
 [sub_resource type="RectangleShape2D" id="Shape_Pedestal3"]
@@ -71,17 +68,17 @@ size = Vector2(40, 160)
 size = Vector2(400, 50)
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor4"]
-size = Vector2(2550, 20)
+size = Vector2(3050, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_Gate"]
 size = Vector2(20, 320)
 
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
-level_width = 10400.0
+level_width = 10900.0
 
 [node name="Background" type="ColorRect" parent="."]
-offset_right = 10400.0
+offset_right = 10900.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.13, 0.11, 0.12, 1)
@@ -551,7 +548,7 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(10390, 180)
+position = Vector2(10890, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
 shape = SubResource("Shape_WallRight")
@@ -565,15 +562,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
-position = Vector2(5200.0, 10)
+position = Vector2(5450.0, 10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
 shape = SubResource("Shape_Ceiling")
 
 [node name="ColorRect" type="ColorRect" parent="Ceiling"]
-offset_left = -5200.0
+offset_left = -5450.0
 offset_top = -10.0
-offset_right = 5200.0
+offset_right = 5450.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -660,21 +657,6 @@ collision_layer = 4
 shape = SubResource("Shape_Pedestal1")
 
 [node name="ColorRect" type="ColorRect" parent="Pedestal1"]
-offset_left = -24.0
-offset_top = -4.0
-offset_right = 24.0
-offset_bottom = 4.0
-mouse_filter = 2
-color = Color(0.55, 0.15, 0.15, 1)
-
-[node name="Pedestal2" type="StaticBody2D" parent="."]
-position = Vector2(6150, 274)
-collision_layer = 4
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Pedestal2"]
-shape = SubResource("Shape_Pedestal2")
-
-[node name="ColorRect" type="ColorRect" parent="Pedestal2"]
 offset_left = -24.0
 offset_top = -4.0
 offset_right = 24.0
@@ -800,15 +782,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Floor4" type="StaticBody2D" parent="."]
-position = Vector2(9125.0, 350.0)
+position = Vector2(9375.0, 350.0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor4"]
 shape = SubResource("Shape_Floor4")
 
 [node name="ColorRect" type="ColorRect" parent="Floor4"]
-offset_left = -1275.0
+offset_left = -1525.0
 offset_top = -10.0
-offset_right = 1275.0
+offset_right = 1525.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -848,6 +830,7 @@ has_block = false
 has_parry = false
 has_spear = false
 has_stagger_escape = false
+has_ground_combo = false
 
 [node name="Prompts" type="Node2D" parent="."]
 
@@ -906,7 +889,7 @@ message = "Atacá al muñeco con {attack}"
 goal = 3
 goal_counter = "hit"
 goal_count = 1
-done_message = "¡Bien! Apretá {attack} varias veces seguidas\npara hacer el combo de 3 golpes"
+done_message = "¡Bien! Ese es Level Slash, tu ataque básico"
 unlock_on_enter = PackedStringArray("has_attack:Level Slash")
 
 [node name="SpearPrompt" type="Area2D" parent="Prompts"]
@@ -928,18 +911,7 @@ message = "Ese muñeco está muy alto: saltá con {jump} y atacalo en el aire co
 goal = 3
 goal_counter = "air_hit"
 goal_count = 1
-done_message = "¡Bien! En el aire tenés un solo ataque por salto... por ahora"
-
-[node name="UpstandingPrompt" type="Area2D" parent="Prompts"]
-position = Vector2(6080, 260)
-script = ExtResource("3_prompt")
-area_size = Vector2(480, 200)
-message = "Upstanding Slash: atacá varias veces seguidas en el aire.\nLos primeros 3 cortes de cada salto te mantienen flotando"
-goal = 3
-goal_counter = "air_hit"
-goal_count = 3
-done_message = "¡Bien! Con Upstanding Slash podés pelear en el aire"
-unlock_on_enter = PackedStringArray("has_upstanding_slash:Upstanding Slash")
+done_message = "¡Bien! En el aire tenés un solo ataque por salto"
 
 [node name="UpAttackPrompt" type="Area2D" parent="Prompts"]
 position = Vector2(6700, 260)
@@ -1018,11 +990,36 @@ force_stagger_duration = 9999.0
 unlock_on_enter = PackedStringArray("has_stagger_escape:Escape de Stagger")
 remove_when_done = NodePath("../../Gate3")
 
-[node name="EndPrompt" type="Area2D" parent="Prompts"]
+[node name="ClashPrompt" type="Area2D" parent="Prompts"]
 position = Vector2(10150, 260)
 script = ExtResource("3_prompt")
+area_size = Vector2(360, 200)
+message = "Clash: si atacás justo cuando el enemigo te va a pegar, los ataques chocan.\nCuando el muñeco se ponga amarillo, atacá con {attack} justo antes del golpe"
+goal = 3
+goal_counter = "clash"
+goal_count = 1
+done_message = "¡Clash! Cada ataque tira dados y se comparan de a uno: el que saca menos rompe su dado\ny el que gana se lo queda. El que se queda sin dados pierde el clash.\nCada dado que ganás es un golpe al enemigo"
+player_settings = {"stagger": 0.0}
+next_prompt = NodePath("../ClashWinPrompt")
+next_prompt_delay = 6.0
+
+[node name="ClashWinPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(10150, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(360, 200)
+message = "Ganá 2 clashes. Level Slash tiene mejores dados que el muñeco,\npero los dados son al azar: a veces vas a perder igual"
+goal = 3
+goal_counter = "clash_win"
+goal_count = 2
+done_message = "¡Bien! Ganar clashes también llena tu Emotion Bar.\nCuidado: los enemigos fuertes y los ataques imbloqueables tienen mejores dados"
+start_active = false
+remove_when_done = NodePath("../../Gate4")
+
+[node name="EndPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(10650, 260)
+script = ExtResource("3_prompt")
 area_size = Vector2(240, 200)
-message = "Fin de la sección de bloqueo, parry y Stagger\n(próximamente: más secciones)"
+message = "Fin de la sección de clashes\n(próximamente: más secciones)"
 
 [node name="AttackDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(4300, 340)
@@ -1034,10 +1031,6 @@ allow_debug_toggle = false
 
 [node name="AirDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(5650, 270)
-allow_debug_toggle = false
-
-[node name="UpstandingDummy" parent="." instance=ExtResource("5_dummy")]
-position = Vector2(6150, 270)
 allow_debug_toggle = false
 
 [node name="UpAttackDummy" parent="." instance=ExtResource("5_dummy")]
@@ -1094,6 +1087,20 @@ offset_bottom = 160.0
 mouse_filter = 2
 color = Color(0.55, 0.2, 0.2, 1)
 
+[node name="Gate4" type="StaticBody2D" parent="."]
+position = Vector2(10420, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gate4"]
+shape = SubResource("Shape_Gate")
+
+[node name="ColorRect" type="ColorRect" parent="Gate4"]
+offset_left = -10.0
+offset_top = -160.0
+offset_right = 10.0
+offset_bottom = 160.0
+mouse_filter = 2
+color = Color(0.55, 0.2, 0.2, 1)
+
 [node name="BlockDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(8580, 340)
 allow_debug_toggle = false
@@ -1111,3 +1118,11 @@ guard_break_attacks = true
 
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
 visible = false
+
+[node name="ClashDummy" parent="." instance=ExtResource("5_dummy")]
+position = Vector2(10230, 340)
+allow_debug_toggle = false
+start_in_attack_mode = true
+spare_staggered_player = true
+attack_range = 90.0
+attack_interval = 2.0

@@ -13,6 +13,7 @@ extends CharacterBody2D
 @export var has_parry: bool = true
 @export var has_spear: bool = true
 @export var has_stagger_escape: bool = true        # dash out of a stagger, paying HP
+@export var has_ground_combo: bool = true          # off = Level Slash is a single hit (no 3-hit combo)
 @export_group("")
 
 # Movement tuning (exported so they can be tweaked from the Inspector while testing)
@@ -585,7 +586,7 @@ func handle_attack_input() -> void:
 
 	if is_attacking:
 		# Pressing again during a ground hit queues the next hit of the combo
-		if combo_step > 0 and combo_step < GROUND_COMBO.size():
+		if has_ground_combo and combo_step > 0 and combo_step < GROUND_COMBO.size():
 			attack_queued = true
 		# Air slashes can also be chained
 		elif current_attack.get("is_upstanding", false):
@@ -721,7 +722,7 @@ func update_attack(delta: float) -> void:
 		check_hits()
 
 	if attack_timer >= current_attack["duration"]:
-		var can_chain = attack_queued and combo_step > 0 and combo_step < GROUND_COMBO.size() and is_on_floor()
+		var can_chain = has_ground_combo and attack_queued and combo_step > 0 and combo_step < GROUND_COMBO.size() and is_on_floor()
 		var can_chain_air = attack_queued and current_attack.get("is_upstanding", false) and not is_on_floor()
 		if can_chain:
 			start_ground_step(combo_step + 1)
@@ -2011,6 +2012,8 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	clash_ui.setup(clash_my_page, my_dice, enemy_page, enemy_dice, facing_direction > 0)
 	await get_tree().create_timer(0.35).timeout
 
+	count_action("clash")
+
 	# Dice are used in order. The loser of each pair breaks that die; the winner KEEPS its die
 	# for the next pair. A tie breaks both. Whoever runs out of dice first loses the clash.
 	var my_index = 0
@@ -2061,6 +2064,7 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 
 	# Wrap up
 	if gebura_won:
+		count_action("clash_win")
 		add_emotion(emotion_gain_clash)
 		spawn_floating_text("¡CLASH GANADO!", Color(1.0, 0.9, 0.4))
 	# Focus Spirit: winning the clash completes the focus (buff on); losing it wastes it
