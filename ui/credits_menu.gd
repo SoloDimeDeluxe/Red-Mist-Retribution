@@ -22,11 +22,14 @@ var back_button: Button
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	# Explicit size: with only anchors it could end up 0x0 and the dark background wouldn't cover anything
+	position = Vector2.ZERO
+	size = Vector2(640, 360)
 
 	var shade = ColorRect.new()
-	shade.color = Color(0.03, 0.02, 0.02, 0.94)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.03, 0.02, 0.02, 1.0)    # fully opaque: nothing from the menu shows through
+	shade.position = Vector2.ZERO
+	shade.size = Vector2(640, 360)
 	add_child(shade)
 
 	var title = Label.new()

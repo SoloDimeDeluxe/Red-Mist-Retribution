@@ -19,7 +19,8 @@ var resolution_option: OptionButton
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	position = Vector2.ZERO
+	size = Vector2(640, 360)
 	GameSettings.ensure_loaded(get_tree())
 	build()
 
@@ -30,8 +31,9 @@ func build() -> void:
 
 	# Dark panel over the menu
 	var shade = ColorRect.new()
-	shade.color = Color(0.03, 0.02, 0.02, 0.92)
-	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.03, 0.02, 0.02, 0.96)
+	shade.position = Vector2.ZERO
+	shade.size = Vector2(640, 360)    # explicit size so it always covers the screen
 	add_child(shade)
 
 	var title = Label.new()
