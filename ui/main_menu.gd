@@ -11,6 +11,8 @@ var menu_box: VBoxContainer
 var start_button: Button
 var settings_button: Button
 var language_button: Button
+var credits_button: Button
+var credits_menu: Control = null
 var settings_menu: Control = null
 var is_leaving: bool = false
 
@@ -172,6 +174,7 @@ func build_buttons() -> void:
 	start_button = make_menu_button("MENU_START", start_game)
 	settings_button = make_menu_button("MENU_SETTINGS", open_settings)
 	language_button = make_menu_button("MENU_LANGUAGE", toggle_language)
+	credits_button = make_menu_button("MENU_CREDITS", open_credits)
 	make_menu_button("MENU_QUIT", func(): get_tree().quit())
 
 
@@ -261,6 +264,23 @@ func close_settings() -> void:
 		settings_menu = null
 	menu_box.visible = true
 	settings_button.grab_focus()
+
+
+func open_credits() -> void:
+	if credits_menu:
+		return
+	menu_box.visible = false
+	credits_menu = preload("res://ui/credits_menu.gd").new()
+	add_child(credits_menu)
+	credits_menu.closed.connect(close_credits)
+
+
+func close_credits() -> void:
+	if credits_menu:
+		credits_menu.queue_free()
+		credits_menu = null
+	menu_box.visible = true
+	credits_button.grab_focus()
 
 
 func toggle_language() -> void:

@@ -306,6 +306,18 @@ const TEXTS = {
 	"MENU_SETTINGS": ["Configuración", "Settings"],
 	"MENU_LANGUAGE": ["Idioma: Español", "Language: English"],
 	"MENU_QUIT": ["Salir", "Quit"],
+	"MENU_CREDITS": ["Créditos", "Credits"],
+	# Credits
+	"CREDITS_GAME": ["Juego hecho por", "Game by"],
+	"CREDITS_BASED_ON": ["Basado en", "Based on"],
+	"CREDITS_FANGAME_NOTE": ["Fangame no oficial y gratuito. Los personajes y el universo pertenecen a Project Moon.", "Free, unofficial fangame. The characters and setting belong to Project Moon."],
+	"CREDITS_ART": ["Arte", "Art"],
+	"CREDITS_ART_GEBURA": ["Sprites y retratos de Gebura: Library of Ruina, Project Moon", "Gebura's sprites and portraits: Library of Ruina, Project Moon"],
+	"CREDITS_MUSIC": ["Música", "Music"],
+	"CREDITS_SFX": ["Efectos de sonido", "Sound effects"],
+	"CREDITS_SFX_RAIN": ["Lluvia y pasos bajo la lluvia", "Rain and footsteps in the rain"],
+	"CREDITS_ENGINE": ["Hecho con", "Made with"],
+	"CREDITS_GODOT_LICENSE": ["Godot Engine se distribuye bajo la licencia MIT:", "Godot Engine is distributed under the MIT license:"],
 	"MENU_SUBTITLE": ["Un fangame de Project Moon", "A Project Moon fangame"],
 	"MENU_HINT": ["Fangame no oficial. Library of Ruina © Project Moon", "Unofficial fangame. Library of Ruina © Project Moon"],
 	# Intro cutscene

@@ -1,0 +1,101 @@
+extends Control
+
+# Credits screen (opened from the main menu). Scrolls with the mouse wheel,
+# up / down or the stick. Add new entries to SECTIONS.
+
+signal closed
+
+const RED = Color(0.9, 0.16, 0.12)
+
+# [title key, [lines...]]. Lines starting with "KEY_" are translated, the rest are shown as they are.
+const SECTIONS = [
+	["CREDITS_GAME", ["Valentin Reyes (SoloDimeDeluxe)"]],
+	["CREDITS_BASED_ON", ["Library of Ruina / Limbus Company - Project Moon", "CREDITS_FANGAME_NOTE"]],
+	["CREDITS_ART", ["CREDITS_ART_GEBURA"]],
+	["CREDITS_MUSIC", ["\"Backstreets\" - Limbus Company OST, Project Moon", "\"Little Apprentice\" - Tim Beek"]],
+	["CREDITS_SFX", ["CREDITS_SFX_RAIN"]],
+	["CREDITS_ENGINE", ["Godot Engine - godotengine.org", "CREDITS_GODOT_LICENSE"]],
+]
+
+var scroll: ScrollContainer
+var back_button: Button
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+	var shade = ColorRect.new()
+	shade.color = Color(0.03, 0.02, 0.02, 0.94)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(shade)
+
+	var title = Label.new()
+	title.text = "MENU_CREDITS"
+	title.add_theme_font_size_override("font_size", 18)
+	title.add_theme_color_override("font_color", RED)
+	title.position = Vector2(24, 10)
+	add_child(title)
+
+	scroll = ScrollContainer.new()
+	scroll.position = Vector2(24, 40)
+	scroll.size = Vector2(592, 282)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	add_child(scroll)
+
+	var box = VBoxContainer.new()
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 2)
+	scroll.add_child(box)
+
+	for section in SECTIONS:
+		var heading = Label.new()
+		heading.text = section[0]
+		heading.add_theme_font_size_override("font_size", 11)
+		heading.add_theme_color_override("font_color", Color(0.95, 0.4, 0.35))
+		box.add_child(heading)
+		for line in section[1]:
+			var label = Label.new()
+			label.text = line
+			# Names and titles stay exactly as written; only the KEY lines get translated
+			if not line.begins_with("CREDITS_"):
+				label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			label.custom_minimum_size = Vector2(570, 0)
+			label.add_theme_font_size_override("font_size", 10)
+			label.add_theme_color_override("font_color", Color(0.9, 0.86, 0.84))
+			box.add_child(label)
+		var gap = Control.new()
+		gap.custom_minimum_size = Vector2(0, 8)
+		box.add_child(gap)
+
+	# Godot's license text: the MIT license asks for it to be included with the game
+	var license = Label.new()
+	license.text = Engine.get_license_text()
+	license.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	license.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	license.custom_minimum_size = Vector2(570, 0)
+	license.add_theme_font_size_override("font_size", 7)
+	license.add_theme_color_override("font_color", Color(0.6, 0.56, 0.55))
+	box.add_child(license)
+
+	back_button = Button.new()
+	back_button.text = "BACK"
+	back_button.add_theme_font_size_override("font_size", 12)
+	back_button.position = Vector2(24, 330)
+	back_button.custom_minimum_size = Vector2(90, 22)
+	back_button.pressed.connect(func(): closed.emit())
+	add_child(back_button)
+	back_button.grab_focus.call_deferred()
+
+
+func _process(delta: float) -> void:
+	# Scroll with up / down (keys or stick)
+	var direction = Input.get_axis("move_up", "move_down")
+	if direction != 0:
+		scroll.scroll_vertical += int(direction * 220.0 * delta)
+
+
+func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		closed.emit()
