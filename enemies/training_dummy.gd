@@ -9,6 +9,13 @@ extends Node2D
 @export var attack_damage: int = 20
 @export var attack_reach: float = 30.0
 
+# Enemy Stagger: filled by Gebura's parries. Much smaller than Gebura's bar.
+@export var max_stagger: float = 60.0              # 3 parries of a 20 damage attack
+@export var stagger_decay_delay: float = 3.0       # seconds without being parried before it drains
+@export var stagger_decay_rate: float = 5.0
+@export var staggered_duration: float = 3.0        # helpless for this long when the bar breaks
+@export var staggered_damage_multiplier: float = 2.0  # takes extra damage while staggered (like LoR)
+
 enum AttackState { WAITING, WINDUP, ACTIVE }
 
 var total_damage: int = 0
@@ -19,10 +26,19 @@ var state_timer: float = 0.0
 var attack_direction: int = -1
 var has_hit_this_attack: bool = false
 
+var stagger: float = 0.0
+var time_since_parried: float = 0.0
+var is_staggered: bool = false
+var staggered_timer: float = 0.0
+var stagger_icon_tween: Tween
+
+const STAGGER_ICON_SCALE = 0.35
+
 @onready var body_rect: ColorRect = $Body
 @onready var info_label: Label = $InfoLabel
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_debug: ColorRect = $AttackHitbox/DebugRect
+@onready var stagger_icon: Sprite2D = $StaggerIcon
 
 
 func _ready() -> void:
@@ -42,7 +58,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if not is_attack_mode:
+	update_stagger(delta)
+
+	# Staggered enemies can't attack
+	if not is_attack_mode or is_staggered:
 		return
 
 	state_timer -= delta
@@ -98,8 +117,81 @@ func end_attack() -> void:
 	body_rect.color = Color.WHITE
 
 
+# ---------- Stagger ----------
+
+func update_stagger(delta: float) -> void:
+	if is_staggered:
+		staggered_timer -= delta
+		if staggered_timer <= 0:
+			recover_from_stagger()
+		return
+
+	time_since_parried += delta
+	if time_since_parried >= stagger_decay_delay and stagger > 0:
+		stagger = max(stagger - stagger_decay_rate * delta, 0.0)
+		update_label()
+
+
+func break_stagger() -> void:
+	is_staggered = true
+	staggered_timer = staggered_duration
+	attack_state = AttackState.WAITING
+	attack_debug.visible = false
+	body_rect.color = Color(0.55, 0.55, 0.6)
+	show_stagger_icon()
+	update_label()
+
+
+func recover_from_stagger() -> void:
+	is_staggered = false
+	stagger = 0.0
+	state_timer = attack_interval
+	body_rect.color = Color.WHITE
+	hide_stagger_icon()
+	update_label()
+
+
+func show_stagger_icon() -> void:
+	# Same pop-in as Gebura's
+	if stagger_icon_tween:
+		stagger_icon_tween.kill()
+	stagger_icon.visible = true
+	stagger_icon.modulate.a = 1.0
+	stagger_icon.scale = Vector2.ZERO
+	stagger_icon.rotation_degrees = -12.0
+	var tween = create_tween().set_parallel(true)
+	stagger_icon_tween = tween
+	tween.tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE * 1.3, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(stagger_icon, "rotation_degrees", 6.0, 0.12)
+	tween.chain().tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE, 0.1)
+	tween.tween_property(stagger_icon, "rotation_degrees", 0.0, 0.1)
+
+
+func hide_stagger_icon() -> void:
+	if stagger_icon_tween:
+		stagger_icon_tween.kill()
+	var tween = create_tween().set_parallel(true)
+	stagger_icon_tween = tween
+	tween.tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE * 1.2, 0.08)
+	tween.tween_property(stagger_icon, "rotation_degrees", -6.0, 0.08)
+	tween.chain().tween_property(stagger_icon, "scale", Vector2.ZERO, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_property(stagger_icon, "rotation_degrees", 14.0, 0.14)
+	tween.tween_property(stagger_icon, "modulate:a", 0.0, 0.14)
+	tween.chain().tween_callback(func(): stagger_icon.visible = false)
+
+
 # Called by Gebura when she parries this dummy's attack
 func on_parried(push_direction: int) -> void:
+	# Each parry fills the dummy's own Stagger bar with the damage it tried to deal
+	time_since_parried = 0.0
+	stagger += attack_damage
+	if stagger >= max_stagger:
+		stagger = max_stagger
+		shake(push_direction)
+		break_stagger()
+		return
+	update_label()
+
 	# Knocked off balance: flashes blue, shakes and waits longer before the next attack
 	attack_state = AttackState.WAITING
 	state_timer = attack_interval + 0.6
@@ -111,21 +203,30 @@ func on_parried(push_direction: int) -> void:
 
 
 func take_hit(damage: int, from_direction: int) -> void:
+	# Staggered enemies take extra damage
+	if is_staggered:
+		damage = int(damage * staggered_damage_multiplier)
 	total_damage += damage
 	hit_count += 1
 	update_label()
 	flash()
 	shake(from_direction)
-	spawn_damage_number(damage)
+	spawn_damage_number(damage, is_staggered)
 
 
 func update_label() -> void:
 	var mode_text = "atacando" if is_attack_mode else "quieto"
-	info_label.text = "Golpes: %d\nDaño: %d\nModo: %s (T)" % [hit_count, total_damage, mode_text]
+	if is_staggered:
+		mode_text = "¡STAGGER!"
+	info_label.text = "Golpes: %d\nDaño: %d\nStagger: %d/%d\nModo: %s (T)" % [hit_count, total_damage, int(stagger), int(max_stagger), mode_text]
 
 
 func flash() -> void:
-	var return_color = body_rect.color if attack_state != AttackState.WAITING else Color.WHITE
+	var return_color = Color.WHITE
+	if is_staggered:
+		return_color = Color(0.55, 0.55, 0.6)
+	elif attack_state != AttackState.WAITING:
+		return_color = body_rect.color
 	body_rect.color = Color(1.0, 0.3, 0.3)
 	var tween = create_tween()
 	tween.tween_property(body_rect, "color", return_color, 0.2)
@@ -139,11 +240,12 @@ func shake(from_direction: int) -> void:
 	tween.tween_property(body_rect, "position:x", base_x, 0.08)
 
 
-func spawn_damage_number(damage: int) -> void:
+func spawn_damage_number(damage: int, is_critical: bool = false) -> void:
 	var label = Label.new()
 	label.text = str(damage)
-	label.add_theme_font_size_override("font_size", 12)
-	label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	# Bigger orange numbers for hits on a staggered enemy
+	label.add_theme_font_size_override("font_size", 16 if is_critical else 12)
+	label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.15) if is_critical else Color(1.0, 0.85, 0.3))
 	label.position = Vector2(randf_range(-10.0, 4.0), -62.0)
 	add_child(label)
 
