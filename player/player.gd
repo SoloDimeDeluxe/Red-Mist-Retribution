@@ -83,7 +83,8 @@ extends CharacterBody2D
 @export var stagger_escape_cost: float = 0.15      # fraction of max HP it costs
 @export var stagger_escape_invulnerability: float = 0.4
 
-# Guard-breaking attacks: blocking them breaks the Stagger bar at once (no HP damage). A parry still works.
+# Guard-breaking attacks: blocking them breaks the Stagger bar at once (no HP damage).
+# A parry still works, and parrying one is risky, so it clears Gebura's whole Stagger bar as a reward.
 @export var parry_beats_guard_break: bool = true
 
 # Testing helpers for the Stagger bar
@@ -1884,7 +1885,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	# Parry: block pressed just before the hit (or auto parry is on)
 	var can_parry = not guard_break or parry_beats_guard_break
 	if is_blocking and hit_from_front and can_parry and (parry_timer > 0 or auto_parry):
-		parry(damage, attacker)
+		parry(damage, attacker, guard_break)
 		return
 
 	# Guard break: blocking it shatters the guard at once (still no HP damage)
@@ -1929,9 +1930,14 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 		hp = max_hp
 
 
-func parry(damage: int, attacker: Node) -> void:
+func parry(damage: int, attacker: Node, was_guard_break: bool = false) -> void:
 	# The damage that would have gone in is taken OFF the Stagger bar instead
 	stagger = max(stagger - damage, 0.0)
+	# Parrying an attack that breaks guards is the risky play: it wipes the whole bar
+	if was_guard_break:
+		stagger = 0.0
+		spawn_floating_text("¡PARRY PERFECTO!", Color(1.0, 0.95, 0.5))
+		shake_camera(2.5, 0.15)
 	add_emotion(emotion_gain_parry)
 	consecutive_parries += 1
 	if consecutive_parries >= parries_to_clear_stagger:
