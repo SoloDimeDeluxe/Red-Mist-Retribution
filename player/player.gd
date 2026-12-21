@@ -650,6 +650,43 @@ func play_block_sound(base_pitch: float = 1.0) -> void:
 	block_sound_player.play()
 
 
+# Parry sound: a bright metal hit with a long ring, a different one each time.
+# Sounds: "tanjiro or hf inspired silverware sword hits and ringouts" - Artninja (freesound.org)
+const PARRY_SOUNDS = [
+	preload("res://assets/audio/sfx/parry_ring_1.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_2.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_3.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_4.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_5.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_6.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_7.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_8.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_9.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_10.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_11.ogg"),
+	preload("res://assets/audio/sfx/parry_ring_12.ogg"),
+]
+@export var parry_sound_volume_db: float = -5.0
+var parry_sound_player: AudioStreamPlayer
+var last_parry_sound: int = -1
+
+
+func play_parry_sound(is_perfect: bool = false) -> void:
+	if parry_sound_player == null:
+		parry_sound_player = AudioStreamPlayer.new()
+		parry_sound_player.bus = "SFX"
+		add_child(parry_sound_player)
+	var index = randi() % PARRY_SOUNDS.size()
+	if index == last_parry_sound:
+		index = (index + 1) % PARRY_SOUNDS.size()
+	last_parry_sound = index
+	parry_sound_player.stream = PARRY_SOUNDS[index]
+	# Parrying an unblockable attack rings a little higher and louder
+	parry_sound_player.pitch_scale = randf_range(1.12, 1.18) if is_perfect else randf_range(0.96, 1.04)
+	parry_sound_player.volume_db = parry_sound_volume_db + (2.0 if is_perfect else 0.0)
+	parry_sound_player.play()
+
+
 # ---------- Level Slash ----------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2562,6 +2599,7 @@ func parry(damage: int, attacker: Node, was_guard_break: bool = false) -> void:
 		spawn_floating_text("¡PARRY PERFECTO!", Color(1.0, 0.95, 0.5))
 		shake_camera(2.5, 0.15)
 	add_emotion(emotion_gain_parry)
+	play_parry_sound(was_guard_break)
 	consecutive_parries += 1
 	if consecutive_parries >= parries_to_clear_stagger:
 		stagger = 0.0
