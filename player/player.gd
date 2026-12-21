@@ -156,9 +156,11 @@ const UP_ATTACK = {"windup_pose": "", "pose": "blunt", "duration": 0.30, "active
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(4, -40), "hitbox_size": Vector2(44, 36)}
 
 # Spear: fast thrust forward that ignores gravity and goes through enemies
-const SPEAR_ATTACK = {"windup_pose": "", "pose": "pierce", "duration": 0.32, "active_start": 0.0, "active_end": 0.18,
-	"damage": 15, "lunge": 0.0, "hitbox_offset": Vector2(34, -2), "hitbox_size": Vector2(64, 18),
-	"is_spear": true}
+# Startup (magic circle) -> rush forward -> three consecutive jabs, each one hitting again and harder.
+const SPEAR_ATTACK = {"windup_pose": "move", "pose": "pierce", "duration": 0.55, "active_start": 0.08, "active_end": 0.43,
+	"damage": 6, "lunge": 0.0, "hitbox_offset": Vector2(34, -2), "hitbox_size": Vector2(64, 22),
+	"is_spear": true, "rush_start": 0.08, "rush_end": 0.2,
+	"jab_times": [0.12, 0.24, 0.36], "jab_damage": [6, 7, 8], "jab_active_time": 0.07}
 
 # Upstanding Slash: chainable air slash that keeps Gebura slightly suspended
 const UPSTANDING_SLASH = {"windup_pose": "", "pose": "slash", "duration": 0.26, "active_start": 0.04, "active_end": 0.14,
@@ -213,6 +215,7 @@ var spear_charges: int = 3
 var spear_recharge_timer: float = 0.0
 
 # Upstanding Slash state
+var spear_jab_index: int = -1                     # which of the three jabs is happening (-1 = none yet)
 var air_slash_count: int = 0                       # air slashes done in the current jump
 var is_hovering: bool = false                      # current air slash is keeping Gebura up
 
@@ -309,8 +312,8 @@ func _physics_process(delta: float) -> void:
 
 
 func apply_gravity(delta: float) -> void:
-	# Spear flies straight, like the dash
-	if is_spear_active():
+	# Spear floats in place, like the dash, until the jabs are over
+	if is_spear_floating():
 		velocity.y = 0
 		return
 
@@ -339,12 +342,14 @@ func handle_horizontal_movement(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0, friction * delta)
 		return
 
-	# Spear: full speed while the thrust is active, then it slows down
+	# Spear: brief stop for the startup, full speed during the rush, then it slows down for the jabs
 	if is_attacking and current_attack.get("is_spear", false):
-		if is_spear_active():
+		if attack_timer < current_attack["rush_start"]:
+			velocity.x = 0
+		elif is_spear_active():
 			velocity.x = facing_direction * spear_speed
 		else:
-			velocity.x = move_toward(velocity.x, 0, attack_friction * delta)
+			velocity.x = move_toward(velocity.x, 0, attack_friction * 2.0 * delta)
 		return
 
 	# During a ground attack the lunge just slows down, no steering
@@ -503,6 +508,8 @@ func update_attack(delta: float) -> void:
 			dash_ghost_timer = dash_ghost_interval
 
 	var is_active = attack_timer >= current_attack["active_start"] and attack_timer <= current_attack["active_end"]
+	if current_attack.get("is_spear", false):
+		is_active = update_spear_jabs()
 	hitbox_debug.visible = is_active and show_attack_debug
 	if is_active:
 		check_hits()
@@ -535,7 +542,10 @@ func check_hits() -> void:
 		# Hurtboxes are direct children of whatever can be hit
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
-			var damage = int(round(current_attack["damage"] * get_damage_multiplier()))
+			var base_damage = current_attack["damage"]
+			if current_attack.get("is_spear", false) and spear_jab_index >= 0:
+				base_damage = current_attack["jab_damage"][spear_jab_index]
+			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction)
 			apply_hitstop()
 
@@ -634,10 +644,143 @@ func start_spear() -> void:
 	combo_step = 0
 	facing_direction = dash_direction
 	start_attack(SPEAR_ATTACK)
+	spear_jab_index = -1
+	spawn_spear_circle()
 
 
+# True during the rush (full speed forward)
 func is_spear_active() -> bool:
+	if not is_attacking or not current_attack.get("is_spear", false):
+		return false
+	return attack_timer >= current_attack["rush_start"] and attack_timer <= current_attack["rush_end"]
+
+
+# True until the last jab is done (no gravity)
+func is_spear_floating() -> bool:
 	return is_attacking and current_attack.get("is_spear", false) and attack_timer <= current_attack["active_end"]
+
+
+# Starts each jab on time and tells whether a jab's hitbox is out right now
+func update_spear_jabs() -> bool:
+	var jab_times: Array = current_attack["jab_times"]
+	var next_index = spear_jab_index + 1
+	if next_index < jab_times.size() and attack_timer >= jab_times[next_index]:
+		spear_jab_index = next_index
+		hit_targets.clear()                  # every jab can hit the same enemy again
+		if spear_jab_index > 0:
+			velocity.x = facing_direction * 60.0   # small step into each follow-up jab
+		spawn_spear_jab_effects()
+
+	if spear_jab_index < 0:
+		return false
+	return attack_timer <= jab_times[spear_jab_index] + current_attack["jab_active_time"]
+
+
+# --- Spear visuals: magic circle on startup, then a red streak, a white swoosh, a Mimicry eye and blood per jab ---
+
+func make_circle_points(radius: float, point_count: int) -> PackedVector2Array:
+	var points = PackedVector2Array()
+	for i in point_count + 1:
+		var angle = TAU * i / point_count
+		points.append(Vector2(cos(angle), sin(angle)) * radius)
+	return points
+
+
+func fade_and_free(node: CanvasItem, duration: float, end_scale: float = 1.0) -> void:
+	var tween = node.create_tween().set_parallel(true)
+	tween.tween_property(node, "modulate:a", 0.0, duration)
+	if end_scale != 1.0:
+		tween.tween_property(node, "scale", node.scale * end_scale, duration)
+	tween.chain().tween_callback(node.queue_free)
+
+
+func spawn_spear_circle() -> void:
+	# Two pink-red rings that pop out and spin, left where Gebura started
+	var circle = Node2D.new()
+	circle.position = global_position + Vector2(0, 2)
+	circle.scale = Vector2(0.5, 0.5)
+	for ring in [{"radius": 24.0, "width": 1.5}, {"radius": 17.0, "width": 1.0}]:
+		var line = Line2D.new()
+		line.points = make_circle_points(ring["radius"], 32)
+		line.width = ring["width"]
+		line.default_color = Color(1.0, 0.3, 0.45, 0.9)
+		circle.add_child(line)
+	# Spokes between the rings, like a glyph
+	for i in 6:
+		var spoke = Line2D.new()
+		var direction = Vector2.RIGHT.rotated(TAU * i / 6.0)
+		spoke.points = PackedVector2Array([direction * 17.0, direction * 24.0])
+		spoke.width = 1.0
+		spoke.default_color = Color(1.0, 0.3, 0.45, 0.9)
+		circle.add_child(spoke)
+	get_parent().add_child(circle)
+
+	var tween = circle.create_tween().set_parallel(true)
+	tween.tween_property(circle, "scale", Vector2(1.2, 1.2), 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(circle, "rotation", 0.8, 0.45)
+	tween.tween_property(circle, "modulate:a", 0.0, 0.3).set_delay(0.15)
+	tween.chain().tween_callback(circle.queue_free)
+
+
+func spawn_spear_jab_effects() -> void:
+	var tip = global_position + Vector2(facing_direction * 36, -2)
+
+	# Red streak along the thrust, a bit tilted each time
+	var streak = Line2D.new()
+	var angle = deg_to_rad(randf_range(-10.0, 10.0))
+	var direction = Vector2(facing_direction, 0).rotated(angle)
+	var start = global_position + direction * 6.0
+	streak.points = PackedVector2Array([start, start + direction * 70.0])
+	streak.width = 6.0
+	var taper = Curve.new()
+	taper.add_point(Vector2(0, 1))
+	taper.add_point(Vector2(1, 0.1))
+	streak.width_curve = taper
+	streak.default_color = Color(1.0, 0.12, 0.1, 0.95)
+	get_parent().add_child(streak)
+	fade_and_free(streak, 0.18)
+
+	# White swoosh arc around the hit point
+	var swoosh = Line2D.new()
+	var arc_points = PackedVector2Array()
+	var arc_start = randf_range(0.0, TAU)
+	for i in 9:
+		var arc_angle = arc_start + i * 0.28
+		arc_points.append(Vector2(cos(arc_angle), sin(arc_angle)) * 20.0)
+	swoosh.points = arc_points
+	swoosh.position = tip
+	swoosh.width = 1.5
+	swoosh.default_color = Color(1, 1, 1, 0.7)
+	get_parent().add_child(swoosh)
+	fade_and_free(swoosh, 0.25, 1.4)
+
+	spawn_mimicry_eye(tip + Vector2(randf_range(-14, 14), randf_range(-16, 12)))
+	spawn_sparks(Color(0.85, 0.05, 0.05), 8)
+
+
+func spawn_mimicry_eye(world_position: Vector2) -> void:
+	# A little white eye with a blue iris that pops open and fades (Mimicry's eyes)
+	var eye = Node2D.new()
+	eye.position = world_position
+	eye.scale = Vector2(0.2, 0.2)
+
+	var white = Sprite2D.new()
+	white.texture = make_soft_circle_texture(32, Color(1, 1, 1, 1), Color(1, 1, 1, 0))
+	white.scale = Vector2(0.45, 0.22)
+	white.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	eye.add_child(white)
+
+	var iris = Sprite2D.new()
+	iris.texture = make_soft_circle_texture(16, Color(0.15, 0.55, 0.85, 1), Color(0.1, 0.3, 0.6, 0))
+	iris.scale = Vector2(0.35, 0.35)
+	iris.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	eye.add_child(iris)
+
+	get_parent().add_child(eye)
+	var tween = eye.create_tween()
+	tween.tween_property(eye, "scale", Vector2.ONE, 0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(eye, "modulate:a", 0.0, 0.3).set_delay(0.1)
+	tween.tween_callback(eye.queue_free)
 
 
 func spawn_dash_ghost() -> void:
