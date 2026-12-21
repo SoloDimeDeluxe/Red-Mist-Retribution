@@ -13,7 +13,7 @@ const SECTIONS = [
 	["CREDITS_BASED_ON", ["Library of Ruina / Limbus Company - Project Moon", "CREDITS_FANGAME_NOTE"]],
 	["CREDITS_ART", ["CREDITS_ART_GEBURA"]],
 	["CREDITS_MUSIC", ["\"Backstreets\" - Limbus Company OST, Project Moon", "\"Little Apprentice\" - Tim Beek"]],
-	["CREDITS_SFX", ["CREDITS_SFX_RAIN", "\"swipes and whooshes tshirt fast and short swings\" - Soundholder (freesound.org, CC BY 3.0)", "\"Bloody Blade 2\" - Kreastricon62 (freesound.org, CC0)", "\"Swords Clash - High Quality #3\" - Christopherderp (freesound.org, CC0)", "\"Silverware sword hits and ringouts\" - Artninja (freesound.org)"]],
+	["CREDITS_SFX", ["CREDITS_SFX_RAIN", "\"swipes and whooshes tshirt fast and short swings\" - Soundholder (freesound.org, CC BY 3.0)", "\"Bloody Blade 2\" - Kreastricon62 (freesound.org, CC0)", "\"Swords Clash - High Quality #3\" - Christopherderp (freesound.org, CC0)", "\"Silverware sword hits and ringouts\" - Artninja (freesound.org)", "\"Dice Roll Single Die\" - miaopolus (freesound.org, CC BY-NC 4.0)", "\"SwordClash\" - amaiguri (freesound.org)"]],
 	["CREDITS_ENGINE", ["Godot Engine - godotengine.org", "CREDITS_GODOT_LICENSE"]],
 ]
 

@@ -687,6 +687,34 @@ func play_parry_sound(is_perfect: bool = false) -> void:
 	parry_sound_player.play()
 
 
+# Clash sounds: a die rolling for each pair of dice, then the blades meeting.
+# Sounds: "Dice Roll Single Die" - miaopolus (freesound.org, CC BY-NC 4.0)
+#         "SwordClash" - amaiguri (freesound.org)
+const CLASH_DICE_SOUND = preload("res://assets/audio/sfx/clash_dice_roll.ogg")
+const CLASH_SWORDS_SOUND = preload("res://assets/audio/sfx/clash_swords.ogg")
+@export var clash_dice_volume_db: float = -4.0
+@export var clash_swords_volume_db: float = -6.0
+var clash_sound_players: Array = []
+
+
+func play_clash_sound(stream: AudioStream, volume_db: float) -> void:
+	# Each sound gets a free player, so the dice and the blades can overlap
+	var player: AudioStreamPlayer = null
+	for candidate in clash_sound_players:
+		if not candidate.playing:
+			player = candidate
+			break
+	if player == null:
+		player = AudioStreamPlayer.new()
+		player.bus = "SFX"
+		add_child(player)
+		clash_sound_players.append(player)
+	player.stream = stream
+	player.pitch_scale = randf_range(0.94, 1.06)
+	player.volume_db = volume_db
+	player.play()
+
+
 # ---------- Level Slash ----------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -2258,7 +2286,10 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 			break
 		var my_roll = roll_die(my_dice[my_index], my_bonus)
 		var enemy_roll = roll_die(enemy_dice[enemy_index], enemy_bonus)
+		play_clash_sound(CLASH_DICE_SOUND, clash_dice_volume_db)
 		await clash_ui.roll(my_roll, enemy_roll, clash_round_time * 0.5)
+		# The dice land: the blades meet
+		play_clash_sound(CLASH_SWORDS_SOUND, clash_swords_volume_db)
 
 		if is_enemy_gone(enemy):
 			enemy_broke = true

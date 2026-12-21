@@ -21,6 +21,8 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Golpes: "Bloody Blade 2" - Kreastricon62, freesound.org/people/kreastricon62/sounds/323526/ (CC0).
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
+- Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).
+- Choque de espadas del clash: "SwordClash" - amaiguri, freesound.org/people/amaiguri/sounds/518992/ (licencia a confirmar en la página).
 
 ## Hecho con / Made with
 - Godot Engine (licencia MIT) - https://godotengine.org/license
