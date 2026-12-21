@@ -12,6 +12,7 @@ extends CharacterBody2D
 @export var has_block: bool = true
 @export var has_parry: bool = true
 @export var has_spear: bool = true
+@export var has_stagger_escape: bool = true        # dash out of a stagger, paying HP
 @export_group("")
 
 # Movement tuning (exported so they can be tweaked from the Inspector while testing)
@@ -398,7 +399,7 @@ func _physics_process(delta: float) -> void:
 	update_timers(delta)
 	update_defense(delta)
 
-	if is_staggered and has_dash and Input.is_action_just_pressed("dash"):
+	if is_staggered and has_dash and has_stagger_escape and Input.is_action_just_pressed("dash"):
 		try_stagger_escape()
 
 	if is_staggered or is_hurt:
@@ -2420,7 +2421,7 @@ func get_stagger_escape_min_hp() -> int:
 
 
 func can_stagger_escape() -> bool:
-	return is_staggered and hp >= get_stagger_escape_min_hp()
+	return is_staggered and has_stagger_escape and hp >= get_stagger_escape_min_hp()
 
 
 func try_stagger_escape() -> void:

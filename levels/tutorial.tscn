@@ -847,6 +847,7 @@ has_dive = false
 has_block = false
 has_parry = false
 has_spear = false
+has_stagger_escape = false
 
 [node name="Prompts" type="Node2D" parent="."]
 
@@ -1014,6 +1015,7 @@ goal_count = 1
 done_message = "¡Bien! Pero ojo: después de un Stagger quedás vulnerable unos 12 segundos\ny recibís el doble de daño, aunque hayas escapado. Con los enemigos pasa lo mismo.\nSi quedás en Stagger, jugá con mucho cuidado"
 player_settings = {"stagger_cap": -1.0}
 force_stagger_duration = 9999.0
+unlock_on_enter = PackedStringArray("has_stagger_escape:Escape de Stagger")
 remove_when_done = NodePath("../../Gate3")
 
 [node name="EndPrompt" type="Area2D" parent="Prompts"]

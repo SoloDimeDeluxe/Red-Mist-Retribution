@@ -114,7 +114,9 @@ func _process(_delta: float) -> void:
 	stagger_bar.value = player.stagger
 	if player.is_staggered:
 		# Tell the player whether the escape is available and what it costs
-		if player.can_stagger_escape():
+		if not player.has_stagger_escape:
+			stagger_text.text = "¡STAGGER!"
+		elif player.can_stagger_escape():
 			stagger_text.text = "¡STAGGER! Dash: escapar (-%d vida)" % player.get_stagger_escape_hp_cost()
 		else:
 			stagger_text.text = "¡STAGGER! (vida insuficiente para escapar)"
