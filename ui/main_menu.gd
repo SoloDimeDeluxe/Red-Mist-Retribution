@@ -6,6 +6,11 @@ extends Control
 const FIRST_LEVEL = "res://levels/tutorial.tscn"
 const GEBURA_SPRITE = "res://assets/sprites/gebura/mimicry/gebura_mimicry_idle.png"
 const RED = Color(0.9, 0.16, 0.12)
+# Music: "Town - Urban Knights" by Mandraw (Lobotomy Corporation OST - Project Moon)
+const MENU_MUSIC = preload("res://assets/audio/music/town_urban_knights_lobcorp.ogg")
+const MUSIC_VOLUME_DB = -8.0
+
+var music_player: AudioStreamPlayer
 
 var menu_box: VBoxContainer
 var start_button: Button
@@ -24,7 +29,9 @@ func _ready() -> void:
 	build_title()
 	build_buttons()
 	build_footer()
-	start_button.grab_focus()
+	UiSounds.attach(self)
+	UiSounds.focus_quietly(start_button)
+	start_music()
 
 	# Fade in from black
 	var fade = make_fade(1.0)
@@ -226,6 +233,18 @@ func build_footer() -> void:
 	add_child(version)
 
 
+func start_music() -> void:
+	if "loop" in MENU_MUSIC:
+		MENU_MUSIC.loop = true
+	music_player = AudioStreamPlayer.new()
+	music_player.stream = MENU_MUSIC
+	music_player.bus = "Music"
+	music_player.volume_db = -40.0
+	add_child(music_player)
+	music_player.play()
+	create_tween().tween_property(music_player, "volume_db", MUSIC_VOLUME_DB, 1.5)
+
+
 func make_fade(alpha: float) -> ColorRect:
 	var fade = ColorRect.new()
 	fade.color = Color(0, 0, 0)
@@ -244,8 +263,11 @@ func start_game() -> void:
 	is_leaving = true
 	var fade = make_fade(0.0)
 	fade.mouse_filter = Control.MOUSE_FILTER_STOP
-	var tween = fade.create_tween()
+	var tween = fade.create_tween().set_parallel(true)
 	tween.tween_property(fade, "modulate:a", 1.0, 0.5)
+	# The music fades out with the picture
+	tween.tween_property(music_player, "volume_db", -40.0, 0.5)
+	tween.chain()
 	tween.tween_callback(func(): get_tree().change_scene_to_file(FIRST_LEVEL))
 
 
@@ -263,7 +285,7 @@ func close_settings() -> void:
 		settings_menu.queue_free()
 		settings_menu = null
 	menu_box.visible = true
-	settings_button.grab_focus()
+	UiSounds.focus_quietly(settings_button)
 
 
 func open_credits() -> void:
@@ -280,11 +302,11 @@ func close_credits() -> void:
 		credits_menu.queue_free()
 		credits_menu = null
 	menu_box.visible = true
-	credits_button.grab_focus()
+	UiSounds.focus_quietly(credits_button)
 
 
 func toggle_language() -> void:
 	GameSettings.language = "en" if GameSettings.language == "es" else "es"
 	GameSettings.apply_language()
 	GameSettings.save_settings()
-	language_button.grab_focus()
+	UiSounds.focus_quietly(language_button)

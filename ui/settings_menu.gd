@@ -65,6 +65,7 @@ func build() -> void:
 	add_child(back)
 
 	tabs.get_tab_bar().grab_focus.call_deferred()
+	UiSounds.attach(self)
 
 
 func close() -> void:
@@ -291,6 +292,8 @@ func fill_controls_grid() -> void:
 			button.text = GameSettings.event_to_display_text(event) if event else "-"
 			button.pressed.connect(start_rebind.bind(action, column, button))
 			controls_grid.add_child(button)
+	# The rebuilt buttons need their sounds too
+	UiSounds.attach(controls_grid)
 
 
 # The event in a given column: the 1st or 2nd keyboard/mouse binding, or the 1st controller one

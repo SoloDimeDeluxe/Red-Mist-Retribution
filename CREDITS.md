@@ -12,6 +12,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Sprites y retratos de Gebura: Library of Ruina, Project Moon.
 
 ## Música / Music
+- Menú principal: "Town - Urban Knights" - Mandraw (Lobotomy Corporation OST, Project Moon).
 - "Backstreets" - Limbus Company OST, Project Moon.
 - "Little Apprentice" - Tim Beek (versión gratuita con atribución / free version with attribution).
 
@@ -26,6 +27,9 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 
 - Stagger: "Staggered" - Limbus Company SFX, Project Moon.
 - Dash: "Whoosh Short 5" - Mellau, freesound.org/people/mellau/sounds/530448/ (CC BY-NC 4.0: solo uso no comercial).
+- Menús (pasar por una opción): "Sci-Fi Confirmation Chime - Prismatic HUD" - oddwaveaudio, freesound.org/people/oddwaveaudio/sounds/886119/ (CC0).
+- Menús (confirmar): "UI Confirm Positive Chime V03" - zenosounds, freesound.org/people/zenosounds/sounds/885391/ (CC BY 4.0).
+- Ítem obtenido: "Warm Success Notification" - zenosounds, freesound.org/people/zenosounds/sounds/878437/ (CC BY 4.0).
 
 ## Hecho con / Made with
 - Godot Engine (licencia MIT) - https://godotengine.org/license

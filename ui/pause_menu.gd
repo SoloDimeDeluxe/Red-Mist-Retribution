@@ -26,6 +26,7 @@ func _ready() -> void:
 	layer = 80
 	process_mode = Node.PROCESS_MODE_ALWAYS     # keeps working while the game is paused
 	build()
+	UiSounds.attach(root)
 	root.visible = false
 
 
@@ -142,7 +143,7 @@ func open() -> void:
 	area_label.text = "%s: %s" % [tr("MAP_TITLE"), area_name]
 	map_view.setup(level, explored_cells, EXPLORE_CELL_SIZE, player)
 	root.visible = true
-	resume_button.grab_focus()
+	UiSounds.focus_quietly(resume_button)
 
 
 func close() -> void:
@@ -165,7 +166,7 @@ func close_settings() -> void:
 		settings_menu.queue_free()
 		settings_menu = null
 	menu_box.visible = true
-	settings_button.grab_focus()
+	UiSounds.focus_quietly(settings_button)
 
 
 func go_to_main_menu() -> void:

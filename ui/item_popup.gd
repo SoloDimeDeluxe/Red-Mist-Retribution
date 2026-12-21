@@ -10,6 +10,8 @@ extends CanvasLayer
 signal finished
 
 const GOLD = Color(0.92, 0.78, 0.45)
+# Sound: "Warm Success Notification" - zenosounds (freesound.org, CC BY 4.0)
+const OBTAINED_SOUND = preload("res://assets/audio/sfx/item_obtained.ogg")
 const CARD_WIDTH = 360.0
 
 var item: Dictionary = {}
@@ -33,6 +35,16 @@ func _ready() -> void:
 	was_paused = get_tree().paused
 	get_tree().paused = true
 	build()
+	play_obtained_sound()
+
+
+func play_obtained_sound() -> void:
+	var player = AudioStreamPlayer.new()
+	player.bus = "SFX"
+	player.stream = OBTAINED_SOUND
+	player.volume_db = -4.0
+	add_child(player)
+	player.play()
 
 
 func build() -> void:

@@ -12,8 +12,8 @@ const SECTIONS = [
 	["CREDITS_GAME", ["Valentin Reyes (SoloDimeDeluxe)"]],
 	["CREDITS_BASED_ON", ["Library of Ruina / Limbus Company - Project Moon", "CREDITS_FANGAME_NOTE"]],
 	["CREDITS_ART", ["CREDITS_ART_GEBURA"]],
-	["CREDITS_MUSIC", ["\"Backstreets\" - Limbus Company OST, Project Moon", "\"Little Apprentice\" - Tim Beek"]],
-	["CREDITS_SFX", ["CREDITS_SFX_RAIN", "\"swipes and whooshes tshirt fast and short swings\" - Soundholder (freesound.org, CC BY 3.0)", "\"Bloody Blade 2\" - Kreastricon62 (freesound.org, CC0)", "\"Swords Clash - High Quality #3\" - Christopherderp (freesound.org, CC0)", "\"Silverware sword hits and ringouts\" - Artninja (freesound.org)", "\"Dice Roll Single Die\" - miaopolus (freesound.org, CC BY-NC 4.0)", "\"SwordClash\" - amaiguri (freesound.org)", "\"Staggered\" - Limbus Company SFX, Project Moon", "\"Whoosh Short 5\" - Mellau (freesound.org, CC BY-NC 4.0)"]],
+	["CREDITS_MUSIC", ["\"Town - Urban Knights\" - Mandraw (Lobotomy Corporation OST, Project Moon)", "\"Backstreets\" - Limbus Company OST, Project Moon", "\"Little Apprentice\" - Tim Beek"]],
+	["CREDITS_SFX", ["CREDITS_SFX_RAIN", "\"swipes and whooshes tshirt fast and short swings\" - Soundholder (freesound.org, CC BY 3.0)", "\"Bloody Blade 2\" - Kreastricon62 (freesound.org, CC0)", "\"Swords Clash - High Quality #3\" - Christopherderp (freesound.org, CC0)", "\"Silverware sword hits and ringouts\" - Artninja (freesound.org)", "\"Dice Roll Single Die\" - miaopolus (freesound.org, CC BY-NC 4.0)", "\"SwordClash\" - amaiguri (freesound.org)", "\"Staggered\" - Limbus Company SFX, Project Moon", "\"Whoosh Short 5\" - Mellau (freesound.org, CC BY-NC 4.0)", "\"Warm Success Notification\" - zenosounds (freesound.org, CC BY 4.0)", "\"Sci-Fi Confirmation Chime - Prismatic HUD\" - oddwaveaudio (freesound.org, CC0)", "\"UI Confirm Positive Chime V03\" - zenosounds (freesound.org, CC BY 4.0)"]],
 	["CREDITS_ENGINE", ["Godot Engine - godotengine.org", "CREDITS_GODOT_LICENSE"]],
 ]
 
@@ -85,7 +85,8 @@ func _ready() -> void:
 	back_button.custom_minimum_size = Vector2(90, 22)
 	back_button.pressed.connect(func(): closed.emit())
 	add_child(back_button)
-	back_button.grab_focus.call_deferred()
+	UiSounds.attach(self)
+	UiSounds.focus_quietly.call_deferred(back_button)
 
 
 func _process(delta: float) -> void:
