@@ -567,10 +567,41 @@ func handle_jump(delta: float) -> void:
 		velocity.y = jump_velocity
 		jump_buffer_timer = 0
 		coyote_timer = 0
+		play_jump_sound()
 
 	# Variable jump height: cut the jump when the button is released early
 	if Input.is_action_just_released("jump") and velocity.y < 0:
 		velocity.y *= jump_cut_multiplier
+
+
+# Jump sound: a random whoosh each time, with a slightly different pitch so it never sounds repeated.
+# Sounds: "swipes and whooshes tshirt fast and short swings" - Soundholder (freesound.org, CC BY 3.0)
+const JUMP_SOUNDS = [
+	preload("res://assets/audio/sfx/jump_whoosh_1.ogg"),
+	preload("res://assets/audio/sfx/jump_whoosh_2.ogg"),
+	preload("res://assets/audio/sfx/jump_whoosh_3.ogg"),
+	preload("res://assets/audio/sfx/jump_whoosh_4.ogg"),
+	preload("res://assets/audio/sfx/jump_whoosh_5.ogg"),
+]
+@export var jump_sound_volume_db: float = -6.0
+var jump_sound_player: AudioStreamPlayer
+var last_jump_sound: int = -1
+
+
+func play_jump_sound() -> void:
+	if jump_sound_player == null:
+		jump_sound_player = AudioStreamPlayer.new()
+		jump_sound_player.bus = "SFX"
+		add_child(jump_sound_player)
+	# Never the same one twice in a row
+	var index = randi() % JUMP_SOUNDS.size()
+	if index == last_jump_sound:
+		index = (index + 1) % JUMP_SOUNDS.size()
+	last_jump_sound = index
+	jump_sound_player.stream = JUMP_SOUNDS[index]
+	jump_sound_player.pitch_scale = randf_range(0.92, 1.08)
+	jump_sound_player.volume_db = jump_sound_volume_db
+	jump_sound_player.play()
 
 
 # ---------- Level Slash ----------
