@@ -202,7 +202,7 @@ const GREATER_SPLIT_VERTICAL = {"windup_pose": "", "pose": "idle", "duration": 1
 # Horizontal (based on Archived): a long charge with the blade raised, then ONE enormous spinning cut
 # that hits everything around her (both sides) and knocks them down.
 const GREATER_SPLIT_HORIZONTAL = {"windup_pose": "blunt", "pose": "idle", "duration": 1.1, "active_start": 0.5, "active_end": 0.6,
-	"damage": 50, "lunge": 0.0, "hitbox_offset": Vector2(0, -10), "hitbox_size": Vector2(320, 90),
+	"damage": 50, "lunge": 0.0, "hitbox_offset": Vector2(0, -10), "hitbox_size": Vector2(640, 130),
 	"frame_prefix": "horizontal", "frame_time": 0.1,
 	"afterimage_color": Color(0.55, 0.2, 0.85, 0.45), "afterimage_until": 0.5, "knocks_up": true}
 
@@ -1062,16 +1062,17 @@ func spawn_blade_glint() -> void:
 func spawn_horizontal_effects() -> void:
 	var center = global_position + Vector2(0, 4)
 	hitstop(0.15)
-	shake_camera(5.0, 0.45)
+	shake_camera(8.0, 0.55)
 	flash_screen(Color(0.6, 0.0, 0.0, 0.35), 0.3)
 
 	# Enormous flat whirl around her: black outer layer, red inside, a second smaller ring
 	var whirl = Node2D.new()
 	whirl.position = center
 	whirl.scale = Vector2(0.4, 0.4)
-	whirl.add_child(make_ellipse_ring(230.0, 70.0, 34.0, Color(0.08, 0.0, 0.02, 0.9)))
-	whirl.add_child(make_ellipse_ring(220.0, 66.0, 24.0, Color(1.0, 0.08, 0.06, 0.95)))
-	whirl.add_child(make_ellipse_ring(150.0, 44.0, 12.0, Color(0.85, 0.05, 0.05, 0.8)))
+	whirl.add_child(make_ellipse_ring(380.0, 115.0, 60.0, Color(0.08, 0.0, 0.02, 0.9)))
+	whirl.add_child(make_ellipse_ring(365.0, 108.0, 44.0, Color(1.0, 0.08, 0.06, 0.95)))
+	whirl.add_child(make_ellipse_ring(250.0, 74.0, 22.0, Color(0.85, 0.05, 0.05, 0.85)))
+	whirl.add_child(make_ellipse_ring(150.0, 44.0, 10.0, Color(0.1, 0.0, 0.02, 0.8)))
 	get_parent().add_child(whirl)
 	var tween = whirl.create_tween().set_parallel(true)
 	tween.tween_property(whirl, "scale", Vector2(1.1, 1.1), 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
@@ -1081,25 +1082,25 @@ func spawn_horizontal_effects() -> void:
 
 	# White flash ring at her feet
 	var ring = Line2D.new()
-	ring.points = make_circle_points(14.0, 32)
+	ring.points = make_circle_points(22.0, 32)
 	ring.position = center
 	ring.width = 3.0
 	ring.default_color = Color(1, 0.95, 0.9, 0.9)
 	get_parent().add_child(ring)
-	fade_and_free(ring, 0.3, 3.0)
-	spawn_effect_circle(Color(1.0, 0.9, 0.7, 0.9), 0.3, 1.4, 0.2, false)
+	fade_and_free(ring, 0.35, 4.0)
+	spawn_effect_circle(Color(1.0, 0.9, 0.7, 0.9), 0.4, 2.2, 0.25, false)
 
 	# Eyes along the edge of the whirl
-	for i in 10:
-		var angle = TAU * i / 10.0 + randf_range(-0.2, 0.2)
-		spawn_mimicry_eye(center + Vector2(cos(angle) * randf_range(140, 210), sin(angle) * randf_range(40, 62)))
+	for i in 16:
+		var angle = TAU * i / 16.0 + randf_range(-0.15, 0.15)
+		spawn_mimicry_eye(center + Vector2(cos(angle) * randf_range(230, 350), sin(angle) * randf_range(68, 104)))
 
 	spawn_red_petals(center)
 
 
 func spawn_red_petals(center: Vector2) -> void:
 	# Red flakes and black specks that hang in the air and slowly fall afterwards
-	for petal_data in [{"color": Color(0.95, 0.1, 0.1, 0.9), "amount": 36}, {"color": Color(0.05, 0.0, 0.0, 0.9), "amount": 18}]:
+	for petal_data in [{"color": Color(0.95, 0.1, 0.1, 0.9), "amount": 70}, {"color": Color(0.05, 0.0, 0.0, 0.9), "amount": 35}]:
 		var petals = CPUParticles2D.new()
 		petals.one_shot = true
 		petals.explosiveness = 0.95
@@ -1107,7 +1108,7 @@ func spawn_red_petals(center: Vector2) -> void:
 		petals.lifetime = 1.4
 		petals.texture = make_soft_circle_texture(16, Color.WHITE, Color(1, 1, 1, 0.2))
 		petals.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-		petals.emission_rect_extents = Vector2(200, 50)
+		petals.emission_rect_extents = Vector2(340, 90)
 		petals.direction = Vector2(0, -1)
 		petals.spread = 90.0
 		petals.initial_velocity_min = 10.0
