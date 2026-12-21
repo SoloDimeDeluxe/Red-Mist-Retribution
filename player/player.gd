@@ -153,6 +153,7 @@ const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "activ
 @onready var hitbox_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 @onready var hitbox_debug: ColorRect = $AttackHitbox/DebugRect
 @onready var debug_stats_label: Label = $DebugStats
+@onready var stagger_icon: Sprite2D = $StaggerIcon
 
 var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
@@ -632,6 +633,7 @@ func update_defense(delta: float) -> void:
 		if staggered_timer <= 0:
 			is_staggered = false
 			stagger = 0.0
+			stagger_icon.visible = false
 
 	update_debug_stats()
 
@@ -689,6 +691,21 @@ func break_stagger() -> void:
 	is_staggered = true
 	staggered_timer = staggered_duration
 	flash_visual(Color(1.0, 0.9, 0.3))
+	show_stagger_icon()
+
+
+const STAGGER_ICON_SCALE = 0.4
+
+func show_stagger_icon() -> void:
+	# Pop in over Gebura's head with a little overshoot and wobble
+	stagger_icon.visible = true
+	stagger_icon.scale = Vector2.ZERO
+	stagger_icon.rotation_degrees = -12.0
+	var tween = create_tween().set_parallel(true)
+	tween.tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE * 1.3, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(stagger_icon, "rotation_degrees", 6.0, 0.12)
+	tween.chain().tween_property(stagger_icon, "scale", Vector2.ONE * STAGGER_ICON_SCALE, 0.1)
+	tween.tween_property(stagger_icon, "rotation_degrees", 0.0, 0.1)
 
 
 func flash_visual(color: Color) -> void:
