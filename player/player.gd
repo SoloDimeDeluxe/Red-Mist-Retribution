@@ -1,5 +1,8 @@
 extends CharacterBody2D
 
+# Emitted when HP hits 0 and can_die is on (the horde arena listens to restart the fight)
+signal died
+
 # Unlocked abilities. The tutorial turns them off and unlocks them one by one;
 # in the test room everything is on. (Focus Spirit, Onrush, Upstanding Slash and E.G.O.
 # have their own has_* switches further down.)
@@ -61,6 +64,7 @@ extends CharacterBody2D
 
 # Health and Stagger
 @export var max_hp: int = 100
+@export var can_die: bool = false          # off = HP refills at 0 (testing); on = emits "died"
 @export var max_stagger: float = 100.0
 @export var stagger_decay_delay: float = 1.0       # seconds without being hit (and not blocking) before the bar drains
 @export var stagger_decay_rate: float = 20.0       # stagger points drained per second
@@ -2201,8 +2205,7 @@ func take_clash_damage(value: int) -> void:
 	time_without_damage = 0.0
 	flash_visual(Color(1.0, 0.3, 0.3))
 	add_stagger(value - hp_damage)
-	if hp <= 0:
-		hp = max_hp   # testing: no death yet
+	check_death()
 
 
 # ---------- Emotion Bar and E.G.O. ----------
@@ -2433,9 +2436,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 
 	add_stagger(damage - hp_damage)
 
-	# Testing only: refill HP instead of dying
-	if hp <= 0:
-		hp = max_hp
+	check_death()
 
 
 func parry(damage: int, attacker: Node, was_guard_break: bool = false) -> void:
@@ -2504,6 +2505,39 @@ func add_stagger(amount: float) -> void:
 	if stagger >= max_stagger:
 		stagger = max_stagger
 		break_stagger()
+
+
+func check_death() -> void:
+	if hp > 0:
+		return
+	if can_die:
+		died.emit()
+	else:
+		hp = max_hp   # testing: no death yet, HP refills
+
+
+# Back on her feet for another try: full HP, clean bars, nothing in progress
+func reset_for_retry(respawn_position: Vector2) -> void:
+	hp = max_hp
+	stagger = 0.0
+	vulnerable_timer = 0.0
+	is_staggered = false
+	hide_stagger_icon()
+	end_attack()
+	if is_dashing:
+		end_dash()
+	if is_onrushing:
+		stop_onrush_trail()
+		onrush_mist.emitting = false
+		is_onrushing = false
+	is_focusing = false
+	end_focus_buff()
+	is_hurt = false
+	is_blocking = false
+	velocity = Vector2.ZERO
+	global_position = respawn_position
+	invulnerable_timer = 1.0
+	flash_visual(Color(1.0, 1.0, 1.0))
 
 
 func break_stagger() -> void:

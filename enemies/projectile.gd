@@ -13,6 +13,7 @@ var dodged_by_dash: bool = false
 
 
 func _ready() -> void:
+	add_to_group("projectiles")
 	collision_layer = 0
 	collision_mask = 1 | 16          # walls and floors (1) + Gebura's hurtbox (16)
 	monitoring = true
