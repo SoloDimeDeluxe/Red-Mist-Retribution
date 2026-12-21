@@ -1561,6 +1561,27 @@ func end_focus_buff() -> void:
 
 
 func set_aura_empowered(empowered: bool) -> void:
+	# Basic aura ("Aura resistente"): a thin, dull glow hugging her outline. It's meant to look
+	# weaker than the real Focus Spirit, so the upgrade feels like a big change.
+	if not has_full_focus_spirit:
+		focus_aura_material.set_shader_parameter("reach", 20.0)
+		focus_aura_material.set_shader_parameter("flame_height", 14.0)
+		focus_aura_material.set_shader_parameter("outer_threshold", 0.55)
+		focus_aura_material.set_shader_parameter("bright_threshold", 0.9)
+		if empowered:
+			# Empowered basic aura: a bit thicker, dull amber
+			focus_aura_material.set_shader_parameter("reach", 28.0)
+			focus_aura_material.set_shader_parameter("bright_color", Color(0.8, 0.5, 0.25, 0.7))
+			focus_aura_material.set_shader_parameter("dark_color", Color(0.45, 0.2, 0.08, 0.55))
+		else:
+			focus_aura_material.set_shader_parameter("bright_color", Color(0.7, 0.3, 0.28, 0.6))
+			focus_aura_material.set_shader_parameter("dark_color", Color(0.35, 0.12, 0.12, 0.45))
+		return
+	# Full Focus Spirit: big flames
+	focus_aura_material.set_shader_parameter("reach", 45.0)
+	focus_aura_material.set_shader_parameter("flame_height", 40.0)
+	focus_aura_material.set_shader_parameter("outer_threshold", 0.42)
+	focus_aura_material.set_shader_parameter("bright_threshold", 0.72)
 	# Empowered aura burns hotter: orange-gold flames instead of plain red
 	if empowered:
 		focus_aura_material.set_shader_parameter("bright_color", Color(1.0, 0.55, 0.15, 0.95))
@@ -1716,28 +1737,39 @@ func spawn_sparks(color: Color, count: int, world_position: Variant = null) -> v
 
 
 func play_focus_cast_effect() -> void:
+	if not has_full_focus_spirit:
+		# Basic aura: a small, faint glow and a few sparks
+		spawn_effect_circle(Color(0.8, 0.6, 0.5, 0.5), 0.3, 0.7, focus_cast_time, true)
+		spawn_sparks(Color(0.8, 0.5, 0.4), 4)
+		return
 	# Bright golden flash and sparks while she concentrates
 	spawn_effect_circle(Color(1.0, 0.9, 0.6, 0.9), 0.3, 1.1, focus_cast_time, true)
 	spawn_sparks(Color(1.0, 0.8, 0.4), 12)
 
 
 func play_focus_burst_effect() -> void:
+	if not has_full_focus_spirit:
+		# Basic aura: a small, dim pulse
+		spawn_effect_circle(Color(0.7, 0.25, 0.2, 0.5), 0.4, 1.3, 0.3, false)
+		return
 	# Big red burst when the buff kicks in
 	spawn_effect_circle(Color(1.0, 0.1, 0.05, 0.9), 0.6, 3.0, 0.35, false)
 	flash_visual(Color(1.0, 0.5, 0.5))
 
 
 func start_focus_aura() -> void:
-	focus_aura_particles.emitting = true
+	# The basic aura has no rising flames, only the glow around her
+	focus_aura_particles.emitting = has_full_focus_spirit
 	focus_aura_sprite.visible = true
 	sync_aura_sprite()
 	if focus_aura_tween:
 		focus_aura_tween.kill()
-	# Fade in, then breathe a little for as long as the buff lasts
+	# Fade in, then breathe a little for as long as the buff lasts (the basic aura is fainter)
+	var peak = 1.0 if has_full_focus_spirit else 0.6
 	focus_aura_tween = create_tween()
-	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", 1.0, 0.2)
-	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", 0.75, 0.6)
-	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", 1.0, 0.6)
+	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", peak, 0.2)
+	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", peak * 0.75, 0.6)
+	focus_aura_tween.tween_property(focus_aura_material, "shader_parameter/intensity", peak, 0.6)
 	focus_aura_tween.set_loops()
 
 
