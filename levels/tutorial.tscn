@@ -3,9 +3,16 @@
 [ext_resource type="Script" path="res://levels/tutorial.gd" id="1_level"]
 [ext_resource type="PackedScene" uid="uid://bhcjymg8bx4t7" path="res://player/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://ui/tutorial_prompt.gd" id="3_prompt"]
+[ext_resource type="Script" path="res://levels/respawn_zone.gd" id="4_respawn"]
 
-[sub_resource type="RectangleShape2D" id="Shape_Floor"]
-size = Vector2(2560, 20)
+[sub_resource type="RectangleShape2D" id="Shape_Floor1"]
+size = Vector2(2900, 20)
+
+[sub_resource type="RectangleShape2D" id="Shape_Floor2"]
+size = Vector2(405, 20)
+
+[sub_resource type="RectangleShape2D" id="Shape_Floor3"]
+size = Vector2(410, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_WallLeft"]
 size = Vector2(20, 360)
@@ -14,7 +21,7 @@ size = Vector2(20, 360)
 size = Vector2(20, 360)
 
 [sub_resource type="RectangleShape2D" id="Shape_Ceiling"]
-size = Vector2(2560, 20)
+size = Vector2(3900, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_LowBlock"]
 size = Vector2(44, 36)
@@ -28,12 +35,15 @@ size = Vector2(90, 10)
 [sub_resource type="RectangleShape2D" id="Shape_TallWall"]
 size = Vector2(44, 150)
 
+[sub_resource type="RectangleShape2D" id="Shape_TunnelCeiling"]
+size = Vector2(320, 246)
+
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
-level_width = 2560.0
+level_width = 3900.0
 
 [node name="Background" type="ColorRect" parent="."]
-offset_right = 2560.0
+offset_right = 3900.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.13, 0.11, 0.12, 1)
@@ -158,16 +168,124 @@ offset_bottom = 340.0
 mouse_filter = 2
 color = Color(0.19, 0.16, 0.17, 1)
 
-[node name="Floor" type="StaticBody2D" parent="."]
-position = Vector2(1280.0, 350)
+[node name="Pillar16" type="ColorRect" parent="Background"]
+offset_left = 2630.0
+offset_top = 40.0
+offset_right = 2650.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
-shape = SubResource("Shape_Floor")
+[node name="Pillar17" type="ColorRect" parent="Background"]
+offset_left = 2790.0
+offset_top = 40.0
+offset_right = 2810.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
 
-[node name="ColorRect" type="ColorRect" parent="Floor"]
-offset_left = -1280.0
+[node name="Pillar18" type="ColorRect" parent="Background"]
+offset_left = 2950.0
+offset_top = 40.0
+offset_right = 2970.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar19" type="ColorRect" parent="Background"]
+offset_left = 3110.0
+offset_top = 40.0
+offset_right = 3130.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar20" type="ColorRect" parent="Background"]
+offset_left = 3270.0
+offset_top = 40.0
+offset_right = 3290.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar21" type="ColorRect" parent="Background"]
+offset_left = 3430.0
+offset_top = 40.0
+offset_right = 3450.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar22" type="ColorRect" parent="Background"]
+offset_left = 3590.0
+offset_top = 40.0
+offset_right = 3610.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar23" type="ColorRect" parent="Background"]
+offset_left = 3750.0
+offset_top = 40.0
+offset_right = 3770.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PitShadow1" type="ColorRect" parent="Background"]
+offset_left = 2900.0
+offset_top = 340.0
+offset_right = 2945.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.03, 1)
+
+[node name="PitShadow2" type="ColorRect" parent="Background"]
+offset_left = 3350.0
+offset_top = 340.0
+offset_right = 3490.0
+offset_bottom = 360.0
+mouse_filter = 2
+color = Color(0.03, 0.02, 0.03, 1)
+
+[node name="Floor1" type="StaticBody2D" parent="."]
+position = Vector2(1450, 350)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor1"]
+shape = SubResource("Shape_Floor1")
+
+[node name="ColorRect" type="ColorRect" parent="Floor1"]
+offset_left = -1450.0
 offset_top = -10.0
-offset_right = 1280.0
+offset_right = 1450.0
+offset_bottom = 10.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="Floor2" type="StaticBody2D" parent="."]
+position = Vector2(3147.5, 350)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor2"]
+shape = SubResource("Shape_Floor2")
+
+[node name="ColorRect" type="ColorRect" parent="Floor2"]
+offset_left = -202.5
+offset_top = -10.0
+offset_right = 202.5
+offset_bottom = 10.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="Floor3" type="StaticBody2D" parent="."]
+position = Vector2(3695.0, 350)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Floor3"]
+shape = SubResource("Shape_Floor3")
+
+[node name="ColorRect" type="ColorRect" parent="Floor3"]
+offset_left = -205.0
+offset_top = -10.0
+offset_right = 205.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -187,7 +305,7 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(2550, 180)
+position = Vector2(3890, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
 shape = SubResource("Shape_WallRight")
@@ -201,15 +319,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
-position = Vector2(1280.0, 10)
+position = Vector2(1950.0, 10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
 shape = SubResource("Shape_Ceiling")
 
 [node name="ColorRect" type="ColorRect" parent="Ceiling"]
-offset_left = -1280.0
+offset_left = -1950.0
 offset_top = -10.0
-offset_right = 1280.0
+offset_right = 1950.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -274,6 +392,32 @@ offset_bottom = 75.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
+[node name="TunnelCeiling" type="StaticBody2D" parent="."]
+position = Vector2(2940, 163)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TunnelCeiling"]
+shape = SubResource("Shape_TunnelCeiling")
+
+[node name="ColorRect" type="ColorRect" parent="TunnelCeiling"]
+offset_left = -160.0
+offset_top = -123.0
+offset_right = 160.0
+offset_bottom = 123.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="Pit1" type="Area2D" parent="."]
+position = Vector2(2922, 400)
+script = ExtResource("4_respawn")
+area_size = Vector2(110, 60)
+respawn_position = Vector2(2860, 310)
+
+[node name="Pit2" type="Area2D" parent="."]
+position = Vector2(3420, 400)
+script = ExtResource("4_respawn")
+area_size = Vector2(180, 60)
+respawn_position = Vector2(3290, 310)
+
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(80, 310)
 appearance = "fixer"
@@ -318,8 +462,24 @@ script = ExtResource("3_prompt")
 area_size = Vector2(300, 200)
 message = "Esa pared es muy alta: subí por las plataformas\n(se atraviesan desde abajo) Mantené {jump} para saltar más alto"
 
-[node name="EndPrompt" type="Area2D" parent="Prompts"]
-position = Vector2(2400, 260)
+[node name="DashPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(2690, 260)
 script = ExtResource("3_prompt")
-area_size = Vector2(280, 200)
-message = "Fin de la sección de salto\n(próximamente: más secciones)"
+area_size = Vector2(240, 200)
+message = "Hacé un dash con {dash}"
+goal = 2
+goal_action = "dash"
+done_message = "¡Bien! El túnel es muy bajo para saltar: cruzá el pozo con un dash"
+unlock_on_enter = PackedStringArray("has_dash:Dash")
+
+[node name="AirDashPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(3250, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(200, 200)
+message = "Ese pozo es muy ancho: saltá con {jump} y\nusá {dash} en el aire para llegar más lejos"
+
+[node name="EndPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(3750, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(260, 200)
+message = "Fin de la sección de dash\n(próximamente: más secciones)"
