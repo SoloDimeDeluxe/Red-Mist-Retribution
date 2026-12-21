@@ -38,21 +38,62 @@ extends CharacterBody2D
 @export var upstanding_lift: float = -60.0         # small upward push on each floating slash
 @export var upstanding_hover_gravity: float = 0.15 # gravity multiplier while a floating slash is active
 
+# Which sprite set Gebura uses. Later the story will change this; for now pick it here.
+@export_enum("fixer", "mimicry", "ego") var appearance: String = "fixer"
+# Testing only: R cycles appearances, 1 plays Greater Split: Vertical, 2 plays Greater Split: Horizontal
+@export var debug_ego_controls: bool = true
+
 # Drop-through platforms (one-way platforms live on physics layer 2)
 @export var drop_through_time: float = 0.2
 
-# Placeholder poses taken from Gebura's Library of Ruina sprites.
+# Placeholder poses taken from Gebura's Library of Ruina sprites, one set per appearance:
+#   fixer   = Kali in her suit (start of the game)
+#   mimicry = black coat with Mimicry
+#   ego     = Red Mist E.G.O.
 # The art faces LEFT by default. Each offset puts the feet on the node's origin.
 # Textures are 3x the in-game size (Sprite2D is scaled to 1/3) so they stay sharp with canvas_items stretch.
-const POSES = {
-	"idle": {"texture": preload("res://assets/sprites/gebura/gebura_idle.png"), "offset": Vector2(-48, -159)},
-	"move": {"texture": preload("res://assets/sprites/gebura/gebura_move.png"), "offset": Vector2(-83, -135)},
-	"slash": {"texture": preload("res://assets/sprites/gebura/gebura_slash.png"), "offset": Vector2(-39, -150)},
-	"pierce": {"texture": preload("res://assets/sprites/gebura/gebura_pierce.png"), "offset": Vector2(-207, -140)},
-	"blunt": {"texture": preload("res://assets/sprites/gebura/gebura_blunt.png"), "offset": Vector2(-56, -177)},
-	"block": {"texture": preload("res://assets/sprites/gebura/gebura_block.png"), "offset": Vector2(-51, -157)},
-	"evade": {"texture": preload("res://assets/sprites/gebura/gebura_evade.png"), "offset": Vector2(-137, -151)},
-	"damaged": {"texture": preload("res://assets/sprites/gebura/gebura_damaged.png"), "offset": Vector2(-45, -197)},
+const APPEARANCES = {
+	"fixer": {
+		"idle": {"texture": preload("res://assets/sprites/gebura/gebura_idle.png"), "offset": Vector2(-48, -159)},
+		"move": {"texture": preload("res://assets/sprites/gebura/gebura_move.png"), "offset": Vector2(-83, -135)},
+		"slash": {"texture": preload("res://assets/sprites/gebura/gebura_slash.png"), "offset": Vector2(-39, -150)},
+		"pierce": {"texture": preload("res://assets/sprites/gebura/gebura_pierce.png"), "offset": Vector2(-207, -140)},
+		"blunt": {"texture": preload("res://assets/sprites/gebura/gebura_blunt.png"), "offset": Vector2(-56, -177)},
+		"block": {"texture": preload("res://assets/sprites/gebura/gebura_block.png"), "offset": Vector2(-51, -157)},
+		"evade": {"texture": preload("res://assets/sprites/gebura/gebura_evade.png"), "offset": Vector2(-137, -151)},
+		"damaged": {"texture": preload("res://assets/sprites/gebura/gebura_damaged.png"), "offset": Vector2(-45, -197)},
+	},
+	"mimicry": {
+		"idle": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_idle.png"), "offset": Vector2(-147, -146)},
+		"move": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_move.png"), "offset": Vector2(-102, -121)},
+		"slash": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_slash.png"), "offset": Vector2(-130, -158)},
+		"pierce": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_pierce.png"), "offset": Vector2(-257, -122)},
+		"blunt": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_blunt.png"), "offset": Vector2(-65, -188)},
+		"block": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_block.png"), "offset": Vector2(-88, -125)},
+		"evade": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_evade.png"), "offset": Vector2(-179, -141)},
+		"damaged": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_damaged.png"), "offset": Vector2(-153, -148)},
+		"vertical_1": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_vertical_1.png"), "offset": Vector2(-50, -261)},
+		"vertical_2": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_vertical_2.png"), "offset": Vector2(-203, -148)},
+		"vertical_3": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_vertical_3.png"), "offset": Vector2(-210, -150)},
+		"vertical_4": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_vertical_4.png"), "offset": Vector2(-214, -148)},
+		"vertical_5": {"texture": preload("res://assets/sprites/gebura/mimicry/gebura_mimicry_vertical_5.png"), "offset": Vector2(-151, -148)},
+	},
+	"ego": {
+		"idle": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_idle.png"), "offset": Vector2(-99, -147)},
+		"move": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_move.png"), "offset": Vector2(-69, -129)},
+		"slash": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_slash.png"), "offset": Vector2(-325, -221)},
+		"pierce": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_pierce.png"), "offset": Vector2(-339, -123)},
+		"blunt": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_blunt.png"), "offset": Vector2(-120, -177)},
+		"block": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_block.png"), "offset": Vector2(-85, -150)},
+		"evade": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_evade.png"), "offset": Vector2(-216, -152)},
+		"vertical_1": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_vertical_1.png"), "offset": Vector2(-50, -262)},
+		"vertical_2": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_vertical_2.png"), "offset": Vector2(-204, -168)},
+		"vertical_3": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_vertical_3.png"), "offset": Vector2(-208, -173)},
+		"vertical_4": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_vertical_4.png"), "offset": Vector2(-211, -149)},
+		"vertical_5": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_vertical_5.png"), "offset": Vector2(-162, -176)},
+		"vertical_6": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_vertical_6.png"), "offset": Vector2(-363, -249)},
+		"horizontal_1": {"texture": preload("res://assets/sprites/gebura/ego/gebura_ego_horizontal_1.png"), "offset": Vector2(-80, -244)},
+	},
 }
 
 # Level Slash: 3-hit ground combo. Times are seconds from the start of each hit.
@@ -80,6 +121,15 @@ const SPEAR_ATTACK = {"windup_pose": "", "pose": "pierce", "duration": 0.32, "ac
 const UPSTANDING_SLASH = {"windup_pose": "", "pose": "slash", "duration": 0.26, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(24, -6), "hitbox_size": Vector2(42, 38),
 	"is_upstanding": true}
+
+# Greater Split (E.G.O. pages). The frames come from the current appearance (vertical_1, vertical_2...).
+# For now they are triggered with the debug keys; later they will need a full Rage Bar.
+const GREATER_SPLIT_VERTICAL = {"windup_pose": "", "pose": "idle", "duration": 0.7, "active_start": 0.3, "active_end": 0.45,
+	"damage": 60, "lunge": 120.0, "hitbox_offset": Vector2(30, -20), "hitbox_size": Vector2(56, 70),
+	"frame_prefix": "vertical", "frame_time": 0.1}
+const GREATER_SPLIT_HORIZONTAL = {"windup_pose": "", "pose": "idle", "duration": 0.6, "active_start": 0.2, "active_end": 0.4,
+	"damage": 40, "lunge": 60.0, "hitbox_offset": Vector2(20, -10), "hitbox_size": Vector2(140, 50),
+	"frame_prefix": "horizontal", "frame_time": 0.1}
 
 # Single attack while airborne (before Upstanding Slash is unlocked: one per jump) (one per jump until Upstanding Slash is unlocked)
 const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
@@ -139,6 +189,7 @@ func _physics_process(delta: float) -> void:
 		update_dash(delta)
 	else:
 		apply_gravity(delta)
+		handle_debug_input()
 		handle_attack_input()
 		if is_attacking:
 			update_attack(delta)
@@ -235,6 +286,28 @@ func handle_jump(delta: float) -> void:
 
 
 # ---------- Level Slash ----------
+
+func handle_debug_input() -> void:
+	if not debug_ego_controls:
+		return
+
+	# Cycle fixer -> mimicry -> ego
+	if Input.is_action_just_pressed("manifest_ego"):
+		var order = ["fixer", "mimicry", "ego"]
+		appearance = order[(order.find(appearance) + 1) % order.size()]
+		current_pose = ""   # force the sprite to refresh with the new set
+
+	if is_attacking or not is_on_floor():
+		return
+	if Input.is_action_just_pressed("ego_vertical") and has_frames("vertical"):
+		combo_step = 0
+		start_attack(GREATER_SPLIT_VERTICAL)
+		velocity.x = facing_direction * GREATER_SPLIT_VERTICAL["lunge"]
+	elif Input.is_action_just_pressed("ego_horizontal") and has_frames("horizontal"):
+		combo_step = 0
+		start_attack(GREATER_SPLIT_HORIZONTAL)
+		velocity.x = facing_direction * GREATER_SPLIT_HORIZONTAL["lunge"]
+
 
 func handle_attack_input() -> void:
 	if not Input.is_action_just_pressed("attack"):
@@ -497,6 +570,13 @@ func update_visuals() -> void:
 		set_pose("move")
 		return
 
+	if is_attacking and current_attack.has("frame_prefix"):
+		# Multi-frame attack: step through prefix_1, prefix_2... over time
+		var frame_count = count_frames(current_attack["frame_prefix"])
+		var frame_index = min(int(attack_timer / current_attack["frame_time"]), frame_count - 1)
+		set_pose("%s_%d" % [current_attack["frame_prefix"], frame_index + 1])
+		return
+
 	if is_attacking:
 		var windup_pose: String = current_attack["windup_pose"]
 		if windup_pose != "" and attack_timer < current_attack["active_start"]:
@@ -518,5 +598,21 @@ func set_pose(pose_name: String) -> void:
 	if pose_name == current_pose:
 		return
 	current_pose = pose_name
-	sprite.texture = POSES[pose_name]["texture"]
-	sprite.offset = POSES[pose_name]["offset"]
+
+	# If the current appearance doesn't have this pose, fall back to its idle
+	var poses: Dictionary = APPEARANCES[appearance]
+	var pose_data: Dictionary = poses.get(pose_name, poses["idle"])
+	sprite.texture = pose_data["texture"]
+	sprite.offset = pose_data["offset"]
+
+
+func count_frames(prefix: String) -> int:
+	var poses: Dictionary = APPEARANCES[appearance]
+	var count = 0
+	while poses.has("%s_%d" % [prefix, count + 1]):
+		count += 1
+	return count
+
+
+func has_frames(prefix: String) -> bool:
+	return count_frames(prefix) > 0
