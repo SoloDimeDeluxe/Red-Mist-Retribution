@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://bhcjymg8bx4t7" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://enemies/training_dummy.tscn" id="2_dummy"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="3_hud"]
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor"]
 size = Vector2(640, 20)
@@ -115,3 +116,5 @@ position = Vector2(420, 340)
 
 [node name="TrainingDummy2" parent="." instance=ExtResource("2_dummy")]
 position = Vector2(560, 340)
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]

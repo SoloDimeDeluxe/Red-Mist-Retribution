@@ -48,7 +48,7 @@ extends CharacterBody2D
 @export var invulnerability_time: float = 0.6      # i-frames after taking HP damage
 @export var hurt_knockback: float = 140.0
 @export var block_pushback: float = 70.0
-@export var show_debug_stats: bool = true          # HP / Stagger text above Gebura
+@export var show_debug_stats: bool = false         # old HP / Stagger text above Gebura (the HUD replaces it)
 
 # Parry: press block right before a hit lands
 @export var parry_window: float = 0.15             # seconds after pressing block where a hit counts as a parry
@@ -81,9 +81,30 @@ extends CharacterBody2D
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
 
-# Which sprite set Gebura uses. Later the story will change this; for now pick it here.
+# Emotion Bar: fills while fighting well; when full, R manifests the E.G.O.
+@export var max_emotion: float = 100.0
+@export var emotion_gain_hit: float = 1.0          # common hits
+@export var emotion_gain_strong_hit: float = 3.0   # combo finisher, Onrush strikes
+@export var emotion_gain_kill: float = 4.0
+@export var emotion_gain_block: float = 2.0
+@export var emotion_gain_parry: float = 8.0
+@export var emotion_gain_clash: float = 10.0
+@export var emotion_no_damage_delay: float = 5.0   # seconds in combat without taking damage before it starts filling
+@export var emotion_no_damage_rate: float = 1.0    # per second
+@export var emotion_low_hp_threshold: float = 0.25 # fraction of max HP
+@export var emotion_low_hp_delay: float = 3.0      # seconds holding on at low HP before it starts filling
+@export var emotion_low_hp_rate: float = 1.5       # per second
+@export var combat_memory: float = 4.0             # seconds after the last exchange that still count as "in combat"
+
+# E.G.O. (Red Mist)
+@export var has_ego: bool = true                   # unlocked in the story; on for testing
+@export var ego_duration: float = 15.0             # the Emotion Bar drains over this time
+@export var ego_damage_multiplier: float = 1.5     # Gebura's base E.G.O. buff
+@export var greater_split_cooldown: float = 6.0    # Vertical and Horizontal, each
+
+# Which sprite set Gebura uses outside of the E.G.O. Later the story will change this.
 @export_enum("fixer", "mimicry", "ego") var appearance: String = "fixer"
-# Testing only: R cycles appearances, 1 plays Greater Split: Vertical, 2 plays Greater Split: Horizontal
+# Testing only: F1 cycles appearances, F2 fills the Emotion Bar
 @export var debug_ego_controls: bool = true
 
 # Drop-through platforms (one-way platforms live on physics layer 2)
@@ -262,6 +283,16 @@ var onrush_cooldown_timer: float = 0.0
 var onrush_trail: Line2D = null
 var onrush_mist: CPUParticles2D
 
+# Emotion / E.G.O. state
+var emotion: float = 0.0
+var in_combat_timer: float = 0.0
+var time_without_damage: float = 0.0
+var time_at_low_hp: float = 0.0
+var is_ego_active: bool = false
+var appearance_before_ego: String = "fixer"
+var vertical_cooldown_timer: float = 0.0
+var horizontal_cooldown_timer: float = 0.0
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
@@ -293,7 +324,7 @@ func _physics_process(delta: float) -> void:
 			update_onrush(delta)
 		else:
 			apply_gravity(delta)
-			handle_debug_input()
+			handle_ego_input()
 			handle_block_input()
 			handle_focus_input()
 			handle_onrush_input()
@@ -407,23 +438,35 @@ func handle_jump(delta: float) -> void:
 
 # ---------- Level Slash ----------
 
-func handle_debug_input() -> void:
+func _unhandled_input(event: InputEvent) -> void:
+	# Testing keys (raw keys, so they don't need actions in the Input Map)
 	if not debug_ego_controls:
 		return
-
-	# Cycle fixer -> mimicry -> ego
-	if Input.is_action_just_pressed("manifest_ego"):
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+	if event.physical_keycode == KEY_F1 and not is_ego_active:
+		# Cycle fixer -> mimicry -> ego
 		var order = ["fixer", "mimicry", "ego"]
 		appearance = order[(order.find(appearance) + 1) % order.size()]
 		current_pose = ""   # force the sprite to refresh with the new set
+	elif event.physical_keycode == KEY_F2:
+		emotion = max_emotion
 
-	if is_attacking or not is_on_floor():
+
+func handle_ego_input() -> void:
+	if Input.is_action_just_pressed("manifest_ego"):
+		try_manifest_ego()
+
+	# Greater Split only exists while the E.G.O. is manifested
+	if not is_ego_active or is_attacking or not is_on_floor():
 		return
-	if Input.is_action_just_pressed("ego_vertical") and has_frames("vertical"):
+	if Input.is_action_just_pressed("ego_vertical") and vertical_cooldown_timer <= 0 and has_frames("vertical"):
+		vertical_cooldown_timer = greater_split_cooldown
 		combo_step = 0
 		start_attack(GREATER_SPLIT_VERTICAL)
 		velocity.x = facing_direction * GREATER_SPLIT_VERTICAL["lunge"]
-	elif Input.is_action_just_pressed("ego_horizontal") and has_frames("horizontal"):
+	elif Input.is_action_just_pressed("ego_horizontal") and horizontal_cooldown_timer <= 0 and has_frames("horizontal"):
+		horizontal_cooldown_timer = greater_split_cooldown
 		combo_step = 0
 		start_attack(GREATER_SPLIT_HORIZONTAL)
 		velocity.x = facing_direction * GREATER_SPLIT_HORIZONTAL["lunge"]
@@ -564,6 +607,9 @@ func check_hits() -> void:
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction)
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
+			mark_in_combat()
+			var is_strong_hit = combo_step == GROUND_COMBO.size()
+			add_emotion(emotion_gain_strong_hit if is_strong_hit else emotion_gain_hit)
 			# The last hit of Level Slash sweeps the target off its feet
 			if combo_step == GROUND_COMBO.size() and target.has_method("knock_up"):
 				target.knock_up()
@@ -587,6 +633,7 @@ func update_timers(delta: float) -> void:
 		dash_cooldown_timer -= delta
 
 	update_focus(delta)
+	update_emotion(delta)
 	if onrush_cooldown_timer > 0:
 		onrush_cooldown_timer -= delta
 
@@ -1086,7 +1133,12 @@ func end_focus_buff() -> void:
 
 
 func get_damage_multiplier() -> float:
-	return focus_damage_multiplier if focus_active_timer > 0 else 1.0
+	var multiplier = 1.0
+	if focus_active_timer > 0:
+		multiplier *= focus_damage_multiplier
+	if is_ego_active:
+		multiplier *= ego_damage_multiplier
+	return multiplier
 
 
 # --- Focus Spirit visuals: all built in code so the scene stays simple ---
@@ -1345,6 +1397,8 @@ func start_onrush_strike(overlapping: Array) -> void:
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
 			target.take_hit(int(round(damage)), facing_direction)
+			mark_in_combat()
+			add_emotion(emotion_gain_strong_hit)
 			if target.has_method("knock_up"):
 				target.knock_up()
 			onrush_ignored_targets.append(area)
@@ -1428,6 +1482,98 @@ func stop_onrush_trail() -> void:
 	tween.tween_callback(old_trail.queue_free)
 
 
+# ---------- Emotion Bar and E.G.O. ----------
+
+func mark_in_combat() -> void:
+	in_combat_timer = combat_memory
+
+
+func is_in_combat() -> bool:
+	return in_combat_timer > 0
+
+
+func add_emotion(amount: float) -> void:
+	# No filling while the E.G.O. is out: it is draining instead
+	if is_ego_active:
+		return
+	emotion = min(emotion + amount, max_emotion)
+
+
+func update_emotion(delta: float) -> void:
+	if vertical_cooldown_timer > 0:
+		vertical_cooldown_timer -= delta
+	if horizontal_cooldown_timer > 0:
+		horizontal_cooldown_timer -= delta
+
+	if is_ego_active:
+		# The E.G.O. burns the Emotion Bar; when it's empty, Gebura goes back to normal
+		emotion -= max_emotion / ego_duration * delta
+		if emotion <= 0:
+			emotion = 0.0
+			end_ego()
+		return
+
+	if in_combat_timer > 0:
+		in_combat_timer -= delta
+	if not is_in_combat():
+		time_without_damage = 0.0
+		time_at_low_hp = 0.0
+		return
+
+	# Fighting a long time without taking damage
+	time_without_damage += delta
+	if time_without_damage >= emotion_no_damage_delay:
+		add_emotion(emotion_no_damage_rate * delta)
+
+	# Holding on at low HP
+	if float(hp) / max_hp <= emotion_low_hp_threshold:
+		time_at_low_hp += delta
+		if time_at_low_hp >= emotion_low_hp_delay:
+			add_emotion(emotion_low_hp_rate * delta)
+	else:
+		time_at_low_hp = 0.0
+
+
+func is_emotion_full() -> bool:
+	return emotion >= max_emotion
+
+
+func try_manifest_ego() -> void:
+	if not has_ego or is_ego_active or not is_emotion_full():
+		return
+	if is_attacking or is_dashing or is_onrushing or is_focusing:
+		return
+	start_ego()
+
+
+func start_ego() -> void:
+	is_ego_active = true
+	appearance_before_ego = appearance
+	appearance = "ego"
+	current_pose = ""
+	vertical_cooldown_timer = 0.0
+	horizontal_cooldown_timer = 0.0
+	invulnerable_timer = 0.5
+	play_ego_transform_effect()
+
+
+func end_ego() -> void:
+	is_ego_active = false
+	appearance = appearance_before_ego
+	current_pose = ""
+	# Going back is quieter: a dark red puff
+	spawn_effect_circle(Color(0.5, 0.0, 0.0, 0.7), 0.5, 1.6, 0.3, true)
+
+
+func play_ego_transform_effect() -> void:
+	# Big red burst, shock ring and a heavy freeze
+	spawn_effect_circle(Color(1.0, 0.05, 0.05, 0.95), 0.4, 4.0, 0.45, false)
+	spawn_shock_ring(global_position + Vector2(0, -6))
+	spawn_sparks(Color(1.0, 0.15, 0.1), 20)
+	flash_visual(Color(1.0, 0.4, 0.4))
+	hitstop(0.15)
+
+
 # ---------- Block, Stagger and taking damage ----------
 
 func handle_block_input() -> void:
@@ -1490,6 +1636,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
 		return
 
 	time_since_hit = 0.0
+	mark_in_combat()
 
 	# Blocking only works against hits coming from the front
 	var hit_from_front = from_direction == -facing_direction
@@ -1504,6 +1651,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
 	if is_blocking and hit_from_front:
 		# Blocked: no HP damage, everything goes to the Stagger bar
 		add_stagger(damage)
+		add_emotion(emotion_gain_block)
 		velocity.x = from_direction * block_pushback
 		flash_visual(Color(0.6, 0.8, 1.0))
 		return
@@ -1511,6 +1659,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
 	# Unblocked: half to HP, half to Stagger
 	var hp_damage = int(ceil(damage / 2.0))
 	hp = max(hp - hp_damage, 0)
+	time_without_damage = 0.0
 	invulnerable_timer = invulnerability_time
 	flash_visual(Color(1.0, 0.3, 0.3))
 
@@ -1532,6 +1681,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
 func parry(damage: int, attacker: Node) -> void:
 	# The damage that would have gone in is taken OFF the Stagger bar instead
 	stagger = max(stagger - damage, 0.0)
+	add_emotion(emotion_gain_parry)
 	consecutive_parries += 1
 	if consecutive_parries >= parries_to_clear_stagger:
 		stagger = 0.0

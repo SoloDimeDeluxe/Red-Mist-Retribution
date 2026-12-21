@@ -1,0 +1,162 @@
+extends CanvasLayer
+
+# Simple test HUD: HP, Stagger and Emotion bars, Spear charges and ability cooldowns.
+# Everything is built in code; it reads the values straight from Gebura every frame.
+
+const BAR_WIDTH = 120.0
+const BAR_HEIGHT = 7.0
+const LEFT = 8.0
+const LABEL_WIDTH = 44.0
+const FONT_SIZE = 9
+
+var player: Node = null
+
+var hp_bar: ProgressBar
+var hp_text: Label
+var stagger_bar: ProgressBar
+var stagger_text: Label
+var emotion_bar: ProgressBar
+var emotion_text: Label
+var emotion_fill: StyleBoxFlat
+var spear_pips: Array = []
+var abilities_label: Label
+
+const EMOTION_COLOR = Color(0.75, 0.05, 0.1)
+const EMOTION_FULL_COLOR = Color(1.0, 0.2, 0.15)
+const EGO_COLOR = Color(1.0, 0.45, 0.1)
+
+
+func _ready() -> void:
+	var root = Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+
+	var hp_row = make_bar_row(root, "Vida", 8.0, Color(0.85, 0.15, 0.15))
+	hp_bar = hp_row[0]
+	hp_text = hp_row[1]
+
+	var stagger_row = make_bar_row(root, "Stagger", 20.0, Color(0.95, 0.8, 0.2))
+	stagger_bar = stagger_row[0]
+	stagger_text = stagger_row[1]
+
+	var emotion_row = make_bar_row(root, "Emoción", 32.0, EMOTION_COLOR)
+	emotion_bar = emotion_row[0]
+	emotion_text = emotion_row[1]
+	emotion_fill = emotion_bar.get_theme_stylebox("fill")
+
+	# Spear charges: small squares
+	var spear_label = make_label(root, "Spear", Vector2(LEFT, 42.0))
+	spear_label.size = Vector2(LABEL_WIDTH, 12)
+	for i in 3:
+		var pip = ColorRect.new()
+		pip.position = Vector2(LEFT + LABEL_WIDTH + i * 11.0, 46.0)
+		pip.size = Vector2(8, 6)
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(pip)
+		spear_pips.append(pip)
+
+	abilities_label = make_label(root, "", Vector2(LEFT, 56.0))
+
+
+func make_label(parent: Control, text: String, label_position: Vector2) -> Label:
+	var label = Label.new()
+	label.text = text
+	label.position = label_position
+	label.add_theme_font_size_override("font_size", FONT_SIZE)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 3)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(label)
+	return label
+
+
+func make_bar_row(parent: Control, title: String, y: float, color: Color) -> Array:
+	var title_label = make_label(parent, title, Vector2(LEFT, y - 4.0))
+	title_label.size = Vector2(LABEL_WIDTH, 12)
+
+	var bar = ProgressBar.new()
+	bar.show_percentage = false
+	bar.position = Vector2(LEFT + LABEL_WIDTH, y)
+	bar.size = Vector2(BAR_WIDTH, BAR_HEIGHT)
+	bar.custom_minimum_size = Vector2(BAR_WIDTH, BAR_HEIGHT)
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var background = StyleBoxFlat.new()
+	background.bg_color = Color(0.08, 0.08, 0.1, 0.85)
+	background.border_color = Color(0, 0, 0)
+	background.set_border_width_all(1)
+	var fill = StyleBoxFlat.new()
+	fill.bg_color = color
+	bar.add_theme_stylebox_override("background", background)
+	bar.add_theme_stylebox_override("fill", fill)
+	parent.add_child(bar)
+
+	var value_label = make_label(parent, "", Vector2(LEFT + LABEL_WIDTH + BAR_WIDTH + 5.0, y - 4.0))
+	return [bar, value_label]
+
+
+func _process(_delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player")
+		if player == null:
+			return
+
+	hp_bar.max_value = player.max_hp
+	hp_bar.value = player.hp
+	hp_text.text = "%d/%d" % [player.hp, player.max_hp]
+
+	stagger_bar.max_value = player.max_stagger
+	stagger_bar.value = player.stagger
+	stagger_text.text = "¡STAGGER!" if player.is_staggered else "%d/%d" % [int(player.stagger), int(player.max_stagger)]
+
+	update_emotion_bar()
+	update_spear_pips()
+	update_abilities()
+
+
+func update_emotion_bar() -> void:
+	emotion_bar.max_value = player.max_emotion
+	emotion_bar.value = player.emotion
+
+	if player.is_ego_active:
+		emotion_fill.bg_color = EGO_COLOR
+		emotion_text.text = "E.G.O."
+		emotion_bar.modulate = Color.WHITE
+	elif player.is_emotion_full():
+		# Full: pulse and tell the player which key to press
+		emotion_fill.bg_color = EMOTION_FULL_COLOR
+		emotion_text.text = "¡Lista! (R)"
+		var pulse = 0.75 + 0.25 * sin(Time.get_ticks_msec() / 120.0)
+		emotion_bar.modulate = Color(1, 1, 1) * (1.0 + pulse * 0.5)
+	else:
+		emotion_fill.bg_color = EMOTION_COLOR
+		emotion_text.text = "%d%%" % int(player.emotion / player.max_emotion * 100.0)
+		emotion_bar.modulate = Color.WHITE
+
+
+func update_spear_pips() -> void:
+	for i in spear_pips.size():
+		var pip: ColorRect = spear_pips[i]
+		pip.visible = i < player.spear_max_charges
+		pip.color = Color(1.0, 0.3, 0.25) if i < player.spear_charges else Color(0.25, 0.25, 0.3)
+
+
+func cooldown_text(ability_name: String, key: String, timer: float) -> String:
+	if timer > 0:
+		return "%s (%s): %.1fs" % [ability_name, key, timer]
+	return "%s (%s): listo" % [ability_name, key]
+
+
+func update_abilities() -> void:
+	var lines = []
+	if player.has_focus_spirit:
+		if player.focus_active_timer > 0:
+			lines.append("Focus Spirit (Q): activo %.1fs" % player.focus_active_timer)
+		else:
+			lines.append(cooldown_text("Focus Spirit", "Q", player.focus_cooldown_timer))
+	if player.has_onrush:
+		lines.append(cooldown_text("Onrush", "E", player.onrush_cooldown_timer))
+	if player.is_ego_active:
+		lines.append(cooldown_text("Vertical", "1", player.vertical_cooldown_timer))
+		lines.append(cooldown_text("Horizontal", "2", player.horizontal_cooldown_timer))
+	abilities_label.text = "\n".join(lines)
