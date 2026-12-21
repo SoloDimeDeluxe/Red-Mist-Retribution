@@ -234,10 +234,12 @@ func build_footer() -> void:
 
 
 func start_music() -> void:
-	if "loop" in MENU_MUSIC:
-		MENU_MUSIC.loop = true
+	# A constant can't be changed, so the loop is set on a variable holding the same stream
+	var stream: AudioStream = MENU_MUSIC
+	if "loop" in stream:
+		stream.loop = true
 	music_player = AudioStreamPlayer.new()
-	music_player.stream = MENU_MUSIC
+	music_player.stream = stream
 	music_player.bus = "Music"
 	music_player.volume_db = -40.0
 	add_child(music_player)
