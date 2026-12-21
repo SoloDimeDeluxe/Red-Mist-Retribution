@@ -750,6 +750,8 @@ func check_hits() -> void:
 			count_action("hit")
 			if not is_on_floor():
 				count_action("air_hit")
+			if current_attack.get("is_up_attack", false):
+				count_action("up_hit")
 			if combo_step == GROUND_COMBO.size():
 				count_action("combo_finisher")
 			if current_attack.get("is_spear", false):
