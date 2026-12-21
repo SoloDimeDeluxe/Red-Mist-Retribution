@@ -120,11 +120,11 @@ func _process(_delta: float) -> void:
 		if not player.has_stagger_escape:
 			stagger_text.text = "¡STAGGER!"
 		elif player.can_stagger_escape():
-			stagger_text.text = "¡STAGGER! Dash: escapar (-%d vida)" % player.get_stagger_escape_hp_cost()
+			stagger_text.text = tr("¡STAGGER! Dash: escapar (-%d vida)") % player.get_stagger_escape_hp_cost()
 		else:
 			stagger_text.text = "¡STAGGER! (vida insuficiente para escapar)"
 	elif player.vulnerable_timer > 0:
-		stagger_text.text = "%d/%d  ¡Vulnerable x2: %ds!" % [int(player.stagger), int(player.max_stagger), int(ceil(player.vulnerable_timer))]
+		stagger_text.text = tr("%d/%d  ¡Vulnerable x2: %ds!") % [int(player.stagger), int(player.max_stagger), int(ceil(player.vulnerable_timer))]
 	else:
 		stagger_text.text = "%d/%d" % [int(player.stagger), int(player.max_stagger)]
 
@@ -168,7 +168,7 @@ func update_spear_pips() -> void:
 		pip.color = Color(1.0, 0.3, 0.25) if i < player.spear_charges else Color(0.25, 0.25, 0.3)
 
 	if player.spear_charges <= 0:
-		spear_recharge_label.text = "(recargando: %.1fs)" % player.spear_recharge_timer
+		spear_recharge_label.text = tr("(recargando: %.1fs)") % player.spear_recharge_timer
 	else:
 		spear_recharge_label.text = ""
 
@@ -176,19 +176,19 @@ func update_spear_pips() -> void:
 func cooldown_text(ability_name: String, key: String, timer: float) -> String:
 	if timer > 0:
 		return "%s (%s): %.1fs" % [ability_name, key, timer]
-	return "%s (%s): listo" % [ability_name, key]
+	return tr("%s (%s): listo") % [ability_name, key]
 
 
 func update_abilities() -> void:
 	var lines = []
 	if player.has_focus_spirit:
 		if player.focus_active_timer > 0:
-			var empowered_text = " (potenciado)" if player.focus_empowered else ""
-			lines.append("%s (Q): activo %.1fs%s" % [player.get_focus_name(), player.focus_active_timer, empowered_text])
+			var empowered_text = tr(" (potenciado)") if player.focus_empowered else ""
+			lines.append(tr("%s (Q): activo %.1fs%s") % [player.get_focus_name(), player.focus_active_timer, empowered_text])
 		else:
 			lines.append(cooldown_text(player.get_focus_name(), "Q", player.focus_cooldown_timer))
 	if player.has_onrush:
-		lines.append(cooldown_text("Onrush" if player.has_full_onrush else "Ataque embestida", "E", player.onrush_cooldown_timer))
+		lines.append(cooldown_text("Onrush" if player.has_full_onrush else tr("Ataque embestida"), "E", player.onrush_cooldown_timer))
 	if player.is_ego_active:
 		lines.append(cooldown_text("Vertical", "1", player.vertical_cooldown_timer))
 		lines.append(cooldown_text("Horizontal", "2", player.horizontal_cooldown_timer))

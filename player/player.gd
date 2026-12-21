@@ -1788,7 +1788,7 @@ func set_aura_empowered(empowered: bool) -> void:
 
 
 func get_focus_name() -> String:
-	return "Focus Spirit" if has_full_focus_spirit else "Aura resistente"
+	return "Focus Spirit" if has_full_focus_spirit else tr("Aura resistente")
 
 
 # Fraction of incoming damage that gets through (the basic aura cuts it)
@@ -2191,7 +2191,7 @@ func unlock_ability(ability: String, display_name: String = "") -> void:
 	if get(ability) == null or get(ability) == true:
 		return
 	set(ability, true)
-	var text = "¡Nueva habilidad: %s!" % display_name if display_name != "" else "¡Nueva habilidad!"
+	var text = tr("¡Nueva habilidad: %s!") % display_name if display_name != "" else tr("¡Nueva habilidad!")
 	spawn_floating_text(text, Color(1.0, 0.85, 0.35))
 	spawn_effect_circle(Color(1.0, 0.8, 0.4, 0.8), 0.3, 1.8, 0.35, true)
 
@@ -2246,7 +2246,7 @@ func start_clash(enemy: Node2D) -> void:
 	elif is_onrushing:
 		# Basic Onrush: the drift turns into the clash
 		my_dice = basic_onrush_dice
-		clash_my_page = "Ataque embestida"
+		clash_my_page = tr("Ataque embestida")
 		clash_damage_type = "blunt"
 		stop_onrush_trail()
 		onrush_mist.emitting = false
@@ -2269,8 +2269,8 @@ func start_clash(enemy: Node2D) -> void:
 # Name of the attack's page: the basic name until that move is upgraded
 func get_page_name(attack: Dictionary) -> String:
 	if attack.has("upgrade") and not get(attack["upgrade"]):
-		return attack.get("basic_page", attack.get("page", "Ataque"))
-	return attack.get("page", "Ataque")
+		return tr(attack.get("basic_page", attack.get("page", "Ataque")))
+	return tr(attack.get("page", "Ataque"))
 
 
 func is_block_die(die: Array) -> bool:
@@ -2299,7 +2299,7 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	# LoR-style panels with each side's page and dice
 	clash_ui = preload("res://ui/clash_ui.gd").new()
 	get_tree().current_scene.add_child(clash_ui)
-	var enemy_page = enemy.get_clash_page_name() if enemy.has_method("get_clash_page_name") else "Ataque"
+	var enemy_page = tr(enemy.get_clash_page_name()) if enemy.has_method("get_clash_page_name") else tr("Ataque")
 	clash_ui.setup(clash_my_page, my_dice, enemy_page, enemy_dice, facing_direction > 0)
 	await get_tree().create_timer(0.35).timeout
 

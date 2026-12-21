@@ -30,6 +30,8 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Dash: "Whoosh Short 5" - Mellau, freesound.org/people/mellau/sounds/530448/ (CC BY-NC 4.0: solo uso no comercial).
 - Menús (pasar por una opción): "Sci-Fi Confirmation Chime - Prismatic HUD" - oddwaveaudio, freesound.org/people/oddwaveaudio/sounds/886119/ (CC0).
 - Menús (confirmar): "UI Confirm Positive Chime V03" - zenosounds, freesound.org/people/zenosounds/sounds/885391/ (CC BY 4.0).
+- Texto de los diálogos: "CASHIER-REGISTER-KEYBOARD-BEEP-CALC" - newagesoup, freesound.org/people/newagesoup/sounds/348240/ (CC0).
+- Nuevo personaje hablando: "hint" - dland, freesound.org/people/dland/sounds/320181/ (CC0).
 - Ítem obtenido: "Warm Success Notification" - zenosounds, freesound.org/people/zenosounds/sounds/878437/ (CC BY 4.0).
 
 ## Hecho con / Made with

@@ -17,6 +17,9 @@ enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION, PLAYER_COUNTER }
 @export var goal_counter: String = ""
 @export var goal_count: int = 1
 @export_multiline var done_message: String = "¡Bien!"
+# English versions (used when the game is in English; empty = falls back to the Spanish text)
+@export_multiline var message_en: String = ""
+@export_multiline var done_message_en: String = ""
 
 # Phases: a prompt can start inactive and be switched on by the previous one when it's done.
 @export var start_active: bool = true
@@ -211,13 +214,17 @@ func unlock(abilities: PackedStringArray) -> void:
 		return
 	for entry in abilities:
 		var parts = entry.split(":")
-		player.unlock_ability(parts[0], parts[1] if parts.size() > 1 else "")
+		# The ability's name is translated (the Spanish name is also the translation key)
+		player.unlock_ability(parts[0], tr(parts[1]) if parts.size() > 1 else "")
 
 
 func refresh_text() -> void:
 	if label == null:
 		return
-	var text = done_message if is_done and done_message != "" else message
+	var english = GameSettings.language == "en"
+	var start_text = message_en if english and message_en != "" else message
+	var end_text = done_message_en if english and done_message_en != "" else done_message
+	var text = end_text if is_done and end_text != "" else start_text
 	label.text = fill_keys(text)
 	# Re-center after the size changes
 	await get_tree().process_frame
@@ -289,9 +296,9 @@ func key_name_for(action: String) -> String:
 	if chosen is InputEventMouseButton:
 		match chosen.button_index:
 			MOUSE_BUTTON_LEFT:
-				return "Clic izq."
+				return tr("KEY_MOUSE_LEFT")
 			MOUSE_BUTTON_RIGHT:
-				return "Clic der."
+				return tr("KEY_MOUSE_RIGHT")
 			_:
 				return "Mouse %d" % chosen.button_index
 	if chosen is InputEventKey:

@@ -18,6 +18,26 @@ const BASE_CHARS_PER_SECOND = 40.0
 const PORTRAIT_HEIGHT = 560.0        # tall on purpose: shows her from the head to the thighs
 const RED = Color(0.9, 0.16, 0.12)
 
+# Sounds: a little beep while the text types, a chime when a new character starts talking.
+# Typing: "CASHIER-REGISTER-KEYBOARD-BEEP-CALC" - newagesoup (freesound.org, CC0)
+# Speaker: "hint" - dland (freesound.org, CC0)
+const TEXT_BLIPS = [
+	preload("res://assets/audio/sfx/text_blip_1.ogg"),
+	preload("res://assets/audio/sfx/text_blip_2.ogg"),
+	preload("res://assets/audio/sfx/text_blip_3.ogg"),
+	preload("res://assets/audio/sfx/text_blip_4.ogg"),
+]
+const SPEAKER_SOUND = preload("res://assets/audio/sfx/dialogue_speaker.ogg")
+const CHARS_PER_BLIP = 3              # one beep every few letters, so it doesn't turn into a buzz
+const BLIP_VOLUME_DB = -14.0
+const SPEAKER_VOLUME_DB = -8.0
+
+var blip_players: Array = []
+var next_blip_player: int = 0
+var last_blip_char: int = 0
+var last_speaker: String = ""
+var speaker_player: AudioStreamPlayer
+
 var lines: Array = []
 var line_index: int = -1
 var visible_chars: float = 0.0
@@ -48,6 +68,7 @@ func _ready() -> void:
 	was_paused = get_tree().paused
 	get_tree().paused = true
 	build()
+	setup_sounds()
 	root.modulate.a = 0.0
 	root.create_tween().tween_property(root, "modulate:a", 1.0, 0.2)
 	next_line()
@@ -145,6 +166,29 @@ func build() -> void:
 	root.add_child(skip_hint)
 
 
+func setup_sounds() -> void:
+	# Two blip players taking turns, so beeps can overlap a little without cutting each other
+	for i in 2:
+		var player = AudioStreamPlayer.new()
+		player.bus = "SFX"
+		player.volume_db = BLIP_VOLUME_DB
+		add_child(player)
+		blip_players.append(player)
+	speaker_player = AudioStreamPlayer.new()
+	speaker_player.bus = "SFX"
+	speaker_player.stream = SPEAKER_SOUND
+	speaker_player.volume_db = SPEAKER_VOLUME_DB
+	add_child(speaker_player)
+
+
+func play_blip() -> void:
+	var player: AudioStreamPlayer = blip_players[next_blip_player]
+	next_blip_player = (next_blip_player + 1) % blip_players.size()
+	player.stream = TEXT_BLIPS[randi() % TEXT_BLIPS.size()]
+	player.pitch_scale = randf_range(0.95, 1.1)
+	player.play()
+
+
 # ---------- Lines ----------
 
 func next_line() -> void:
@@ -154,6 +198,13 @@ func next_line() -> void:
 		return
 	var line: Dictionary = lines[line_index]
 	var spanish = GameSettings.language == "es"
+
+	# Chime when someone new starts talking (the first line of a scene, or a change of speaker)
+	var speaker: String = line.get("speaker", "")
+	if speaker != last_speaker:
+		speaker_player.play()
+		last_speaker = speaker
+	last_blip_char = 0
 
 	name_label.text = line.get("speaker", "")
 	title_label.text = line.get("title_es" if spanish else "title_en", line.get("title_es", ""))
@@ -204,6 +255,10 @@ func _process(delta: float) -> void:
 	if is_typing:
 		visible_chars += BASE_CHARS_PER_SECOND * GameSettings.text_speed * delta
 		text_label.visible_characters = int(visible_chars)
+		# Typing beep every few new letters
+		if int(visible_chars) - last_blip_char >= CHARS_PER_BLIP:
+			last_blip_char = int(visible_chars)
+			play_blip()
 		if visible_chars >= text_label.get_total_character_count():
 			finish_typing()
 	else:

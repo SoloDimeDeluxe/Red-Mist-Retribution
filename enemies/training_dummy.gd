@@ -430,18 +430,18 @@ func take_hit(damage: int, from_direction: int, damage_type: String = "") -> voi
 
 
 func update_label() -> void:
-	var text = "Golpes: %d\nDaño: %d\nStagger: %d/%d" % [hit_count, total_damage, int(stagger), int(max_stagger)]
+	var text = tr("Golpes: %d\nDaño: %d\nStagger: %d/%d") % [hit_count, total_damage, int(stagger), int(max_stagger)]
 	# Which damage types hurt it (only shown when it has resistances)
 	if not damage_multipliers.is_empty():
 		var weak_to = []
 		for damage_type in ["slash", "pierce", "blunt"]:
 			if float(damage_multipliers.get(damage_type, 1.0)) > 0.0:
 				weak_to.append(damage_type.capitalize())
-		text += "\nSolo le hace daño: %s" % ", ".join(weak_to)
+		text += tr("\nSolo le hace daño: %s") % ", ".join(weak_to)
 	if is_staggered:
-		text += "\n¡STAGGER!"
+		text += "\n" + tr("¡STAGGER!")
 	elif vulnerable_timer > 0:
-		text += "\nVulnerable x2: %ds" % int(ceil(vulnerable_timer))
+		text += tr("\nVulnerable x2: %ds") % int(ceil(vulnerable_timer))
 	elif allow_debug_toggle:
 		# The attack mode line only makes sense where T works (the test room)
 		text += "\nModo: %s (T)" % ("atacando" if is_attack_mode else "quieto")
