@@ -105,6 +105,13 @@ extends CharacterBody2D
 # losing with it only lets the difference through.
 const FOCUS_SPIRIT_DICE = [[8, 12, "block"], [5, 7]]
 
+# Down + attack in the air: a diagonal plunging thrust (like Hornet's down attack in Silksong).
+# Hitting something bounces Gebura back up (pogo) and gives back the air dash and air attack.
+@export var dive_speed: float = 360.0
+@export var dive_angle_degrees: float = 50.0       # 0 = straight forward, 90 = straight down
+@export var pogo_bounce_speed: float = 300.0
+@export var pogo_push_back: float = 70.0
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -233,6 +240,12 @@ const GREATER_SPLIT_HORIZONTAL = {"page": "Greater Split: Horizontal", "dice": [
 	"damage": 50, "lunge": 0.0, "hitbox_offset": Vector2(0, -10), "hitbox_size": Vector2(640, 130),
 	"frame_prefix": "horizontal", "frame_time": 0.1,
 	"afterimage_color": Color(0.55, 0.2, 0.85, 0.45), "afterimage_until": 0.5, "knocks_up": true}
+
+# Diagonal plunge (down + attack in the air). Uses Spear's dice: it's a thrust.
+const DIVE_ATTACK = {"page": "Spear", "dice": [[3, 8], [3, 7]], "windup_pose": "move", "pose": "pierce",
+	"duration": 0.7, "active_start": 0.07, "active_end": 0.7,
+	"damage": 9, "lunge": 0.0, "hitbox_offset": Vector2(16, 18), "hitbox_size": Vector2(28, 28),
+	"is_dive": true}
 
 # Single attack while airborne (before Upstanding Slash is unlocked: one per jump) (one per jump until Upstanding Slash is unlocked)
 const AIR_ATTACK = {"page": "Upstanding Slash", "dice": [[6, 10], [6, 9]], "windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
@@ -404,6 +417,14 @@ func apply_gravity(delta: float) -> void:
 		velocity.y = 0
 		return
 
+	# The plunge flies in a straight diagonal line (a brief hang during its windup)
+	if is_attacking and current_attack.get("is_dive", false):
+		if attack_timer < current_attack["active_start"]:
+			velocity.y = 0
+		else:
+			velocity.y = sin(deg_to_rad(dive_angle_degrees)) * dive_speed
+		return
+
 	if is_on_floor():
 		return
 
@@ -427,6 +448,14 @@ func handle_horizontal_movement(delta: float) -> void:
 	# Blocking plants Gebura in place
 	if is_blocking:
 		velocity.x = move_toward(velocity.x, 0, friction * delta)
+		return
+
+	# Plunge: forward part of the diagonal
+	if is_attacking and current_attack.get("is_dive", false):
+		if attack_timer < current_attack["active_start"]:
+			velocity.x = 0
+		else:
+			velocity.x = facing_direction * cos(deg_to_rad(dive_angle_degrees)) * dive_speed
 		return
 
 	# Spear: brief stop for the startup, full speed during the rush, then it slows down for the jabs
@@ -540,6 +569,13 @@ func handle_attack_input() -> void:
 		return
 
 	var holding_up = Input.is_action_pressed("move_up")
+	var holding_down = Input.is_action_pressed("move_down")
+
+	# Down + attack in the air: diagonal plunge (always available, it's how you pogo)
+	if not is_on_floor() and holding_down:
+		combo_step = 0
+		start_attack(DIVE_ATTACK)
+		return
 
 	if is_on_floor():
 		if holding_up:
@@ -605,6 +641,18 @@ func start_attack(attack_data: Dictionary) -> void:
 
 func update_attack(delta: float) -> void:
 	attack_timer += delta
+
+	# The plunge ends when it reaches the ground
+	if current_attack.get("is_dive", false) and attack_timer >= current_attack["active_start"] and is_on_floor():
+		land_dive()
+		return
+
+	# Red trail while plunging
+	if current_attack.get("is_dive", false) and attack_timer >= current_attack["active_start"]:
+		dash_ghost_timer -= delta
+		if dash_ghost_timer <= 0:
+			spawn_dash_ghost()
+			dash_ghost_timer = dash_ghost_interval
 
 	# Keep looking for a clash during the windup / rush (Spear closes the distance while rushing)
 	if is_clash_ready():
@@ -682,6 +730,9 @@ func check_hits() -> void:
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction)
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
+			if current_attack.get("is_dive", false):
+				pogo_bounce()
+				return
 			mark_in_combat()
 			var is_strong_hit = combo_step == GROUND_COMBO.size()
 			add_emotion(emotion_gain_strong_hit if is_strong_hit else emotion_gain_hit)
@@ -694,6 +745,29 @@ func check_hits() -> void:
 			if current_attack.get("is_upstanding", false) and air_slash_count == upstanding_hover_hits and target.has_method("knock_up"):
 				target.knock_up()
 			apply_hitstop()
+
+
+func pogo_bounce() -> void:
+	# Bounce up and a little back, and get the air tools back (like a Hollow Knight pogo)
+	end_attack()
+	velocity = Vector2(-facing_direction * pogo_push_back, -pogo_bounce_speed)
+	air_dash_used = false
+	air_attack_used = false
+	air_slash_count = 0
+	spawn_shock_ring(global_position + Vector2(facing_direction * 14, 20))
+	apply_hitstop()
+
+
+func land_dive() -> void:
+	# Thrust into the ground: stop, puff of dust
+	end_attack()
+	velocity.x = 0
+	var dust = Sprite2D.new()
+	dust.texture = make_soft_circle_texture(32, Color(0.7, 0.6, 0.6, 0.6), Color(0.5, 0.4, 0.4, 0.0))
+	dust.position = global_position + Vector2(facing_direction * 10, 22)
+	dust.scale = Vector2(0.6, 0.25)
+	get_parent().add_child(dust)
+	fade_and_free(dust, 0.3, 2.0)
 
 
 func apply_hitstop() -> void:
@@ -1842,6 +1916,7 @@ func start_clash(enemy: Node2D) -> void:
 	var enemy_dice: Array = enemy.enter_clash()
 
 	# Gebura's own attack is replaced by the clash
+	visual.rotation_degrees = 0.0
 	is_attacking = false
 	is_hovering = false
 	is_blocking = false
@@ -2380,6 +2455,11 @@ func update_visuals() -> void:
 
 	# The art faces left, so flip the whole Visual node when facing right
 	visual.scale.x = -facing_direction
+	# Tilt the thrust pose down along the plunge
+	if is_attacking and current_attack.get("is_dive", false) and attack_timer >= current_attack["active_start"]:
+		visual.rotation_degrees = dive_angle_degrees * 0.8 * facing_direction
+	else:
+		visual.rotation_degrees = 0.0
 
 	if is_staggered or is_hurt:
 		set_pose("damaged")
