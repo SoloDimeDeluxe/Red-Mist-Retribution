@@ -32,6 +32,12 @@ extends CharacterBody2D
 @export var spear_max_charges: int = 3
 @export var spear_recharge_time: float = 1.5      # seconds to get one charge back
 
+# Upstanding Slash (air attacks). Unlocked at K Corp. in the story; on for testing.
+@export var has_upstanding_slash: bool = true
+@export var upstanding_hover_hits: int = 3         # air slashes per jump that keep Gebura floating
+@export var upstanding_lift: float = -60.0         # small upward push on each floating slash
+@export var upstanding_hover_gravity: float = 0.15 # gravity multiplier while a floating slash is active
+
 # Drop-through platforms (one-way platforms live on physics layer 2)
 @export var drop_through_time: float = 0.2
 
@@ -70,7 +76,12 @@ const SPEAR_ATTACK = {"windup_pose": "", "pose": "pierce", "duration": 0.32, "ac
 	"damage": 15, "lunge": 0.0, "hitbox_offset": Vector2(34, -2), "hitbox_size": Vector2(64, 18),
 	"is_spear": true}
 
-# Single attack while airborne (one per jump until Upstanding Slash is unlocked)
+# Upstanding Slash: chainable air slash that keeps Gebura slightly suspended
+const UPSTANDING_SLASH = {"windup_pose": "", "pose": "slash", "duration": 0.26, "active_start": 0.04, "active_end": 0.14,
+	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(24, -6), "hitbox_size": Vector2(42, 38),
+	"is_upstanding": true}
+
+# Single attack while airborne (before Upstanding Slash is unlocked: one per jump) (one per jump until Upstanding Slash is unlocked)
 const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(22, 0), "hitbox_size": Vector2(40, 40)}
 
@@ -106,6 +117,10 @@ var air_dash_used: bool = false
 var spear_charges: int = 3
 var spear_recharge_timer: float = 0.0
 
+# Upstanding Slash state
+var air_slash_count: int = 0                       # air slashes done in the current jump
+var is_hovering: bool = false                      # current air slash is keeping Gebura up
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
@@ -135,6 +150,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		air_attack_used = false
 		air_dash_used = false
+		air_slash_count = 0
 
 	update_visuals()
 
@@ -152,6 +168,9 @@ func apply_gravity(delta: float) -> void:
 	# Stronger gravity while falling
 	if velocity.y > 0:
 		current_gravity *= fall_gravity_multiplier
+	# Upstanding Slash floats Gebura while it swings
+	if is_attacking and is_hovering:
+		current_gravity *= upstanding_hover_gravity
 
 	velocity.y = min(velocity.y + current_gravity * delta, max_fall_speed)
 
@@ -225,6 +244,9 @@ func handle_attack_input() -> void:
 		# Pressing again during a ground hit queues the next hit of the combo
 		if combo_step > 0 and combo_step < GROUND_COMBO.size():
 			attack_queued = true
+		# Air slashes can also be chained
+		elif current_attack.get("is_upstanding", false):
+			attack_queued = true
 		return
 
 	var holding_up = Input.is_action_pressed("move_up")
@@ -235,10 +257,30 @@ func handle_attack_input() -> void:
 			start_attack(UP_ATTACK)
 		else:
 			start_ground_step(1)
+	elif holding_up and (has_upstanding_slash or not air_attack_used):
+		air_attack_used = true
+		combo_step = 0
+		start_attack(UP_ATTACK)
+	elif has_upstanding_slash:
+		start_upstanding_slash()
 	elif not air_attack_used:
 		air_attack_used = true
 		combo_step = 0
-		start_attack(UP_ATTACK if holding_up else AIR_ATTACK)
+		start_attack(AIR_ATTACK)
+
+
+func start_upstanding_slash() -> void:
+	combo_step = 0
+	# Alternate poses so consecutive air slashes look different
+	var attack_data = UPSTANDING_SLASH.duplicate()
+	attack_data["pose"] = "slash" if air_slash_count % 2 == 0 else "pierce"
+	start_attack(attack_data)
+
+	# Only the first few slashes of a jump keep Gebura in the air
+	air_slash_count += 1
+	is_hovering = air_slash_count <= upstanding_hover_hits
+	if is_hovering:
+		velocity.y = min(velocity.y, upstanding_lift)
 
 
 func start_ground_step(step: int) -> void:
@@ -251,6 +293,7 @@ func start_ground_step(step: int) -> void:
 func start_attack(attack_data: Dictionary) -> void:
 	is_attacking = true
 	current_attack = attack_data
+	is_hovering = false
 	attack_timer = 0.0
 	attack_queued = false
 	hit_targets.clear()
@@ -281,14 +324,18 @@ func update_attack(delta: float) -> void:
 
 	if attack_timer >= current_attack["duration"]:
 		var can_chain = attack_queued and combo_step > 0 and combo_step < GROUND_COMBO.size() and is_on_floor()
+		var can_chain_air = attack_queued and current_attack.get("is_upstanding", false) and not is_on_floor()
 		if can_chain:
 			start_ground_step(combo_step + 1)
+		elif can_chain_air:
+			start_upstanding_slash()
 		else:
 			end_attack()
 
 
 func end_attack() -> void:
 	is_attacking = false
+	is_hovering = false
 	combo_step = 0
 	attack_queued = false
 	hitbox_debug.visible = false
