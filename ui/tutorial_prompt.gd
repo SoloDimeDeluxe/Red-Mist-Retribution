@@ -14,8 +14,13 @@ enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION }
 @export var goal_action: String = ""               # for PRESS_ACTION: the action to press
 @export_multiline var done_message: String = "¡Bien!"
 
-# Last device used, shared by every prompt, so keys switch between keyboard and controller
-static var using_controller: bool = false
+# The three ways to play. Prompts show the keys of whichever one the player used last.
+enum Scheme { KEYBOARD_MOUSE, KEYBOARD_ONLY, CONTROLLER }
+static var scheme: Scheme = Scheme.KEYBOARD_MOUSE
+
+# Keys that only exist in one of the two keyboard layouts (the rest, like A/D/Space, are shared)
+const KEYBOARD_ONLY_KEYS = [KEY_J, KEY_K, KEY_L, KEY_U, KEY_I, KEY_O]
+const MOUSE_LAYOUT_KEYS = [KEY_SHIFT, KEY_Q, KEY_E, KEY_R]
 
 var player: Node2D = null
 var last_player_x: float = 0.0
@@ -68,15 +73,24 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	# Remember whether the player is on keyboard/mouse or on a controller
+	# Work out which way of playing the player is using right now
+	var new_scheme = scheme
 	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and abs(event.axis_value) > 0.5):
-		if not using_controller:
-			using_controller = true
-			refresh_text()
-	elif event is InputEventKey or event is InputEventMouseButton:
-		if using_controller:
-			using_controller = false
-			refresh_text()
+		new_scheme = Scheme.CONTROLLER
+	elif event is InputEventMouseButton and event.pressed:
+		new_scheme = Scheme.KEYBOARD_MOUSE
+	elif event is InputEventKey and event.pressed:
+		var code = event.physical_keycode
+		if code in KEYBOARD_ONLY_KEYS:
+			new_scheme = Scheme.KEYBOARD_ONLY
+		elif code in MOUSE_LAYOUT_KEYS:
+			new_scheme = Scheme.KEYBOARD_MOUSE
+		elif scheme == Scheme.CONTROLLER:
+			# A shared key (A, D, Space...) after using the controller: back to keyboard
+			new_scheme = Scheme.KEYBOARD_MOUSE
+	if new_scheme != scheme:
+		scheme = new_scheme
+		refresh_text()
 
 
 func _process(_delta: float) -> void:
@@ -125,7 +139,7 @@ func refresh_text() -> void:
 	# Re-center after the size changes
 	await get_tree().process_frame
 	panel.reset_size()
-	panel.position = Vector2((640 - panel.size.x) / 2.0, 360 - panel.size.y - 18)
+	panel.position = Vector2((640 - panel.size.x) / 2.0, 14)
 	panel.pivot_offset = panel.size / 2.0
 
 
@@ -160,24 +174,46 @@ func fill_keys(text: String) -> String:
 
 
 func key_name_for(action: String) -> String:
-	for event in InputMap.action_get_events(action):
-		if using_controller:
+	var events = InputMap.action_get_events(action)
+
+	if scheme == Scheme.CONTROLLER:
+		for event in events:
 			if event is InputEventJoypadButton:
 				return joypad_button_name(event.button_index)
 			if event is InputEventJoypadMotion:
 				return joypad_axis_name(event.axis, event.axis_value)
-		else:
-			if event is InputEventKey:
-				var code = event.physical_keycode if event.physical_keycode != 0 else event.keycode
-				return OS.get_keycode_string(code)
-			if event is InputEventMouseButton:
-				match event.button_index:
-					MOUSE_BUTTON_LEFT:
-						return "Clic izq."
-					MOUSE_BUTTON_RIGHT:
-						return "Clic der."
-					_:
-						return "Mouse %d" % event.button_index
+		return action
+
+	# Keyboard: pick the binding that belongs to the current layout first
+	var preferred = null
+	var fallback = null
+	for event in events:
+		if event is InputEventMouseButton:
+			if scheme == Scheme.KEYBOARD_MOUSE and preferred == null:
+				preferred = event
+		elif event is InputEventKey:
+			var code = event.physical_keycode if event.physical_keycode != 0 else event.keycode
+			var only_keyboard_key = code in KEYBOARD_ONLY_KEYS
+			var mouse_layout_key = code in MOUSE_LAYOUT_KEYS
+			if scheme == Scheme.KEYBOARD_ONLY and only_keyboard_key and preferred == null:
+				preferred = event
+			elif scheme == Scheme.KEYBOARD_MOUSE and mouse_layout_key and preferred == null:
+				preferred = event
+			elif fallback == null and not (scheme == Scheme.KEYBOARD_MOUSE and only_keyboard_key) and not (scheme == Scheme.KEYBOARD_ONLY and mouse_layout_key):
+				fallback = event
+
+	var chosen = preferred if preferred != null else fallback
+	if chosen is InputEventMouseButton:
+		match chosen.button_index:
+			MOUSE_BUTTON_LEFT:
+				return "Clic izq."
+			MOUSE_BUTTON_RIGHT:
+				return "Clic der."
+			_:
+				return "Mouse %d" % chosen.button_index
+	if chosen is InputEventKey:
+		var code = chosen.physical_keycode if chosen.physical_keycode != 0 else chosen.keycode
+		return OS.get_keycode_string(code)
 	return action
 
 
