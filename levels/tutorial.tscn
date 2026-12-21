@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://ui/tutorial_prompt.gd" id="3_prompt"]
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor"]
-size = Vector2(1280, 20)
+size = Vector2(2560, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_WallLeft"]
 size = Vector2(20, 360)
@@ -14,13 +14,26 @@ size = Vector2(20, 360)
 size = Vector2(20, 360)
 
 [sub_resource type="RectangleShape2D" id="Shape_Ceiling"]
-size = Vector2(1280, 20)
+size = Vector2(2560, 20)
+
+[sub_resource type="RectangleShape2D" id="Shape_LowBlock"]
+size = Vector2(44, 36)
+
+[sub_resource type="RectangleShape2D" id="Shape_PlatformLow"]
+size = Vector2(90, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_PlatformHigh"]
+size = Vector2(90, 10)
+
+[sub_resource type="RectangleShape2D" id="Shape_TallWall"]
+size = Vector2(44, 150)
 
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
+level_width = 2560.0
 
 [node name="Background" type="ColorRect" parent="."]
-offset_right = 1280.0
+offset_right = 2560.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.13, 0.11, 0.12, 1)
@@ -81,16 +94,80 @@ offset_bottom = 340.0
 mouse_filter = 2
 color = Color(0.19, 0.16, 0.17, 1)
 
+[node name="Pillar8" type="ColorRect" parent="Background"]
+offset_left = 1350.0
+offset_top = 40.0
+offset_right = 1370.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar9" type="ColorRect" parent="Background"]
+offset_left = 1510.0
+offset_top = 40.0
+offset_right = 1530.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar10" type="ColorRect" parent="Background"]
+offset_left = 1670.0
+offset_top = 40.0
+offset_right = 1690.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar11" type="ColorRect" parent="Background"]
+offset_left = 1830.0
+offset_top = 40.0
+offset_right = 1850.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar12" type="ColorRect" parent="Background"]
+offset_left = 1990.0
+offset_top = 40.0
+offset_right = 2010.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar13" type="ColorRect" parent="Background"]
+offset_left = 2150.0
+offset_top = 40.0
+offset_right = 2170.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar14" type="ColorRect" parent="Background"]
+offset_left = 2310.0
+offset_top = 40.0
+offset_right = 2330.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="Pillar15" type="ColorRect" parent="Background"]
+offset_left = 2470.0
+offset_top = 40.0
+offset_right = 2490.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
 [node name="Floor" type="StaticBody2D" parent="."]
-position = Vector2(640, 350)
+position = Vector2(1280.0, 350)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor"]
 shape = SubResource("Shape_Floor")
 
 [node name="ColorRect" type="ColorRect" parent="Floor"]
-offset_left = -640.0
+offset_left = -1280.0
 offset_top = -10.0
-offset_right = 640.0
+offset_right = 1280.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -110,7 +187,7 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(1270, 180)
+position = Vector2(2550, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
 shape = SubResource("Shape_WallRight")
@@ -124,16 +201,76 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
-position = Vector2(640, 10)
+position = Vector2(1280.0, 10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
 shape = SubResource("Shape_Ceiling")
 
 [node name="ColorRect" type="ColorRect" parent="Ceiling"]
-offset_left = -640.0
+offset_left = -1280.0
 offset_top = -10.0
-offset_right = 640.0
+offset_right = 1280.0
 offset_bottom = 10.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="LowBlock" type="StaticBody2D" parent="."]
+position = Vector2(1500, 322)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="LowBlock"]
+shape = SubResource("Shape_LowBlock")
+
+[node name="ColorRect" type="ColorRect" parent="LowBlock"]
+offset_left = -22.0
+offset_top = -18.0
+offset_right = 22.0
+offset_bottom = 18.0
+mouse_filter = 2
+color = Color(0.35, 0.33, 0.36, 1)
+
+[node name="PlatformLow" type="StaticBody2D" parent="."]
+position = Vector2(1800, 295)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformLow"]
+shape = SubResource("Shape_PlatformLow")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="PlatformLow"]
+offset_left = -45.0
+offset_top = -5.0
+offset_right = 45.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.45, 0.4, 0.42, 1)
+
+[node name="PlatformHigh" type="StaticBody2D" parent="."]
+position = Vector2(1920, 245)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformHigh"]
+shape = SubResource("Shape_PlatformHigh")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="PlatformHigh"]
+offset_left = -45.0
+offset_top = -5.0
+offset_right = 45.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.45, 0.4, 0.42, 1)
+
+[node name="TallWall" type="StaticBody2D" parent="."]
+position = Vector2(2010, 265)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TallWall"]
+shape = SubResource("Shape_TallWall")
+
+[node name="ColorRect" type="ColorRect" parent="TallWall"]
+offset_left = -22.0
+offset_top = -75.0
+offset_right = 22.0
+offset_bottom = 75.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
@@ -157,18 +294,32 @@ has_spear = false
 [node name="Prompts" type="Node2D" parent="."]
 
 [node name="MovePrompt" type="Area2D" parent="Prompts"]
-position = Vector2(220, 280)
+position = Vector2(220, 260)
 script = ExtResource("3_prompt")
-area_size = Vector2(440, 160)
+area_size = Vector2(440, 200)
 message = "Usá {move_left} / {move_right} para moverte"
 goal = 1
 goal_distance = 150.0
 done_message = "¡Bien! Seguí hacia la derecha"
 
-[node name="EndPrompt" type="Area2D" parent="Prompts"]
-position = Vector2(1150, 280)
+[node name="JumpPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(1350, 260)
 script = ExtResource("3_prompt")
-area_size = Vector2(220, 160)
-message = "Fin de la sección de movimiento\nAhora podés saltar con {jump} (próximamente: sección de salto)"
-done_message = ""
+area_size = Vector2(260, 200)
+message = "Saltá con {jump}"
+goal = 2
+goal_action = "jump"
+done_message = "¡Bien! Pasá el obstáculo saltando"
 unlock_on_enter = PackedStringArray("has_jump:Salto")
+
+[node name="PlatformPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(1820, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(300, 200)
+message = "Esa pared es muy alta: subí por las plataformas\n(se atraviesan desde abajo) Mantené {jump} para saltar más alto"
+
+[node name="EndPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(2400, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(280, 200)
+message = "Fin de la sección de salto\n(próximamente: más secciones)"
