@@ -192,9 +192,13 @@ const UPSTANDING_SLASH = {"windup_pose": "", "pose": "slash", "duration": 0.26, 
 
 # Greater Split (E.G.O. pages). The frames come from the current appearance (vertical_1, vertical_2...).
 # For now they are triggered with the debug keys; later they will need a full Rage Bar.
-const GREATER_SPLIT_VERTICAL = {"windup_pose": "", "pose": "idle", "duration": 0.7, "active_start": 0.3, "active_end": 0.45,
-	"damage": 60, "lunge": 120.0, "hitbox_offset": Vector2(30, -20), "hitbox_size": Vector2(56, 70),
-	"frame_prefix": "vertical", "frame_time": 0.1}
+# Vertical (based on Archived's "Goodbye"): dark windup with purple afterimages, a flurry of quick cuts,
+# then one huge finishing split with a beam across the screen. Hits use the same "jab" system as Spear.
+const GREATER_SPLIT_VERTICAL = {"windup_pose": "", "pose": "idle", "duration": 1.3, "active_start": 0.3, "active_end": 1.0,
+	"damage": 6, "lunge": 120.0, "hitbox_offset": Vector2(34, -20), "hitbox_size": Vector2(72, 80),
+	"frame_prefix": "vertical", "frame_time": 0.2,
+	"jab_times": [0.3, 0.38, 0.46, 0.54, 0.62, 0.85], "jab_damage": [6, 6, 6, 6, 6, 45], "jab_active_time": 0.07,
+	"afterimage_color": Color(0.55, 0.2, 0.85, 0.5), "afterimage_until": 0.7}
 const GREATER_SPLIT_HORIZONTAL = {"windup_pose": "", "pose": "idle", "duration": 0.6, "active_start": 0.2, "active_end": 0.4,
 	"damage": 40, "lunge": 60.0, "hitbox_offset": Vector2(20, -10), "hitbox_size": Vector2(140, 50),
 	"frame_prefix": "horizontal", "frame_time": 0.1}
@@ -209,6 +213,7 @@ const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "activ
 @onready var hitbox_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 @onready var hitbox_debug: ColorRect = $AttackHitbox/DebugRect
 @onready var debug_stats_label: Label = $DebugStats
+@onready var camera: Camera2D = $Camera2D
 @onready var stagger_icon: Sprite2D = $StaggerIcon
 
 var coyote_timer: float = 0.0
@@ -533,6 +538,7 @@ func start_attack(attack_data: Dictionary) -> void:
 	attack_timer = 0.0
 	attack_queued = false
 	attack_effect_spawned = false
+	spear_jab_index = -1
 	hit_targets.clear()
 
 	# Place and size the hitbox in front of Gebura
@@ -547,6 +553,13 @@ func start_attack(attack_data: Dictionary) -> void:
 func update_attack(delta: float) -> void:
 	attack_timer += delta
 
+	# Dark afterimages during the Vertical's windup and flurry
+	if current_attack.has("afterimage_color") and attack_timer <= current_attack["afterimage_until"]:
+		dash_ghost_timer -= delta
+		if dash_ghost_timer <= 0:
+			spawn_dash_ghost(current_attack["afterimage_color"])
+			dash_ghost_timer = 0.06
+
 	# Leave afterimages while the Spear is flying
 	if is_spear_active():
 		dash_ghost_timer -= delta
@@ -555,7 +568,7 @@ func update_attack(delta: float) -> void:
 			dash_ghost_timer = dash_ghost_interval
 
 	var is_active = attack_timer >= current_attack["active_start"] and attack_timer <= current_attack["active_end"]
-	if current_attack.get("is_spear", false):
+	if current_attack.has("jab_times"):
 		is_active = update_spear_jabs()
 
 	# Show the swing effect the moment the hit comes out
@@ -602,7 +615,7 @@ func check_hits() -> void:
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
 			var base_damage = current_attack["damage"]
-			if current_attack.get("is_spear", false) and spear_jab_index >= 0:
+			if current_attack.has("jab_times") and spear_jab_index >= 0:
 				base_damage = current_attack["jab_damage"][spear_jab_index]
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction)
@@ -736,9 +749,13 @@ func update_spear_jabs() -> bool:
 	if next_index < jab_times.size() and attack_timer >= jab_times[next_index]:
 		spear_jab_index = next_index
 		hit_targets.clear()                  # every jab can hit the same enemy again
-		if spear_jab_index > 0:
-			velocity.x = facing_direction * 60.0   # small step into each follow-up jab
-		spawn_spear_jab_effects()
+		if current_attack.get("is_spear", false):
+			if spear_jab_index > 0:
+				velocity.x = facing_direction * 60.0   # small step into each follow-up jab
+			spawn_spear_jab_effects()
+		elif current_attack.get("frame_prefix", "") == "vertical":
+			var is_last_hit = spear_jab_index == jab_times.size() - 1
+			spawn_vertical_hit_effects(is_last_hit)
 
 	if spear_jab_index < 0:
 		return false
@@ -941,6 +958,111 @@ func spawn_hit_impact(world_position: Vector2) -> void:
 	spawn_sparks(Color(0.85, 0.05, 0.05), 8, world_position)
 
 
+# --- Greater Split: Vertical visuals (based on Archived's "Goodbye") ---
+
+func spawn_vertical_hit_effects(is_last_hit: bool) -> void:
+	var front = global_position + Vector2(facing_direction * 40, -14)
+	if not is_last_hit:
+		# Flurry: quick purple-black cuts at random angles in front of her
+		var cut = Line2D.new()
+		var direction = Vector2.RIGHT.rotated(randf_range(-PI, PI))
+		cut.points = PackedVector2Array([front - direction * 30.0, front + direction * 30.0])
+		cut.width = 4.0
+		var taper = Curve.new()
+		taper.add_point(Vector2(0, 0.1))
+		taper.add_point(Vector2(0.5, 1))
+		taper.add_point(Vector2(1, 0.1))
+		cut.width_curve = taper
+		cut.default_color = Color(0.5, 0.15, 0.8, 0.95)
+		get_parent().add_child(cut)
+		fade_and_free(cut, 0.15)
+		spawn_sparks(Color(0.6, 0.2, 0.9), 5, front)
+		return
+
+	# Finisher: the big split
+	hitstop(0.18)
+	shake_camera(6.0, 0.4)
+	flash_screen(Color(1.0, 0.85, 0.85, 0.55), 0.25)
+
+	# Huge diagonal beam across the screen: cyan glow with a white core
+	var beam_direction = Vector2(facing_direction, 0.75).normalized()
+	for layer in [{"width": 16.0, "color": Color(0.3, 0.85, 1.0, 0.8)}, {"width": 5.0, "color": Color(1, 1, 1, 1)}]:
+		var beam = Line2D.new()
+		beam.points = PackedVector2Array([front - beam_direction * 260.0, front + beam_direction * 260.0])
+		beam.width = layer["width"]
+		beam.default_color = layer["color"]
+		beam.material = make_additive_material()
+		get_parent().add_child(beam)
+		var tween = beam.create_tween().set_parallel(true)
+		tween.tween_property(beam, "width", 0.0, 0.35).set_ease(Tween.EASE_IN)
+		tween.tween_property(beam, "modulate:a", 0.0, 0.35)
+		tween.chain().tween_callback(beam.queue_free)
+
+	# Giant red crescents and lots of Mimicry eyes
+	spawn_crescent(70.0, 16.0, 35.0, 0.35, 80.0, Vector2(30, -14))
+	spawn_crescent(55.0, 10.0, -20.0, 0.3, 70.0, Vector2(36, -10))
+	for i in 6:
+		spawn_mimicry_eye(front + Vector2(randf_range(-40, 40), randf_range(-30, 25)))
+
+	# Blood explosion with cyan lightning
+	spawn_sparks(Color(0.8, 0.02, 0.02), 30, front)
+	for i in 7:
+		spawn_lightning(front + Vector2(randf_range(-30, 30), randf_range(-25, 20)))
+
+	# Dust and smoke left behind
+	var smoke = Sprite2D.new()
+	smoke.texture = make_soft_circle_texture(64, Color(0.6, 0.35, 0.35, 0.6), Color(0.4, 0.2, 0.2, 0.0))
+	smoke.position = front
+	smoke.scale = Vector2(0.8, 0.5)
+	get_parent().add_child(smoke)
+	var smoke_tween = smoke.create_tween().set_parallel(true)
+	smoke_tween.tween_property(smoke, "scale", Vector2(2.6, 1.6), 0.8).set_ease(Tween.EASE_OUT)
+	smoke_tween.tween_property(smoke, "modulate:a", 0.0, 0.8)
+	smoke_tween.chain().tween_callback(smoke.queue_free)
+
+
+func spawn_lightning(center: Vector2) -> void:
+	# Short jagged cyan bolt
+	var bolt = Line2D.new()
+	var points = PackedVector2Array()
+	var direction = Vector2.RIGHT.rotated(randf_range(-PI, PI))
+	var point = center
+	for i in 5:
+		points.append(point)
+		point += direction * randf_range(5.0, 9.0) + Vector2(randf_range(-4, 4), randf_range(-4, 4))
+	bolt.points = points
+	bolt.width = 1.5
+	bolt.default_color = Color(0.5, 0.95, 1.0, 1.0)
+	bolt.material = make_additive_material()
+	get_parent().add_child(bolt)
+	fade_and_free(bolt, 0.25)
+
+
+func shake_camera(strength: float, duration: float) -> void:
+	var tween = create_tween()
+	var steps = int(duration / 0.04)
+	for i in steps:
+		var falloff = 1.0 - float(i) / steps
+		var shake_offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * strength * falloff
+		tween.tween_property(camera, "offset", shake_offset, 0.04)
+	tween.tween_property(camera, "offset", Vector2.ZERO, 0.04)
+
+
+func flash_screen(color: Color, duration: float) -> void:
+	# Full screen color flash on its own layer, above everything
+	var layer = CanvasLayer.new()
+	layer.layer = 50
+	var overlay = ColorRect.new()
+	overlay.color = color
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(overlay)
+	get_tree().current_scene.add_child(layer)
+	var tween = overlay.create_tween()
+	tween.tween_property(overlay, "color:a", 0.0, duration)
+	tween.tween_callback(layer.queue_free)
+
+
 # --- Spear visuals: magic circle on startup, then a red streak, a white swoosh, a Mimicry eye and blood per jab ---
 
 func make_circle_points(radius: float, point_count: int) -> PackedVector2Array:
@@ -1048,7 +1170,7 @@ func spawn_mimicry_eye(world_position: Vector2) -> void:
 	tween.tween_callback(eye.queue_free)
 
 
-func spawn_dash_ghost() -> void:
+func spawn_dash_ghost(ghost_color: Color = Color(1.0, 0.25, 0.25, 0.5)) -> void:
 	# Fading red copy of the current pose, left in the world behind Gebura
 	var ghost = Sprite2D.new()
 	ghost.texture = sprite.texture
@@ -1056,7 +1178,7 @@ func spawn_dash_ghost() -> void:
 	ghost.centered = false
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	ghost.scale = Vector2(visual.scale.x * sprite.scale.x, sprite.scale.y)
-	ghost.modulate = Color(1.0, 0.25, 0.25, 0.5)
+	ghost.modulate = ghost_color
 	get_parent().add_child(ghost)
 	ghost.global_position = visual.global_position
 
