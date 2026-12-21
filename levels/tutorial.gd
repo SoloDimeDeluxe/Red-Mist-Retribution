@@ -18,7 +18,7 @@ func _ready() -> void:
 	camera.limit_right = int(level_width)
 	camera.limit_bottom = int(level_height)
 
-	# Opening dialogue, right after the level appears
+	# Opening cutscene (Gebura arriving at the Hana branch in the rain) with her first lines
 	if intro_lines.size() > 0:
-		await get_tree().create_timer(0.4).timeout
-		await DialogueBox.play(get_tree(), intro_lines)
+		await get_tree().process_frame
+		await IntroCutscene.play(get_tree(), intro_lines)

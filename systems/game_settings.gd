@@ -308,6 +308,9 @@ const TEXTS = {
 	"MENU_QUIT": ["Salir", "Quit"],
 	"MENU_SUBTITLE": ["Un fangame de Project Moon", "A Project Moon fangame"],
 	"MENU_HINT": ["Fangame no oficial. Library of Ruina © Project Moon", "Unofficial fangame. Library of Ruina © Project Moon"],
+	# Intro cutscene
+	"INTRO_LOCATION": ["Backstreets - Sede de la Asociación Hana", "Backstreets - Hana Association Branch"],
+	"INTRO_MUSIC_CREDIT": ["Música: Backstreets - Limbus Company, Project Moon", "Music: Backstreets - Limbus Company, Project Moon"],
 	# Dialogue
 	"DIALOGUE_SKIP": ["Esc: saltar", "Esc: skip"],
 	# Pause menu and map
