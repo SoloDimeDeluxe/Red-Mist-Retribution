@@ -18,6 +18,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 ## Efectos de sonido / Sound effects
 - Lluvia en loop y pasos bajo la lluvia (autor a completar).
 - Saltos: "swipes and whooshes tshirt fast and short swings stereo ORTF 8040" - Soundholder, freesound.org/people/soundholder/sounds/425856/ (CC BY 3.0).
+- Golpes: "Bloody Blade 2" - Kreastricon62, freesound.org/people/kreastricon62/sounds/323526/ (CC0).
 
 ## Hecho con / Made with
 - Godot Engine (licencia MIT) - https://godotengine.org/license

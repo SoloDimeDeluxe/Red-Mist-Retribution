@@ -62,7 +62,9 @@ func _on_trigger_entered(body: Node2D) -> void:
 	player = body
 	if not player.died.is_connected(_on_player_died):
 		player.died.connect(_on_player_died)
-	start_fight()
+	is_fighting = true
+	# Deferred: adding enemies (with their own areas) inside a physics callback isn't allowed
+	start_fight.call_deferred()
 
 
 func start_fight() -> void:
@@ -88,7 +90,7 @@ func spawn_enemies() -> void:
 
 
 func _process(_delta: float) -> void:
-	if not is_fighting or is_resetting:
+	if not is_fighting or is_resetting or spawned.is_empty():
 		return
 	# Broken dummies free themselves: when none is left, the horde is defeated
 	for enemy in spawned:

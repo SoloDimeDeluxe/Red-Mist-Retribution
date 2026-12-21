@@ -604,6 +604,34 @@ func play_jump_sound() -> void:
 	jump_sound_player.play()
 
 
+# Hit sound: when one of Gebura's attacks connects.
+# Sound: "Bloody Blade 2" - Kreastricon62 (freesound.org, CC0)
+const HIT_SOUND = preload("res://assets/audio/sfx/attack_hit_blade.ogg")
+@export var hit_sound_volume_db: float = -4.0
+var hit_sound_players: Array = []
+
+
+func play_hit_sound(base_pitch: float = 1.0) -> void:
+	# A few players so fast hits (Spear's jabs, combos, several enemies) don't cut each other off
+	var player: AudioStreamPlayer = null
+	for candidate in hit_sound_players:
+		if not candidate.playing:
+			player = candidate
+			break
+	if player == null:
+		if hit_sound_players.size() >= 4:
+			player = hit_sound_players[0]
+		else:
+			player = AudioStreamPlayer.new()
+			player.bus = "SFX"
+			player.stream = HIT_SOUND
+			add_child(player)
+			hit_sound_players.append(player)
+	player.pitch_scale = base_pitch * randf_range(0.9, 1.1)
+	player.volume_db = hit_sound_volume_db
+	player.play()
+
+
 # ---------- Level Slash ----------
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -815,6 +843,7 @@ func check_hits() -> void:
 				base_damage = current_attack["jab_damage"][spear_jab_index]
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction, current_attack.get("damage_type", "slash"))
+			play_hit_sound()
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
 			count_action("hit")
 			if not is_on_floor():
@@ -1942,6 +1971,7 @@ func start_onrush_strike(overlapping: Array) -> void:
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
 			target.take_hit(int(round(damage)), facing_direction, "blunt")   # Onrush is blunt damage
+			play_hit_sound(0.85)   # a bit lower: heavier blow
 			mark_in_combat()
 			add_emotion(emotion_gain_strong_hit)
 			if target.has_method("knock_up"):
@@ -2165,11 +2195,19 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	var my_wins = 0
 	var enemy_wins = 0
 	var pair_count = 0
+	var enemy_broke = false
 	while my_index < my_dice.size() and enemy_index < enemy_dice.size():
+		# The enemy broke (died) on an earlier die: the clash is over and Gebura won it
+		if is_enemy_gone(enemy):
+			enemy_broke = true
+			break
 		var my_roll = roll_die(my_dice[my_index], my_bonus)
 		var enemy_roll = roll_die(enemy_dice[enemy_index], enemy_bonus)
 		await clash_ui.roll(my_roll, enemy_roll, clash_round_time * 0.5)
 
+		if is_enemy_gone(enemy):
+			enemy_broke = true
+			break
 		var my_die_is_block = is_block_die(my_dice[my_index])
 		if my_roll > enemy_roll:
 			my_wins += 1
@@ -2203,7 +2241,7 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 
 	# Someone ran out of dice: the clash ends right there. The side that still has dice wins
 	# (leftover dice are not used). If both ran out together, whoever won more pairs wins.
-	var gebura_won = my_index < my_dice.size() or (enemy_index >= enemy_dice.size() and my_index >= my_dice.size() and my_wins > enemy_wins)
+	var gebura_won = enemy_broke or my_index < my_dice.size() or (enemy_index >= enemy_dice.size() and my_index >= my_dice.size() and my_wins > enemy_wins)
 	await get_tree().create_timer(0.2).timeout
 
 	# Wrap up
@@ -2222,7 +2260,8 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	clash_ui = null
 	var finish = create_tween()
 	finish.tween_property(camera, "zoom", Vector2.ONE, 0.2)
-	enemy.exit_clash()
+	if not is_enemy_gone(enemy):
+		enemy.exit_clash()
 	is_clashing = false
 	clash_enemy = null
 	current_pose = ""
@@ -2230,10 +2269,16 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 	mark_in_combat()
 
 
+# True if the enemy died during the clash (or was already freed)
+func is_enemy_gone(enemy: Node) -> bool:
+	return not is_instance_valid(enemy) or enemy.get("is_dead") == true
+
+
 func gebura_clash_hit(enemy: Node2D, roll: int, pair_number: int) -> void:
 	set_pose("slash" if pair_number % 2 == 0 else "pierce")
 	var damage = int(round(roll * get_damage_multiplier()))
 	enemy.take_hit(damage, facing_direction, clash_damage_type)
+	play_hit_sound()
 	spawn_hit_impact(enemy.global_position + Vector2(0, -24))
 
 

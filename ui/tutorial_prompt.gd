@@ -26,6 +26,7 @@ enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION, PLAYER_COUNTER }
 @export var player_settings: Dictionary = {}
 @export var show_hud: bool = false                 # make the HUD visible when this prompt becomes active
 @export var remove_when_done: NodePath             # e.g. a gate wall that opens when the goal is met
+@export var also_remove_when_done: Array[NodePath] = []   # more things to remove (e.g. the section's enemies)
 @export var force_stagger_duration: float = 0.0    # if > 0, Gebura gets staggered on entering, for this long
 
 # Abilities to unlock: "variable name:Name shown", for example "has_jump:Salto"
@@ -182,6 +183,9 @@ func complete() -> void:
 	unlock(unlock_on_done)
 	if not remove_when_done.is_empty() and has_node(remove_when_done):
 		get_node(remove_when_done).queue_free()
+	for path in also_remove_when_done:
+		if has_node(path):
+			get_node(path).queue_free()
 	if not next_prompt.is_empty() and has_node(next_prompt):
 		hand_over_to_next()
 	refresh_text()

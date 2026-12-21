@@ -205,7 +205,7 @@ func should_wait_before_attacking() -> bool:
 # Gebura asks this when she starts an attack: are we swinging right now (or about to)?
 func can_clash_now(window: float) -> bool:
 	# Shooting isn't a melee swing: nothing to clash with
-	if not is_attack_mode or is_staggered or shoots_projectiles:
+	if is_dead or not is_attack_mode or is_staggered or shoots_projectiles:
 		return false
 	if attack_state == AttackState.WINDUP and state_timer <= window:
 		return true

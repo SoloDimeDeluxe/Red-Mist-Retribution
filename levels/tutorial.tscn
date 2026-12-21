@@ -1097,6 +1097,7 @@ done_message = "¡Eso! Ojo: si la barra se llena en plena embestida, quedás en 
 start_active = false
 player_settings = {"stagger": 0.0}
 remove_when_done = NodePath("../../Gate7")
+also_remove_when_done = Array[NodePath]([NodePath("../../ShooterDummy")])
 
 [node name="HordePrompt" type="Area2D" parent="Prompts"]
 position = Vector2(12560, 260)
@@ -1293,7 +1294,7 @@ shoots_projectiles = true
 
 [node name="HordeArena" type="Node2D" parent="."]
 script = ExtResource("7_arena")
-enemies = [{"x": 12750.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 90.0, "max_hp": 60}, {"x": 12950.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 90.0, "guard_break_attacks": true, "max_hp": 60}, {"x": 13120.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 90.0, "attack_interval": 1.3, "max_hp": 60}, {"x": 13370.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 800.0, "attack_interval": 2.2, "shoots_projectiles": true, "max_hp": 40}]
+enemies = [{"x": 12880.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 90.0, "max_hp": 60}, {"x": 13040.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 90.0, "guard_break_attacks": true, "max_hp": 60}, {"x": 13200.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 90.0, "attack_interval": 1.3, "max_hp": 60}, {"x": 13390.0, "allow_debug_toggle": false, "start_in_attack_mode": true, "spare_staggered_player": true, "attack_range": 800.0, "attack_interval": 2.2, "shoots_projectiles": true, "max_hp": 40}]
 left_x = 12450.0
 right_x = 13450.0
 respawn_position = Vector2(12520, 300)
