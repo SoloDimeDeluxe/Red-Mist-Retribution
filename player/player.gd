@@ -65,6 +65,17 @@ extends CharacterBody2D
 @export var focus_cooldown: float = 14.0           # counted from the moment it is cast
 @export var focus_damage_multiplier: float = 1.3
 
+# Onrush: rush into the nearest enemy; every connected hit jumps to the next enemy and hits harder
+@export var has_onrush: bool = true                # unlocked through the story; on for testing
+@export var onrush_speed: float = 620.0
+@export var onrush_range: float = 200.0            # how far it looks for the first and the next targets
+@export var onrush_whiff_distance: float = 90.0    # rush distance when there is nobody to hit
+@export var onrush_base_damage: int = 15
+@export var onrush_damage_step: float = 0.25       # +25% damage for every chained hit
+@export var onrush_max_chain: int = 6
+@export var onrush_cooldown: float = 5.0
+@export var onrush_chain_same_target: bool = false # if on, it keeps bouncing on a lone enemy (for testing)
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -233,6 +244,16 @@ var focus_aura_sprite: Sprite2D                    # copy of Gebura's sprite wit
 var focus_aura_material: ShaderMaterial
 var focus_aura_tween: Tween
 
+# Onrush state
+var is_onrushing: bool = false
+var onrush_target: Node2D = null
+var onrush_destination: Vector2 = Vector2.ZERO
+var onrush_hit_targets: Array = []
+var onrush_chain: int = 0
+var onrush_segment_timer: float = 0.0              # safety: a single rush can't last forever (walls)
+var onrush_recovery_timer: float = 0.0
+var onrush_cooldown_timer: float = 0.0
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
@@ -259,11 +280,14 @@ func _physics_process(delta: float) -> void:
 		handle_dash_input()
 		if is_dashing:
 			update_dash(delta)
+		elif is_onrushing:
+			update_onrush(delta)
 		else:
 			apply_gravity(delta)
 			handle_debug_input()
 			handle_block_input()
 			handle_focus_input()
+			handle_onrush_input()
 			if not is_blocking:
 				handle_attack_input()
 			if is_attacking:
@@ -527,6 +551,8 @@ func update_timers(delta: float) -> void:
 		dash_cooldown_timer -= delta
 
 	update_focus(delta)
+	if onrush_cooldown_timer > 0:
+		onrush_cooldown_timer -= delta
 
 	# Spear charges come back one at a time
 	if spear_charges < spear_max_charges:
@@ -546,7 +572,7 @@ func handle_dash_input() -> void:
 	if not Input.is_action_just_pressed("dash"):
 		return
 	# No dash while attacking or focusing, during another dash, on cooldown, or twice in the air
-	if is_dashing or is_attacking or is_focusing or dash_cooldown_timer > 0:
+	if is_dashing or is_attacking or is_focusing or is_onrushing or dash_cooldown_timer > 0:
 		return
 	if not is_on_floor() and air_dash_used:
 		return
@@ -854,6 +880,118 @@ func sync_aura_sprite() -> void:
 		focus_aura_sprite.offset = sprite.offset
 
 
+# ---------- Onrush ----------
+
+func handle_onrush_input() -> void:
+	if not has_onrush or not Input.is_action_just_pressed("onrush"):
+		return
+	if is_attacking or is_blocking or is_focusing or onrush_cooldown_timer > 0:
+		return
+	start_onrush()
+
+
+func start_onrush() -> void:
+	is_onrushing = true
+	onrush_chain = 0
+	onrush_hit_targets.clear()
+	onrush_cooldown_timer = onrush_cooldown
+
+	# First target: nearest enemy in front of Gebura (or anywhere close if nothing is in front)
+	var target = find_onrush_target(true)
+	if target == null:
+		target = find_onrush_target(false)
+
+	if target:
+		rush_towards(target)
+	else:
+		# Nobody around: a short rush forward that hits nothing
+		onrush_target = null
+		onrush_destination = global_position + Vector2(facing_direction * onrush_whiff_distance, 0)
+		onrush_segment_timer = 0.3
+
+
+func find_onrush_target(only_in_front: bool) -> Node2D:
+	var best: Node2D = null
+	var best_distance = onrush_range
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if not onrush_chain_same_target and enemy in onrush_hit_targets:
+			continue
+		var to_enemy: Vector2 = enemy.global_position - global_position
+		if only_in_front and sign(to_enemy.x) != facing_direction:
+			continue
+		if abs(to_enemy.y) > 80:
+			continue
+		var distance = to_enemy.length()
+		if distance < best_distance:
+			best_distance = distance
+			best = enemy
+	return best
+
+
+func rush_towards(target: Node2D) -> void:
+	onrush_target = target
+	var direction = 1 if target.global_position.x > global_position.x else -1
+	facing_direction = direction
+	# Go through the enemy and stop a bit past it, at body height
+	onrush_destination = Vector2(target.global_position.x + direction * 24, target.global_position.y - 23)
+	onrush_segment_timer = 0.4
+
+
+func update_onrush(delta: float) -> void:
+	# Short pause after the last hit before control comes back
+	if onrush_recovery_timer > 0:
+		velocity = Vector2.ZERO
+		onrush_recovery_timer -= delta
+		if onrush_recovery_timer <= 0:
+			is_onrushing = false
+		return
+
+	var to_destination = onrush_destination - global_position
+	var step = onrush_speed * delta
+	onrush_segment_timer -= delta
+
+	# Trail of afterimages while rushing
+	dash_ghost_timer -= delta
+	if dash_ghost_timer <= 0:
+		spawn_dash_ghost()
+		dash_ghost_timer = dash_ghost_interval
+
+	if to_destination.length() <= step or onrush_segment_timer <= 0:
+		velocity = Vector2.ZERO
+		arrive_onrush_segment()
+	else:
+		velocity = to_destination.normalized() * onrush_speed
+
+
+func arrive_onrush_segment() -> void:
+	if onrush_target == null or not is_instance_valid(onrush_target):
+		finish_onrush()
+		return
+
+	# Hit the target; every link of the chain hits harder
+	onrush_chain += 1
+	onrush_hit_targets.append(onrush_target)
+	var damage = onrush_base_damage * (1.0 + onrush_damage_step * (onrush_chain - 1)) * get_damage_multiplier()
+	if onrush_target.has_method("take_hit"):
+		onrush_target.take_hit(int(round(damage)), facing_direction)
+	spawn_effect_circle(Color(1.0, 0.2, 0.1, 0.8), 0.2, 0.9, 0.2, false)
+	hitstop(hitstop_duration)
+
+	# Keep going if there is someone else in range
+	if onrush_chain < onrush_max_chain:
+		var next_target = find_onrush_target(false)
+		if next_target:
+			rush_towards(next_target)
+			return
+
+	finish_onrush()
+
+
+func finish_onrush() -> void:
+	onrush_target = null
+	onrush_recovery_timer = 0.2
+
+
 # ---------- Block, Stagger and taking damage ----------
 
 func handle_block_input() -> void:
@@ -909,8 +1047,8 @@ func update_defense(delta: float) -> void:
 # Called by enemy attacks. from_direction: 1 = pushed to the right, -1 = pushed to the left.
 # attacker (optional) gets on_parried() called when Gebura parries it.
 func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
-	# The dash dodges everything
-	if is_dashing:
+	# The dash and Onrush dodge everything
+	if is_dashing or is_onrushing:
 		return
 	if invulnerable_timer > 0 and not is_blocking:
 		return
@@ -1072,6 +1210,8 @@ func update_debug_stats() -> void:
 		state = "  (bloqueando)"
 	if consecutive_parries > 0:
 		state += "  Parrys: %d" % consecutive_parries
+	if onrush_chain > 0 and is_onrushing:
+		state += "\nOnrush x%d" % onrush_chain
 	if focus_active_timer > 0:
 		state += "\nFocus: %.1fs" % focus_active_timer
 	elif focus_cooldown_timer > 0:
@@ -1102,6 +1242,10 @@ func update_visuals() -> void:
 
 	if is_dashing:
 		set_pose("move")
+		return
+
+	if is_onrushing:
+		set_pose("pierce" if onrush_recovery_timer <= 0 else "slash")
 		return
 
 	if is_attacking and current_attack.has("frame_prefix"):

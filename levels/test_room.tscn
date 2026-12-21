@@ -112,3 +112,6 @@ position = Vector2(60, 310)
 
 [node name="TrainingDummy" parent="." unique_id=734813280 instance=ExtResource("2_dummy")]
 position = Vector2(420, 340)
+
+[node name="TrainingDummy2" parent="." instance=ExtResource("2_dummy")]
+position = Vector2(560, 340)

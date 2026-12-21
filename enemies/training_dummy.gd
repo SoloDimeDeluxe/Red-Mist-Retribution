@@ -42,6 +42,7 @@ const STAGGER_ICON_SCALE = 0.35
 
 
 func _ready() -> void:
+	add_to_group("enemies")
 	attack_debug.visible = false
 	update_label()
 
