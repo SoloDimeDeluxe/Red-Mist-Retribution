@@ -24,8 +24,7 @@ func _ready() -> void:
 
 	# Opening cutscene (Gebura arriving at the Hana branch in the rain) with her first lines
 	if intro_lines.size() > 0:
-		await get_tree().process_frame
-		await IntroCutscene.play(get_tree(), intro_lines)
+		await IntroCutscene.play(self, intro_lines)
 	start_music()
 
 

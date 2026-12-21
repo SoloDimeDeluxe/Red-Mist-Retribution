@@ -4,7 +4,7 @@ extends CanvasLayer
 # Opening cutscene of the tutorial: Gebura walks through the rainy Backstreets
 # towards the Hana Association branch, then complains about the exam.
 #
-#     await IntroCutscene.play(get_tree(), dialogue_lines)
+#     await IntroCutscene.play(self, dialogue_lines)     (from the level's _ready)
 #
 # Music: "Backstreets" - Limbus Company OST, Project Moon.
 
@@ -28,10 +28,11 @@ var rain_player: AudioStreamPlayer
 var steps_player: AudioStreamPlayer
 
 
-static func play(tree: SceneTree, dialogue_lines: Array) -> void:
+# Added right away (no waiting a frame), so the level is never seen before the cutscene's black screen
+static func play(parent: Node, dialogue_lines: Array) -> void:
 	var cutscene = IntroCutscene.new()
 	cutscene.lines = dialogue_lines
-	tree.current_scene.add_child(cutscene)
+	parent.add_child(cutscene)
 	await cutscene.finished
 
 
