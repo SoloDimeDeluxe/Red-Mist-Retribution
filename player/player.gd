@@ -30,7 +30,7 @@ extends CharacterBody2D
 # Spear (attack during a dash): a fast piercing thrust that uses charges
 @export var spear_speed: float = 380.0
 @export var spear_max_charges: int = 3
-@export var spear_recharge_time: float = 1.5      # seconds to get one charge back
+@export var spear_recharge_time: float = 5.0      # once all charges are spent, seconds until all of them come back
 
 # Upstanding Slash (air attacks). Unlocked at K Corp. in the story; on for testing.
 @export var has_upstanding_slash: bool = true
@@ -637,12 +637,11 @@ func update_timers(delta: float) -> void:
 	if onrush_cooldown_timer > 0:
 		onrush_cooldown_timer -= delta
 
-	# Spear charges come back one at a time
-	if spear_charges < spear_max_charges:
+	# Spear charges only come back after all of them are spent, and then all at once
+	if spear_charges <= 0:
 		spear_recharge_timer -= delta
 		if spear_recharge_timer <= 0:
-			spear_charges += 1
-			spear_recharge_timer = spear_recharge_time
+			spear_charges = spear_max_charges
 
 	# Turn one-way platform collisions back on after dropping through
 	if drop_through_timer > 0:
@@ -709,7 +708,7 @@ func start_spear() -> void:
 	is_dashing = false
 	dash_cooldown_timer = dash_cooldown
 	spear_charges -= 1
-	if spear_recharge_timer <= 0:
+	if spear_charges <= 0:
 		spear_recharge_timer = spear_recharge_time
 	combo_step = 0
 	facing_direction = dash_direction

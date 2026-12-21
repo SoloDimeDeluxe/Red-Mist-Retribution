@@ -154,6 +154,8 @@ func update_abilities() -> void:
 			lines.append("Focus Spirit (Q): activo %.1fs" % player.focus_active_timer)
 		else:
 			lines.append(cooldown_text("Focus Spirit", "Q", player.focus_cooldown_timer))
+	if player.spear_charges <= 0:
+		lines.append("Spear: recargando %.1fs" % player.spear_recharge_timer)
 	if player.has_onrush:
 		lines.append(cooldown_text("Onrush", "E", player.onrush_cooldown_timer))
 	if player.is_ego_active:
