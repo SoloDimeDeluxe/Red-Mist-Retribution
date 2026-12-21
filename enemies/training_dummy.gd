@@ -4,6 +4,9 @@ extends Node2D
 # Press T to switch between idle and attacking mode (testing only).
 
 @export var allow_debug_toggle: bool = true  # T switches attack mode (turn off in real levels)
+@export var start_in_attack_mode: bool = false
+@export var spare_staggered_player: bool = false   # don't attack Gebura while she is staggered
+@export var attack_range: float = 0.0              # only attacks when Gebura is this close (0 = always)
 @export var attack_interval: float = 1.6     # pause between attacks
 @export var windup_time: float = 0.45        # the dummy turns yellow before swinging (your cue to block)
 @export var active_time: float = 0.1         # how long the hitbox is out
@@ -56,6 +59,9 @@ const STAGGER_ICON_SCALE = 0.35
 
 func _ready() -> void:
 	add_to_group("enemies")
+	if start_in_attack_mode:
+		is_attack_mode = true
+		state_timer = attack_interval
 	attack_debug.visible = false
 	update_label()
 
@@ -89,7 +95,10 @@ func _physics_process(delta: float) -> void:
 	match attack_state:
 		AttackState.WAITING:
 			if state_timer <= 0:
-				start_windup()
+				if should_wait_before_attacking():
+					state_timer = 0.2       # check again in a moment
+				else:
+					start_windup()
 		AttackState.WINDUP:
 			if state_timer <= 0:
 				start_active()
@@ -148,6 +157,18 @@ func end_attack() -> void:
 	state_timer = attack_interval
 	attack_debug.visible = false
 	body_rect.color = Color.WHITE
+
+
+# Tutorial courtesy: no attacking a staggered Gebura, and only attack when she's close
+func should_wait_before_attacking() -> bool:
+	var player = get_tree().get_first_node_in_group("player")
+	if player == null:
+		return true
+	if spare_staggered_player and player.is_staggered:
+		return true
+	if attack_range > 0 and abs(player.global_position.x - global_position.x) > attack_range:
+		return true
+	return false
 
 
 # ---------- Clashes ----------

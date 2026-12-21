@@ -28,6 +28,7 @@ const EGO_COLOR = Color(1.0, 0.45, 0.1)
 
 
 func _ready() -> void:
+	add_to_group("hud")
 	var root = Control.new()
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)

@@ -18,6 +18,15 @@ enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION, PLAYER_COUNTER }
 @export var goal_count: int = 1
 @export_multiline var done_message: String = "¡Bien!"
 
+# Phases: a prompt can start inactive and be switched on by the previous one when it's done.
+@export var start_active: bool = true
+@export var next_prompt: NodePath                  # prompt that takes over (same place) after this one is done
+@export var next_prompt_delay: float = 2.5
+# Values set on Gebura when this prompt becomes active, e.g. {"stagger": 99.0, "stagger_cap": 99.0}
+@export var player_settings: Dictionary = {}
+@export var show_hud: bool = false                 # make the HUD visible when this prompt becomes active
+@export var remove_when_done: NodePath             # e.g. a gate wall that opens when the goal is met
+
 # Abilities to unlock: "variable name:Name shown", for example "has_jump:Salto"
 @export var unlock_on_enter: PackedStringArray = []
 @export var unlock_on_done: PackedStringArray = []
@@ -35,6 +44,8 @@ var last_player_x: float = 0.0
 var walked_distance: float = 0.0
 var is_done: bool = false
 var counter_at_enter: int = 0
+var is_active: bool = true
+var has_started: bool = false                      # settings and unlocks already applied
 
 var layer: CanvasLayer
 var panel: PanelContainer
@@ -43,6 +54,7 @@ var panel_tween: Tween
 
 
 func _ready() -> void:
+	is_active = start_active
 	# Trigger area
 	var shape = RectangleShape2D.new()
 	shape.size = area_size
@@ -103,7 +115,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _process(_delta: float) -> void:
-	if player == null or is_done:
+	if player == null or is_done or not is_active:
 		return
 	match goal:
 		Goal.MOVE_DISTANCE:
@@ -124,27 +136,60 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	player = body
 	last_player_x = body.global_position.x
-	unlock(unlock_on_enter)
-	if body.has_method("get_action_count"):
-		counter_at_enter = body.get_action_count(goal_counter)
+	if is_active:
+		start_phase()
+
+
+func start_phase() -> void:
+	# First time this prompt is active with Gebura inside: apply its setup
+	if not has_started:
+		has_started = true
+		unlock(unlock_on_enter)
+		for key in player_settings:
+			player.set(key, player_settings[key])
+		if show_hud:
+			for hud in get_tree().get_nodes_in_group("hud"):
+				hud.visible = true
+		if player.has_method("get_action_count"):
+			counter_at_enter = player.get_action_count(goal_counter)
 	refresh_text()
 	show_panel()
+
+
+# Called by the previous phase when it's done
+func activate() -> void:
+	is_active = true
+	if player != null:
+		start_phase()
 
 
 func _on_body_exited(body: Node2D) -> void:
 	if body == player:
 		player = null
-		hide_panel()
+		if is_active:
+			hide_panel()
 
 
 func complete() -> void:
 	is_done = true
 	unlock(unlock_on_done)
+	if not remove_when_done.is_empty() and has_node(remove_when_done):
+		get_node(remove_when_done).queue_free()
+	if not next_prompt.is_empty() and has_node(next_prompt):
+		hand_over_to_next()
 	refresh_text()
 	# Little pop so the player notices it worked
 	var tween = panel.create_tween()
 	tween.tween_property(panel, "scale", Vector2(1.08, 1.08), 0.08)
 	tween.tween_property(panel, "scale", Vector2.ONE, 0.08)
+
+
+func hand_over_to_next() -> void:
+	# Let the player read the "done" message, then the next phase takes over
+	await get_tree().create_timer(next_prompt_delay).timeout
+	is_active = false
+	hide_panel()
+	get_node(next_prompt).activate()
 
 
 func unlock(abilities: PackedStringArray) -> void:

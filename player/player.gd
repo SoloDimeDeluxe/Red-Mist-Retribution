@@ -126,6 +126,9 @@ const FOCUS_SPIRIT_DICE = [[8, 12, "block"], [5, 7]]
 @export var pogo_bounce_speed: float = 300.0
 @export var pogo_push_back: float = 20.0
 
+# Tutorial helper: if 0 or more, the Stagger bar can't go above this and never breaks (-1 = off)
+var stagger_cap: float = -1.0
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -2276,6 +2279,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 
 	if is_blocking and hit_from_front:
 		# Blocked: no HP damage, everything goes to the Stagger bar
+		count_action("block")
 		add_stagger(damage)
 		add_emotion(emotion_gain_block)
 		velocity.x = from_direction * block_pushback
@@ -2305,6 +2309,9 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 
 
 func parry(damage: int, attacker: Node, was_guard_break: bool = false) -> void:
+	count_action("parry")
+	if was_guard_break:
+		count_action("guard_break_parry")
 	# The damage that would have gone in is taken OFF the Stagger bar instead
 	stagger = max(stagger - damage, 0.0)
 	# Parrying an attack that breaks guards is the risky play: it wipes the whole bar
@@ -2360,6 +2367,10 @@ func hitstop(duration: float) -> void:
 
 func add_stagger(amount: float) -> void:
 	stagger += amount
+	# Tutorial: a cap keeps the bar below the limit so Gebura can never get staggered
+	if stagger_cap >= 0:
+		stagger = min(stagger, stagger_cap)
+		return
 	if stagger >= max_stagger:
 		stagger = max_stagger
 		break_stagger()
