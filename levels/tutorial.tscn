@@ -831,6 +831,10 @@ has_parry = false
 has_spear = false
 has_stagger_escape = false
 has_ground_combo = false
+has_full_spear = false
+has_full_focus_spirit = false
+has_full_onrush = false
+has_emotion_bar = false
 
 [node name="Prompts" type="Node2D" parent="."]
 
@@ -889,19 +893,19 @@ message = "Atacá al muñeco con {attack}"
 goal = 3
 goal_counter = "hit"
 goal_count = 1
-done_message = "¡Bien! Ese es Level Slash, tu ataque básico"
-unlock_on_enter = PackedStringArray("has_attack:Level Slash")
+done_message = "¡Bien! Ese es tu ataque básico"
+unlock_on_enter = PackedStringArray("has_attack:Ataque básico")
 
 [node name="SpearPrompt" type="Area2D" parent="Prompts"]
 position = Vector2(4800, 260)
 script = ExtResource("3_prompt")
 area_size = Vector2(560, 200)
-message = "Spear: hacé un dash con {dash} y, mientras dura, atacá con {attack}"
+message = "Ataque dash: hacé un dash con {dash} y, mientras dura, atacá con {attack}"
 goal = 3
 goal_counter = "spear_hit"
 goal_count = 1
-done_message = "¡Bien! Spear da 3 estocadas seguidas.\nTenés 3 cargas: cuando las gastás todas, se recargan en unos segundos"
-unlock_on_enter = PackedStringArray("has_spear:Spear")
+done_message = "¡Bien! El ataque dash es una estocada perforante.\nTenés 3 cargas: cuando las gastás todas, se recargan en unos segundos"
+unlock_on_enter = PackedStringArray("has_spear:Ataque dash")
 
 [node name="AirPrompt" type="Area2D" parent="Prompts"]
 position = Vector2(5560, 260)
@@ -911,7 +915,7 @@ message = "Ese muñeco está muy alto: saltá con {jump} y atacalo en el aire co
 goal = 3
 goal_counter = "air_hit"
 goal_count = 1
-done_message = "¡Bien! En el aire tenés un solo ataque por salto"
+done_message = "¡Bien! En el aire podés atacar varias veces, mientras no toques el piso"
 
 [node name="UpAttackPrompt" type="Area2D" parent="Prompts"]
 position = Vector2(6700, 260)
@@ -932,7 +936,7 @@ message = "Picada: en el aire, mantené {move_down} y atacá con {attack}.\nSi l
 goal = 3
 goal_counter = "pogo"
 goal_count = 1
-done_message = "¡Bien! Rebotá de muñeco en muñeco hasta el otro lado.\nDespués de cada rebote recuperás el dash y el ataque aéreo"
+done_message = "¡Bien! Rebotá de muñeco en muñeco hasta el otro lado.\nDespués de cada rebote recuperás el dash"
 unlock_on_enter = PackedStringArray("has_dive:Picada")
 
 [node name="BlockPrompt" type="Area2D" parent="Prompts"]
@@ -1007,11 +1011,11 @@ next_prompt_delay = 6.0
 position = Vector2(10150, 260)
 script = ExtResource("3_prompt")
 area_size = Vector2(360, 200)
-message = "Ganá 2 clashes. Level Slash tiene mejores dados que el muñeco,\npero los dados son al azar: a veces vas a perder igual"
+message = "Ganá 2 clashes. Tu ataque básico tiene mejores dados que el muñeco,\npero los dados son al azar: a veces vas a perder igual"
 goal = 3
 goal_counter = "clash_win"
 goal_count = 2
-done_message = "¡Bien! Ganar clashes también llena tu Emotion Bar.\nCuidado: los enemigos fuertes y los ataques imbloqueables tienen mejores dados"
+done_message = "¡Bien! Cuidado: los enemigos fuertes y los ataques\nimbloqueables tienen mejores dados"
 start_active = false
 remove_when_done = NodePath("../../Gate4")
 

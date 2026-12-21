@@ -13,7 +13,12 @@ extends CharacterBody2D
 @export var has_parry: bool = true
 @export var has_spear: bool = true
 @export var has_stagger_escape: bool = true        # dash out of a stagger, paying HP
-@export var has_ground_combo: bool = true          # off = Level Slash is a single hit (no 3-hit combo)
+# Upgrades: with these off, each move is its basic version (the one Gebura starts the game with).
+@export var has_ground_combo: bool = true          # off = "Ataque básico": single hit, no 3-hit combo (Level Slash)
+@export var has_full_spear: bool = true            # off = "Ataque dash": a single thrust instead of 3 (Spear)
+@export var has_full_focus_spirit: bool = true     # off = "Aura resistente": short, only reduces damage taken (Focus Spirit)
+@export var has_full_onrush: bool = true           # off = "Ataque embestida": one strike, no chain, can clash, not invulnerable (Onrush)
+@export var has_emotion_bar: bool = true           # off = the Emotion Bar doesn't exist yet (hidden, doesn't fill)
 @export_group("")
 
 # Movement tuning (exported so they can be tweaked from the Inspector while testing)
@@ -85,8 +90,13 @@ extends CharacterBody2D
 @export var focus_empowered_extra_duration: float = 4.0
 @export var focus_empowered_strength: int = 3      # like LoR's "gain 3 Strength": +1 to every clash roll
 @export var focus_empowered_cooldown_refund: float = 0.5  # fraction of the cooldown given back
+# Basic version ("Aura resistente"): shorter and it only cuts the damage Gebura takes
+@export var basic_focus_duration: float = 4.0
+@export var basic_focus_damage_reduction: float = 0.3          # takes 30% less damage
+@export var basic_focus_empowered_damage_reduction: float = 0.5  # 50% less after winning a clash while casting
+@export var basic_focus_empowered_extra_duration: float = 2.0
 
-# Onrush: Gebura drifts forward dragging her blade (you can steer it).
+# Onrush (blunt damage): Gebura drifts forward dragging her blade (you can steer it).
 # On contact she strikes, and if the strike connects she drifts again automatically, harder each time.
 @export var has_onrush: bool = true                # unlocked through the story; on for testing
 @export var onrush_drift_speed: float = 280.0
@@ -97,6 +107,8 @@ extends CharacterBody2D
 @export var onrush_damage_step: float = 0.25       # +25% damage for every chained strike
 @export var onrush_max_chain: int = 6
 @export var onrush_cooldown: float = 5.0
+# Basic version ("Ataque embestida"): its single strike can clash with these dice
+@export var basic_onrush_dice: Array = [[7, 13]]
 
 # Stagger escape ("botón de auxilio"): press dash while staggered to break free with a dash, paying HP.
 # It needs at least (low-HP Emotion threshold + cost) of max HP, so it never drops you into
@@ -220,29 +232,36 @@ const APPEARANCES = {
 # windup_pose is shown before active_start (empty = use the main pose from the start).
 # hitbox_offset is for facing right; it gets mirrored when facing left.
 const GROUND_COMBO = [
-	{"page": "Level Slash", "dice": [[5, 9], [5, 8]], "windup_pose": "", "pose": "slash", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
+	{"page": "Level Slash", "basic_page": "Ataque básico", "upgrade": "has_ground_combo", "damage_type": "slash",
+		"dice": [[5, 9], [5, 8]], "windup_pose": "", "pose": "slash", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
 		"damage": 10, "lunge": 80.0, "hitbox_offset": Vector2(24, -4), "hitbox_size": Vector2(40, 34)},
-	{"page": "Level Slash", "dice": [[5, 9], [5, 8]], "windup_pose": "", "pose": "pierce", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
+	{"page": "Level Slash", "damage_type": "slash", "dice": [[5, 9], [5, 8]], "windup_pose": "", "pose": "pierce", "duration": 0.30, "active_start": 0.06, "active_end": 0.14,
 		"damage": 10, "lunge": 100.0, "hitbox_offset": Vector2(30, -2), "hitbox_size": Vector2(52, 20)},
-	{"page": "Level Slash", "dice": [[5, 9], [5, 8]], "windup_pose": "blunt", "pose": "slash", "duration": 0.45, "active_start": 0.14, "active_end": 0.24,
+	{"page": "Level Slash", "damage_type": "slash", "dice": [[5, 9], [5, 8]], "windup_pose": "blunt", "pose": "slash", "duration": 0.45, "active_start": 0.14, "active_end": 0.24,
 		"damage": 20, "lunge": 160.0, "hitbox_offset": Vector2(26, -6), "hitbox_size": Vector2(48, 40)},
 ]
 
 # Upward slash (hold up + attack), on the ground or in the air
 # Wind up low (slash pose), then the blade goes up (blunt pose, or vertical_1 for Mimicry / E.G.O.)
-const UP_ATTACK = {"page": "Level Slash", "dice": [[5, 9], [5, 8]], "windup_pose": "slash", "pose": "blunt", "duration": 0.30, "active_start": 0.07, "active_end": 0.17,
+const UP_ATTACK = {"page": "Level Slash", "basic_page": "Ataque básico", "upgrade": "has_ground_combo", "damage_type": "slash", "dice": [[5, 9], [5, 8]], "windup_pose": "slash", "pose": "blunt", "duration": 0.30, "active_start": 0.07, "active_end": 0.17,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(4, -40), "hitbox_size": Vector2(44, 36),
 	"is_up_attack": true}
 
 # Spear: fast thrust forward that ignores gravity and goes through enemies
 # Startup (magic circle) -> rush forward -> three consecutive jabs, each one hitting again and harder.
-const SPEAR_ATTACK = {"page": "Spear", "dice": [[3, 8], [3, 7], [3, 7]], "windup_pose": "move", "pose": "pierce", "duration": 0.55, "active_start": 0.08, "active_end": 0.43,
+const SPEAR_ATTACK = {"page": "Spear", "damage_type": "pierce", "dice": [[3, 8], [3, 7], [3, 7]], "windup_pose": "move", "pose": "pierce", "duration": 0.55, "active_start": 0.08, "active_end": 0.43,
 	"damage": 6, "lunge": 0.0, "hitbox_offset": Vector2(34, -2), "hitbox_size": Vector2(64, 22),
 	"is_spear": true, "rush_start": 0.08, "rush_end": 0.2,
 	"jab_times": [0.12, 0.24, 0.36], "jab_damage": [6, 7, 8], "jab_active_time": 0.07}
 
+# Basic Spear ("Ataque dash"): same rush, but a single thrust
+const BASIC_DASH_ATTACK = {"page": "Ataque dash", "damage_type": "pierce", "dice": [[3, 8]], "windup_pose": "move", "pose": "pierce", "duration": 0.38, "active_start": 0.08, "active_end": 0.22,
+	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(34, -2), "hitbox_size": Vector2(64, 22),
+	"is_spear": true, "rush_start": 0.08, "rush_end": 0.2,
+	"jab_times": [0.12], "jab_damage": [10], "jab_active_time": 0.08}
+
 # Upstanding Slash: chainable air slash that keeps Gebura slightly suspended
-const UPSTANDING_SLASH = {"page": "Upstanding Slash", "dice": [[6, 10], [6, 9]], "windup_pose": "", "pose": "slash", "duration": 0.26, "active_start": 0.04, "active_end": 0.14,
+const UPSTANDING_SLASH = {"page": "Upstanding Slash", "damage_type": "slash", "dice": [[6, 10], [6, 9]], "windup_pose": "", "pose": "slash", "duration": 0.26, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(24, -6), "hitbox_size": Vector2(42, 38),
 	"is_upstanding": true}
 
@@ -250,26 +269,27 @@ const UPSTANDING_SLASH = {"page": "Upstanding Slash", "dice": [[6, 10], [6, 9]],
 # For now they are triggered with the debug keys; later they will need a full Rage Bar.
 # Vertical (based on Archived's "Goodbye"): dark windup with purple afterimages, a flurry of quick cuts,
 # then one huge finishing split with a beam across the screen. Hits use the same "jab" system as Spear.
-const GREATER_SPLIT_VERTICAL = {"page": "Greater Split: Vertical", "dice": [[20, 39]], "windup_pose": "", "pose": "idle", "duration": 1.3, "active_start": 0.3, "active_end": 1.0,
+const GREATER_SPLIT_VERTICAL = {"page": "Greater Split: Vertical", "damage_type": "slash", "dice": [[20, 39]], "windup_pose": "", "pose": "idle", "duration": 1.3, "active_start": 0.3, "active_end": 1.0,
 	"damage": 6, "lunge": 120.0, "hitbox_offset": Vector2(34, -20), "hitbox_size": Vector2(72, 80),
 	"frame_prefix": "vertical", "frame_time": 0.2,
 	"jab_times": [0.3, 0.38, 0.46, 0.54, 0.62, 0.85], "jab_damage": [6, 6, 6, 6, 6, 45], "jab_active_time": 0.07,
 	"afterimage_color": Color(0.55, 0.2, 0.85, 0.5), "afterimage_until": 0.7}
 # Horizontal (based on Archived): a long charge with the blade raised, then ONE enormous spinning cut
 # that hits everything around her (both sides) and knocks them down.
-const GREATER_SPLIT_HORIZONTAL = {"page": "Greater Split: Horizontal", "dice": [[28, 42]], "windup_pose": "blunt", "pose": "idle", "duration": 1.1, "active_start": 0.5, "active_end": 0.6,
+const GREATER_SPLIT_HORIZONTAL = {"page": "Greater Split: Horizontal", "damage_type": "slash", "dice": [[28, 42]], "windup_pose": "blunt", "pose": "idle", "duration": 1.1, "active_start": 0.5, "active_end": 0.6,
 	"damage": 50, "lunge": 0.0, "hitbox_offset": Vector2(0, -10), "hitbox_size": Vector2(640, 130),
 	"frame_prefix": "horizontal", "frame_time": 0.1,
 	"afterimage_color": Color(0.55, 0.2, 0.85, 0.45), "afterimage_until": 0.5, "knocks_up": true}
 
 # Diagonal plunge (down + attack in the air). Uses Spear's dice: it's a thrust.
-const DIVE_ATTACK = {"page": "Spear", "dice": [[3, 8], [3, 7]], "windup_pose": "move", "pose": "pierce",
+const DIVE_ATTACK = {"page": "Spear", "basic_page": "Picada", "upgrade": "has_full_spear", "damage_type": "pierce", "dice": [[3, 8], [3, 7]], "windup_pose": "move", "pose": "pierce",
 	"duration": 0.7, "active_start": 0.07, "active_end": 0.7,
 	"damage": 9, "lunge": 0.0, "hitbox_offset": Vector2(16, 18), "hitbox_size": Vector2(28, 28),
 	"is_dive": true}
 
-# Single attack while airborne (before Upstanding Slash is unlocked: one per jump) (one per jump until Upstanding Slash is unlocked)
-const AIR_ATTACK = {"page": "Upstanding Slash", "dice": [[6, 10], [6, 9]], "windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
+# Basic air attack ("Ataque aéreo"), before Upstanding Slash: one slash per press, no chaining and no floating,
+# but you can keep swinging as long as you haven't landed
+const AIR_ATTACK = {"page": "Ataque aéreo", "damage_type": "slash", "dice": [[6, 10], [6, 9]], "windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
 	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(22, 0), "hitbox_size": Vector2(40, 40)}
 
 @onready var visual: Node2D = $Visual
@@ -608,13 +628,13 @@ func handle_attack_input() -> void:
 			start_attack(UP_ATTACK)
 		else:
 			start_ground_step(1)
-	elif holding_up and has_up_attack and (has_upstanding_slash or not air_attack_used):
+	elif holding_up and has_up_attack:
 		air_attack_used = true
 		combo_step = 0
 		start_attack(UP_ATTACK)
 	elif has_upstanding_slash:
 		start_upstanding_slash()
-	elif not air_attack_used:
+	else:
 		air_attack_used = true
 		combo_step = 0
 		start_attack(AIR_ATTACK)
@@ -898,7 +918,7 @@ func start_spear() -> void:
 		spear_recharge_timer = spear_recharge_time
 	combo_step = 0
 	facing_direction = dash_direction
-	start_attack(SPEAR_ATTACK)
+	start_attack(SPEAR_ATTACK if has_full_spear else BASIC_DASH_ATTACK)
 	count_action("spear")
 	spear_jab_index = -1
 	spawn_spear_circle()
@@ -1520,12 +1540,12 @@ func update_focus(delta: float) -> void:
 func finish_focus(empowered: bool = false) -> void:
 	is_focusing = false
 	focus_empowered = empowered
-	focus_active_timer = focus_duration
+	focus_active_timer = focus_duration if has_full_focus_spirit else basic_focus_duration
 	focus_cooldown_timer = focus_cooldown
 	if empowered:
-		focus_active_timer += focus_empowered_extra_duration
+		focus_active_timer += focus_empowered_extra_duration if has_full_focus_spirit else basic_focus_empowered_extra_duration
 		focus_cooldown_timer *= 1.0 - focus_empowered_cooldown_refund
-		spawn_floating_text("¡FOCUS POTENCIADO!", Color(1.0, 0.75, 0.3))
+		spawn_floating_text("¡FOCUS POTENCIADO!" if has_full_focus_spirit else "¡AURA POTENCIADA!", Color(1.0, 0.75, 0.3))
 	play_focus_burst_effect()
 	start_focus_aura()
 	set_aura_empowered(empowered)
@@ -1547,15 +1567,26 @@ func set_aura_empowered(empowered: bool) -> void:
 		focus_aura_material.set_shader_parameter("dark_color", Color(0.42, 0.02, 0.03, 0.85))
 
 
+func get_focus_name() -> String:
+	return "Focus Spirit" if has_full_focus_spirit else "Aura resistente"
+
+
+# Fraction of incoming damage that gets through (the basic aura cuts it)
+func get_damage_taken_multiplier() -> float:
+	if focus_active_timer > 0 and not has_full_focus_spirit:
+		return 1.0 - (basic_focus_empowered_damage_reduction if focus_empowered else basic_focus_damage_reduction)
+	return 1.0
+
+
 func get_effective_strength() -> int:
-	if focus_empowered and focus_active_timer > 0:
+	if has_full_focus_spirit and focus_empowered and focus_active_timer > 0:
 		return strength + focus_empowered_strength
 	return strength
 
 
 func get_damage_multiplier() -> float:
 	var multiplier = 1.0
-	if focus_active_timer > 0:
+	if focus_active_timer > 0 and has_full_focus_spirit:
 		multiplier *= focus_empowered_damage_multiplier if focus_empowered else focus_damage_multiplier
 	if is_ego_active:
 		multiplier *= ego_damage_multiplier
@@ -1764,7 +1795,9 @@ func update_onrush(delta: float) -> void:
 			onrush_timer -= delta
 			if onrush_timer <= 0:
 				# The strike connected: drift again automatically, until the chain is maxed out
-				if onrush_chain < onrush_max_chain:
+				# (the basic version strikes only once)
+				var max_chain = onrush_max_chain if has_full_onrush else 1
+				if onrush_chain < max_chain:
 					start_onrush_drift()
 				else:
 					finish_onrush()
@@ -1776,6 +1809,12 @@ func update_onrush(delta: float) -> void:
 
 
 func update_onrush_drift(delta: float) -> void:
+	# The basic version can clash: an enemy swinging right now meets it
+	if not has_full_onrush:
+		try_start_clash_on_attack()
+		if is_clashing:
+			return
+
 	# Steer left / right while drifting
 	var input_direction = Input.get_axis("move_left", "move_right")
 	if input_direction != 0:
@@ -1949,6 +1988,9 @@ func is_clash_ready() -> bool:
 	# Focus Spirit clashes during its whole cast
 	if is_focusing:
 		return true
+	# The basic Onrush clashes while it drifts
+	if is_onrushing and not has_full_onrush and onrush_phase == OnrushPhase.DRIFT:
+		return true
 	if not is_attacking or not current_attack.has("dice"):
 		return false
 	return attack_timer <= current_attack["active_start"] + clash_window
@@ -1966,11 +2008,18 @@ func start_clash(enemy: Node2D) -> void:
 	clash_from_focus = is_focusing
 	if clash_from_focus:
 		my_dice = FOCUS_SPIRIT_DICE
-		clash_my_page = "Focus Spirit"
+		clash_my_page = get_focus_name()
 		is_focusing = false
+	elif is_onrushing:
+		# Basic Onrush: the drift turns into the clash
+		my_dice = basic_onrush_dice
+		clash_my_page = "Ataque embestida"
+		stop_onrush_trail()
+		onrush_mist.emitting = false
+		is_onrushing = false
 	else:
 		my_dice = current_attack["dice"]
-		clash_my_page = current_attack.get("page", "Ataque")
+		clash_my_page = get_page_name(current_attack)
 	var enemy_dice: Array = enemy.enter_clash()
 
 	# Gebura's own attack is replaced by the clash
@@ -1980,6 +2029,13 @@ func start_clash(enemy: Node2D) -> void:
 	is_blocking = false
 	hitbox_debug.visible = false
 	run_clash(my_dice, enemy_dice, enemy)
+
+
+# Name of the attack's page: the basic name until that move is upgraded
+func get_page_name(attack: Dictionary) -> String:
+	if attack.has("upgrade") and not get(attack["upgrade"]):
+		return attack.get("basic_page", attack.get("page", "Ataque"))
+	return attack.get("page", "Ataque")
 
 
 func is_block_die(die: Array) -> bool:
@@ -2100,6 +2156,7 @@ func enemy_clash_hit(enemy: Node2D, roll: int) -> void:
 
 
 func take_clash_damage(value: int) -> void:
+	value = int(round(value * get_damage_taken_multiplier()))
 	var hp_damage = int(ceil(value / 2.0))
 	hp = max(hp - hp_damage, 0)
 	time_without_damage = 0.0
@@ -2120,8 +2177,8 @@ func is_in_combat() -> bool:
 
 
 func add_emotion(amount: float) -> void:
-	# No filling while the E.G.O. is out: it is draining instead
-	if is_ego_active:
+	# No filling while the E.G.O. is out: it is draining instead (or if the bar isn't unlocked yet)
+	if is_ego_active or not has_emotion_bar:
 		return
 	emotion = min(emotion + amount, max_emotion)
 
@@ -2259,7 +2316,8 @@ func update_defense(delta: float) -> void:
 # guard_break: blocking this attack breaks the Stagger bar no matter how full it is.
 func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false) -> void:
 	# The dash and Onrush dodge everything (and nothing hits during a clash)
-	if is_dashing or is_onrushing or is_clashing:
+	# (the basic Onrush is not invulnerable)
+	if is_dashing or is_clashing or (is_onrushing and has_full_onrush):
 		return
 	if invulnerable_timer > 0 and not is_blocking:
 		return
@@ -2291,6 +2349,8 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	# After a stagger Gebura stays vulnerable for a while: hits do double damage
 	if vulnerable_timer > 0:
 		damage = int(damage * vulnerable_damage_multiplier)
+	# Basic aura ("Aura resistente"): less damage
+	damage = int(round(damage * get_damage_taken_multiplier()))
 
 	if is_blocking and hit_from_front:
 		# Blocked: no HP damage, everything goes to the Stagger bar

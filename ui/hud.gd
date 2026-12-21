@@ -18,6 +18,8 @@ var stagger_text: Label
 var emotion_bar: ProgressBar
 var emotion_text: Label
 var emotion_fill: StyleBoxFlat
+var emotion_title: Label
+var spear_label: Label
 var spear_pips: Array = []
 var spear_recharge_label: Label
 var abilities_label: Label
@@ -45,9 +47,10 @@ func _ready() -> void:
 	emotion_bar = emotion_row[0]
 	emotion_text = emotion_row[1]
 	emotion_fill = emotion_bar.get_theme_stylebox("fill")
+	emotion_title = emotion_row[2]
 
 	# Spear charges: small squares
-	var spear_label = make_label(root, "Spear", Vector2(LEFT, 42.0))
+	spear_label = make_label(root, "Spear", Vector2(LEFT, 42.0))
 	spear_label.size = Vector2(LABEL_WIDTH, 12)
 	for i in 3:
 		var pip = ColorRect.new()
@@ -97,7 +100,7 @@ func make_bar_row(parent: Control, title: String, y: float, color: Color) -> Arr
 	parent.add_child(bar)
 
 	var value_label = make_label(parent, "", Vector2(LEFT + LABEL_WIDTH + BAR_WIDTH + 5.0, y - 4.0))
-	return [bar, value_label]
+	return [bar, value_label, title_label]
 
 
 func _process(_delta: float) -> void:
@@ -131,6 +134,13 @@ func _process(_delta: float) -> void:
 
 
 func update_emotion_bar() -> void:
+	# Hidden until the Emotion Bar exists in the game
+	var shown = player.has_emotion_bar
+	emotion_bar.visible = shown
+	emotion_text.visible = shown
+	emotion_title.visible = shown
+	if not shown:
+		return
 	emotion_bar.max_value = player.max_emotion
 	emotion_bar.value = player.emotion
 
@@ -151,6 +161,7 @@ func update_emotion_bar() -> void:
 
 
 func update_spear_pips() -> void:
+	spear_label.text = "Spear" if player.has_full_spear else "Dash at."
 	for i in spear_pips.size():
 		var pip: ColorRect = spear_pips[i]
 		pip.visible = i < player.spear_max_charges
@@ -173,11 +184,11 @@ func update_abilities() -> void:
 	if player.has_focus_spirit:
 		if player.focus_active_timer > 0:
 			var empowered_text = " (potenciado)" if player.focus_empowered else ""
-			lines.append("Focus Spirit (Q): activo %.1fs%s" % [player.focus_active_timer, empowered_text])
+			lines.append("%s (Q): activo %.1fs%s" % [player.get_focus_name(), player.focus_active_timer, empowered_text])
 		else:
-			lines.append(cooldown_text("Focus Spirit", "Q", player.focus_cooldown_timer))
+			lines.append(cooldown_text(player.get_focus_name(), "Q", player.focus_cooldown_timer))
 	if player.has_onrush:
-		lines.append(cooldown_text("Onrush", "E", player.onrush_cooldown_timer))
+		lines.append(cooldown_text("Onrush" if player.has_full_onrush else "Ataque embestida", "E", player.onrush_cooldown_timer))
 	if player.is_ego_active:
 		lines.append(cooldown_text("Vertical", "1", player.vertical_cooldown_timer))
 		lines.append(cooldown_text("Horizontal", "2", player.horizontal_cooldown_timer))
