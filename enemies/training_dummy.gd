@@ -181,6 +181,13 @@ func hide_stagger_icon() -> void:
 	tween.chain().tween_callback(func(): stagger_icon.visible = false)
 
 
+# Called by Onrush: the strike knocks the target off its feet (here just a little hop)
+func knock_up() -> void:
+	var tween = create_tween()
+	tween.tween_property(body_rect, "position:y", -48.0 - 14.0, 0.12).set_ease(Tween.EASE_OUT)
+	tween.tween_property(body_rect, "position:y", -48.0, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BOUNCE)
+
+
 # Called by Gebura when she parries this dummy's attack
 func on_parried(push_direction: int) -> void:
 	# Each parry fills the dummy's own Stagger bar with the damage it tried to deal

@@ -65,16 +65,17 @@ extends CharacterBody2D
 @export var focus_cooldown: float = 14.0           # counted from the moment it is cast
 @export var focus_damage_multiplier: float = 1.3
 
-# Onrush: rush into the nearest enemy; every connected hit jumps to the next enemy and hits harder
+# Onrush: Gebura drifts forward dragging her blade (you can steer it).
+# On contact she strikes, and if the strike connects she drifts again automatically, harder each time.
 @export var has_onrush: bool = true                # unlocked through the story; on for testing
-@export var onrush_speed: float = 620.0
-@export var onrush_range: float = 200.0            # how far it looks for the first and the next targets
-@export var onrush_whiff_distance: float = 90.0    # rush distance when there is nobody to hit
+@export var onrush_drift_speed: float = 280.0
+@export var onrush_drift_time: float = 0.5         # how long a drift lasts if it doesn't touch anyone
+@export var onrush_turn_acceleration: float = 2400.0  # how fast you can turn the drift around
+@export var onrush_strike_time: float = 0.2
 @export var onrush_base_damage: int = 15
-@export var onrush_damage_step: float = 0.25       # +25% damage for every chained hit
+@export var onrush_damage_step: float = 0.25       # +25% damage for every chained strike
 @export var onrush_max_chain: int = 6
 @export var onrush_cooldown: float = 5.0
-@export var onrush_chain_same_target: bool = false # if on, it keeps bouncing on a lone enemy (for testing)
 
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
@@ -245,14 +246,15 @@ var focus_aura_material: ShaderMaterial
 var focus_aura_tween: Tween
 
 # Onrush state
+enum OnrushPhase { DRIFT, STRIKE, RECOVERY }
 var is_onrushing: bool = false
-var onrush_target: Node2D = null
-var onrush_destination: Vector2 = Vector2.ZERO
-var onrush_hit_targets: Array = []
+var onrush_phase: OnrushPhase = OnrushPhase.DRIFT
+var onrush_timer: float = 0.0
 var onrush_chain: int = 0
-var onrush_segment_timer: float = 0.0              # safety: a single rush can't last forever (walls)
-var onrush_recovery_timer: float = 0.0
+var onrush_ignored_targets: Array = []             # just-struck enemies, ignored until the hitbox leaves them
 var onrush_cooldown_timer: float = 0.0
+var onrush_trail: Line2D = null
+var onrush_mist: CPUParticles2D
 
 # Drop-through state
 var drop_through_timer: float = 0.0
@@ -263,6 +265,7 @@ func _ready() -> void:
 	hp = max_hp
 	stagger = starting_stagger
 	setup_focus_effects()
+	setup_onrush_effects()
 	spear_charges = spear_max_charges
 	set_pose("idle")
 	hitbox_debug.visible = false
@@ -893,103 +896,169 @@ func handle_onrush_input() -> void:
 func start_onrush() -> void:
 	is_onrushing = true
 	onrush_chain = 0
-	onrush_hit_targets.clear()
+	onrush_ignored_targets.clear()
 	onrush_cooldown_timer = onrush_cooldown
-
-	# First target: nearest enemy in front of Gebura (or anywhere close if nothing is in front)
-	var target = find_onrush_target(true)
-	if target == null:
-		target = find_onrush_target(false)
-
-	if target:
-		rush_towards(target)
-	else:
-		# Nobody around: a short rush forward that hits nothing
-		onrush_target = null
-		onrush_destination = global_position + Vector2(facing_direction * onrush_whiff_distance, 0)
-		onrush_segment_timer = 0.3
+	start_onrush_drift()
 
 
-func find_onrush_target(only_in_front: bool) -> Node2D:
-	var best: Node2D = null
-	var best_distance = onrush_range
-	for enemy in get_tree().get_nodes_in_group("enemies"):
-		if not onrush_chain_same_target and enemy in onrush_hit_targets:
-			continue
-		var to_enemy: Vector2 = enemy.global_position - global_position
-		if only_in_front and sign(to_enemy.x) != facing_direction:
-			continue
-		if abs(to_enemy.y) > 80:
-			continue
-		var distance = to_enemy.length()
-		if distance < best_distance:
-			best_distance = distance
-			best = enemy
-	return best
+func start_onrush_drift() -> void:
+	onrush_phase = OnrushPhase.DRIFT
+	onrush_timer = onrush_drift_time
+	velocity = Vector2(facing_direction * onrush_drift_speed, 0)
 
+	# Contact hitbox right in front of her
+	hitbox_shape.shape.size = Vector2(30, 36)
+	hitbox_debug.visible = false
 
-func rush_towards(target: Node2D) -> void:
-	onrush_target = target
-	var direction = 1 if target.global_position.x > global_position.x else -1
-	facing_direction = direction
-	# Go through the enemy and stop a bit past it, at body height
-	onrush_destination = Vector2(target.global_position.x + direction * 24, target.global_position.y - 23)
-	onrush_segment_timer = 0.4
+	start_onrush_trail()
+	onrush_mist.emitting = true
 
 
 func update_onrush(delta: float) -> void:
-	# Short pause after the last hit before control comes back
-	if onrush_recovery_timer > 0:
-		velocity = Vector2.ZERO
-		onrush_recovery_timer -= delta
-		if onrush_recovery_timer <= 0:
-			is_onrushing = false
-		return
-
-	var to_destination = onrush_destination - global_position
-	var step = onrush_speed * delta
-	onrush_segment_timer -= delta
-
-	# Trail of afterimages while rushing
-	dash_ghost_timer -= delta
-	if dash_ghost_timer <= 0:
-		spawn_dash_ghost()
-		dash_ghost_timer = dash_ghost_interval
-
-	if to_destination.length() <= step or onrush_segment_timer <= 0:
-		velocity = Vector2.ZERO
-		arrive_onrush_segment()
-	else:
-		velocity = to_destination.normalized() * onrush_speed
+	match onrush_phase:
+		OnrushPhase.DRIFT:
+			update_onrush_drift(delta)
+		OnrushPhase.STRIKE:
+			velocity.x = move_toward(velocity.x, 0, attack_friction * delta)
+			velocity.y = 0
+			onrush_timer -= delta
+			if onrush_timer <= 0:
+				# The strike connected: drift again automatically, until the chain is maxed out
+				if onrush_chain < onrush_max_chain:
+					start_onrush_drift()
+				else:
+					finish_onrush()
+		OnrushPhase.RECOVERY:
+			velocity = Vector2.ZERO
+			onrush_timer -= delta
+			if onrush_timer <= 0:
+				is_onrushing = false
 
 
-func arrive_onrush_segment() -> void:
-	if onrush_target == null or not is_instance_valid(onrush_target):
-		finish_onrush()
-		return
+func update_onrush_drift(delta: float) -> void:
+	# Steer left / right while drifting
+	var input_direction = Input.get_axis("move_left", "move_right")
+	if input_direction != 0:
+		facing_direction = sign(input_direction)
+	velocity.x = move_toward(velocity.x, facing_direction * onrush_drift_speed, onrush_turn_acceleration * delta)
+	velocity.y = 0
+	attack_hitbox.position = Vector2(facing_direction * 16, 0)
 
-	# Hit the target; every link of the chain hits harder
-	onrush_chain += 1
-	onrush_hit_targets.append(onrush_target)
-	var damage = onrush_base_damage * (1.0 + onrush_damage_step * (onrush_chain - 1)) * get_damage_multiplier()
-	if onrush_target.has_method("take_hit"):
-		onrush_target.take_hit(int(round(damage)), facing_direction)
-	spawn_effect_circle(Color(1.0, 0.2, 0.1, 0.8), 0.2, 0.9, 0.2, false)
-	hitstop(hitstop_duration)
+	update_onrush_trail()
 
-	# Keep going if there is someone else in range
-	if onrush_chain < onrush_max_chain:
-		var next_target = find_onrush_target(false)
-		if next_target:
-			rush_towards(next_target)
+	# Forget enemies we struck once the hitbox has left them
+	var overlapping = attack_hitbox.get_overlapping_areas()
+	onrush_ignored_targets = onrush_ignored_targets.filter(func(area): return area in overlapping)
+
+	for area in overlapping:
+		if area in onrush_ignored_targets:
+			continue
+		if area.get_parent().has_method("take_hit"):
+			start_onrush_strike(overlapping)
 			return
 
-	finish_onrush()
+	onrush_timer -= delta
+	if onrush_timer <= 0:
+		# Touched nobody: the Onrush ends here
+		finish_onrush()
+
+
+func start_onrush_strike(overlapping: Array) -> void:
+	onrush_phase = OnrushPhase.STRIKE
+	onrush_timer = onrush_strike_time
+	onrush_chain += 1
+	stop_onrush_trail()
+	onrush_mist.emitting = false
+
+	# Every link of the chain hits harder
+	var damage = onrush_base_damage * (1.0 + onrush_damage_step * (onrush_chain - 1)) * get_damage_multiplier()
+	for area in overlapping:
+		if area in onrush_ignored_targets:
+			continue
+		var target = area.get_parent()
+		if target.has_method("take_hit"):
+			target.take_hit(int(round(damage)), facing_direction)
+			if target.has_method("knock_up"):
+				target.knock_up()
+			onrush_ignored_targets.append(area)
+
+	# Small step forward with the strike, red burst and sparks where the blade lands
+	velocity.x = facing_direction * 90.0
+	spawn_effect_circle(Color(1.0, 0.15, 0.08, 0.9), 0.3, 1.4, 0.25, false)
+	spawn_sparks(Color(1.0, 0.25, 0.15), 10)
+	hitstop(hitstop_duration)
 
 
 func finish_onrush() -> void:
-	onrush_target = null
-	onrush_recovery_timer = 0.2
+	stop_onrush_trail()
+	onrush_mist.emitting = false
+	onrush_phase = OnrushPhase.RECOVERY
+	onrush_timer = 0.2
+
+
+# --- Onrush visuals: red streak along the floor where the blade drags, plus red mist ---
+
+func setup_onrush_effects() -> void:
+	onrush_mist = CPUParticles2D.new()
+	onrush_mist.emitting = false
+	onrush_mist.local_coords = false               # the mist stays where it was left
+	onrush_mist.amount = 30
+	onrush_mist.lifetime = 0.5
+	onrush_mist.texture = make_soft_circle_texture(32, Color.WHITE, Color(1, 1, 1, 0))
+	onrush_mist.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	onrush_mist.position = Vector2(0, 14)
+	onrush_mist.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	onrush_mist.emission_rect_extents = Vector2(8, 6)
+	onrush_mist.direction = Vector2(0, -1)
+	onrush_mist.spread = 60.0
+	onrush_mist.gravity = Vector2.ZERO
+	onrush_mist.initial_velocity_min = 5.0
+	onrush_mist.initial_velocity_max = 20.0
+	onrush_mist.scale_amount_min = 0.4
+	onrush_mist.scale_amount_max = 0.9
+	var mist_colors = Gradient.new()
+	mist_colors.set_color(0, Color(0.9, 0.05, 0.05, 0.7))
+	mist_colors.set_color(1, Color(0.5, 0.0, 0.0, 0.0))
+	onrush_mist.color_ramp = mist_colors
+	add_child(onrush_mist)
+
+
+func start_onrush_trail() -> void:
+	stop_onrush_trail()
+	onrush_trail = Line2D.new()
+	onrush_trail.width = 7.0
+	onrush_trail.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	onrush_trail.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	onrush_trail.end_cap_mode = Line2D.LINE_CAP_ROUND
+	# Thin and faded at the tail, thick and bright at Gebura's blade
+	var taper = Curve.new()
+	taper.add_point(Vector2(0, 0.1))
+	taper.add_point(Vector2(1, 1))
+	onrush_trail.width_curve = taper
+	var colors = Gradient.new()
+	colors.set_color(0, Color(0.6, 0.0, 0.0, 0.0))
+	colors.set_color(1, Color(1.0, 0.15, 0.1, 0.95))
+	onrush_trail.gradient = colors
+	get_parent().add_child(onrush_trail)
+
+
+func update_onrush_trail() -> void:
+	if onrush_trail == null:
+		return
+	# The blade drags low, near her feet
+	onrush_trail.add_point(global_position + Vector2(-facing_direction * 6, 14))
+	while onrush_trail.get_point_count() > 24:
+		onrush_trail.remove_point(0)
+
+
+func stop_onrush_trail() -> void:
+	if onrush_trail == null:
+		return
+	var old_trail = onrush_trail
+	onrush_trail = null
+	var tween = old_trail.create_tween()
+	tween.tween_property(old_trail, "modulate:a", 0.0, 0.3)
+	tween.tween_callback(old_trail.queue_free)
 
 
 # ---------- Block, Stagger and taking damage ----------
@@ -1245,7 +1314,7 @@ func update_visuals() -> void:
 		return
 
 	if is_onrushing:
-		set_pose("pierce" if onrush_recovery_timer <= 0 else "slash")
+		set_pose("move" if onrush_phase == OnrushPhase.DRIFT else "slash")
 		return
 
 	if is_attacking and current_attack.has("frame_prefix"):
