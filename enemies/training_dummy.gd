@@ -32,6 +32,11 @@ extends Node2D
 @export var staggered_damage_multiplier: float = 2.0  # takes extra damage while staggered (like LoR)
 @export var vulnerable_duration: float = 12.0       # the extra damage lasts this long after the stagger starts
 
+# Damage types (slash, pierce, blunt): how much of each one this dummy takes. A missing type = normal damage.
+# Example: {"slash": 0.0, "pierce": 0.0, "blunt": 1.0} = only blunt hurts it.
+@export var damage_multipliers: Dictionary = {}
+@export var max_hp: int = 0                         # 0 = can't die (training dummy); more = it breaks at that much damage
+
 enum AttackState { WAITING, WINDUP, ACTIVE, CLASHING }
 
 var total_damage: int = 0
@@ -48,6 +53,7 @@ var time_since_parried: float = 0.0
 var is_staggered: bool = false
 var staggered_timer: float = 0.0
 var vulnerable_timer: float = 0.0
+var is_dead: bool = false
 var stagger_icon_tween: Tween
 
 const STAGGER_ICON_SCALE = 0.35
@@ -83,6 +89,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if is_dead:
+		return
 	# Frozen while a clash plays out (Gebura's script runs the sequence)
 	if attack_state == AttackState.CLASHING:
 		return
@@ -343,6 +351,8 @@ func hide_stagger_icon() -> void:
 
 # Called by Onrush: the strike knocks the target off its feet (here just a little hop)
 func knock_up() -> void:
+	if is_dead:
+		return
 	var tween = create_tween()
 	tween.tween_property(body_rect, "position:y", -48.0 - 14.0, 0.12).set_ease(Tween.EASE_OUT)
 	tween.tween_property(body_rect, "position:y", -48.0, 0.22).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_BOUNCE)
@@ -371,7 +381,16 @@ func on_parried(push_direction: int) -> void:
 	shake(push_direction)
 
 
-func take_hit(damage: int, from_direction: int) -> void:
+func take_hit(damage: int, from_direction: int, damage_type: String = "") -> void:
+	if is_dead:
+		return
+	# Damage type: some enemies shrug off certain types completely
+	var type_multiplier = float(damage_multipliers.get(damage_type, 1.0))
+	if type_multiplier <= 0.0:
+		shake(from_direction)
+		spawn_floating_label("INMUNE", Color(0.7, 0.7, 0.75))
+		return
+	damage = int(round(damage * type_multiplier))
 	# Staggered enemies take extra damage, and it lasts a while after they recover
 	var is_vulnerable = is_staggered or vulnerable_timer > 0
 	if is_vulnerable:
@@ -382,10 +401,19 @@ func take_hit(damage: int, from_direction: int) -> void:
 	flash()
 	shake(from_direction)
 	spawn_damage_number(damage, is_vulnerable)
+	if max_hp > 0 and total_damage >= max_hp:
+		die()
 
 
 func update_label() -> void:
 	var text = "Golpes: %d\nDaño: %d\nStagger: %d/%d" % [hit_count, total_damage, int(stagger), int(max_stagger)]
+	# Which damage types hurt it (only shown when it has resistances)
+	if not damage_multipliers.is_empty():
+		var weak_to = []
+		for damage_type in ["slash", "pierce", "blunt"]:
+			if float(damage_multipliers.get(damage_type, 1.0)) > 0.0:
+				weak_to.append(damage_type.capitalize())
+		text += "\nSolo le hace daño: %s" % ", ".join(weak_to)
 	if is_staggered:
 		text += "\n¡STAGGER!"
 	elif vulnerable_timer > 0:
@@ -413,6 +441,39 @@ func shake(from_direction: int) -> void:
 	var tween = create_tween()
 	tween.tween_property(body_rect, "position:x", base_x + 4.0 * from_direction, 0.04)
 	tween.tween_property(body_rect, "position:x", base_x, 0.08)
+
+
+func die() -> void:
+	is_dead = true
+	stop_warning_flash()
+	attack_debug.visible = false
+	$Hurtbox.set_deferred("monitorable", false)
+	$Hurtbox.set_deferred("monitoring", false)
+	# Tell Gebura (the tutorial counts kills)
+	var player = get_tree().get_first_node_in_group("player")
+	if player and player.has_method("count_action"):
+		player.count_action("kill")
+	spawn_floating_label("¡ROTO!", Color(1.0, 0.6, 0.3))
+	# Tip over and fade away
+	var tween = create_tween().set_parallel(true)
+	tween.tween_property(self, "rotation_degrees", 90.0 * sign(scale.x if scale.x != 0 else 1.0), 0.35)
+	tween.tween_property(self, "modulate:a", 0.0, 0.5)
+	tween.chain().tween_callback(queue_free)
+
+
+func spawn_floating_label(text: String, color: Color) -> void:
+	var label = Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0))
+	label.add_theme_constant_override("outline_size", 3)
+	label.position = Vector2(-20.0, -62.0)
+	add_child(label)
+	var tween = create_tween().set_parallel(true)
+	tween.tween_property(label, "position:y", label.position.y - 20.0, 0.6)
+	tween.tween_property(label, "modulate:a", 0.0, 0.6)
+	tween.chain().tween_callback(label.queue_free)
 
 
 func spawn_damage_number(damage: int, is_critical: bool = false) -> void:

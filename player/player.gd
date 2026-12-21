@@ -392,6 +392,7 @@ var action_counters: Dictionary = {}
 var is_clashing: bool = false
 var clash_enemy: Node2D = null
 var clash_my_page: String = ""
+var clash_damage_type: String = "slash"   # damage type of Gebura's page in the current clash
 var clash_ui: CanvasLayer = null
 var clash_from_focus: bool = false
 
@@ -773,7 +774,7 @@ func check_hits() -> void:
 			if current_attack.has("jab_times") and spear_jab_index >= 0:
 				base_damage = current_attack["jab_damage"][spear_jab_index]
 			var damage = int(round(base_damage * get_damage_multiplier()))
-			target.take_hit(damage, facing_direction)
+			target.take_hit(damage, facing_direction, current_attack.get("damage_type", "slash"))
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
 			count_action("hit")
 			if not is_on_floor():
@@ -1891,7 +1892,7 @@ func start_onrush_strike(overlapping: Array) -> void:
 			continue
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
-			target.take_hit(int(round(damage)), facing_direction)
+			target.take_hit(int(round(damage)), facing_direction, "blunt")   # Onrush is blunt damage
 			mark_in_combat()
 			add_emotion(emotion_gain_strong_hit)
 			if target.has_method("knock_up"):
@@ -2044,17 +2045,20 @@ func start_clash(enemy: Node2D) -> void:
 	if clash_from_focus:
 		my_dice = FOCUS_SPIRIT_DICE
 		clash_my_page = get_focus_name()
+		clash_damage_type = "slash"
 		is_focusing = false
 	elif is_onrushing:
 		# Basic Onrush: the drift turns into the clash
 		my_dice = basic_onrush_dice
 		clash_my_page = "Ataque embestida"
+		clash_damage_type = "blunt"
 		stop_onrush_trail()
 		onrush_mist.emitting = false
 		is_onrushing = false
 	else:
 		my_dice = current_attack["dice"]
 		clash_my_page = get_page_name(current_attack)
+		clash_damage_type = current_attack.get("damage_type", "slash")
 	var enemy_dice: Array = enemy.enter_clash()
 
 	# Gebura's own attack is replaced by the clash
@@ -2180,7 +2184,7 @@ func run_clash(my_dice: Array, enemy_dice: Array, enemy: Node2D) -> void:
 func gebura_clash_hit(enemy: Node2D, roll: int, pair_number: int) -> void:
 	set_pose("slash" if pair_number % 2 == 0 else "pierce")
 	var damage = int(round(roll * get_damage_multiplier()))
-	enemy.take_hit(damage, facing_direction)
+	enemy.take_hit(damage, facing_direction, clash_damage_type)
 	spawn_hit_impact(enemy.global_position + Vector2(0, -24))
 
 

@@ -23,7 +23,7 @@ size = Vector2(20, 360)
 size = Vector2(20, 360)
 
 [sub_resource type="RectangleShape2D" id="Shape_Ceiling"]
-size = Vector2(11450, 20)
+size = Vector2(12000, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_LowBlock"]
 size = Vector2(44, 36)
@@ -65,17 +65,17 @@ size = Vector2(40, 80)
 size = Vector2(40, 160)
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor4"]
-size = Vector2(3600, 20)
+size = Vector2(4150, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_Gate"]
 size = Vector2(20, 320)
 
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
-level_width = 11450.0
+level_width = 12000.0
 
 [node name="Background" type="ColorRect" parent="."]
-offset_right = 11450.0
+offset_right = 12000.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.13, 0.11, 0.12, 1)
@@ -545,7 +545,7 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(11440, 180)
+position = Vector2(11990, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
 shape = SubResource("Shape_WallRight")
@@ -559,15 +559,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
-position = Vector2(5725.0, 10)
+position = Vector2(6000.0, 10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
 shape = SubResource("Shape_Ceiling")
 
 [node name="ColorRect" type="ColorRect" parent="Ceiling"]
-offset_left = -5725.0
+offset_left = -6000.0
 offset_top = -10.0
-offset_right = 5725.0
+offset_right = 6000.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -765,15 +765,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Floor4" type="StaticBody2D" parent="."]
-position = Vector2(9650.0, 350.0)
+position = Vector2(9925.0, 350.0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor4"]
 shape = SubResource("Shape_Floor4")
 
 [node name="ColorRect" type="ColorRect" parent="Floor4"]
-offset_left = -1800.0
+offset_left = -2075.0
 offset_top = -10.0
-offset_right = 1800.0
+offset_right = 2075.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -1056,11 +1056,24 @@ start_active = false
 player_settings = {"vulnerable_timer": 0.0}
 remove_when_done = NodePath("../../Gate5")
 
+[node name="OnrushPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(11220, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(440, 200)
+message = "Ataque embestida: apretá {onrush} para salir embistiendo (podés girar mientras avanzás).\nHay 3 tipos de daño: slash, pierce y blunt, y algunos enemigos son débiles a uno.\nEstos solo reciben daño blunt: probá tu ataque embestida"
+goal = 3
+goal_counter = "kill"
+goal_count = 2
+done_message = "¡Bien! Fijate qué daño le hace más a cada enemigo y usá los movimientos que te convengan"
+unlock_on_enter = PackedStringArray("has_onrush:Ataque embestida")
+player_settings = {"onrush_cooldown": 1.5}
+remove_when_done = NodePath("../../Gate6")
+
 [node name="EndPrompt" type="Area2D" parent="Prompts"]
-position = Vector2(11200, 260)
+position = Vector2(11750, 260)
 script = ExtResource("3_prompt")
 area_size = Vector2(240, 200)
-message = "Fin de la sección del aura resistente\n(próximamente: más secciones)"
+message = "Fin de la sección del ataque embestida\n(próximamente: más secciones)"
 
 [node name="AttackDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(4300, 340)
@@ -1156,6 +1169,20 @@ offset_bottom = 160.0
 mouse_filter = 2
 color = Color(0.55, 0.2, 0.2, 1)
 
+[node name="Gate6" type="StaticBody2D" parent="."]
+position = Vector2(11520, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Gate6"]
+shape = SubResource("Shape_Gate")
+
+[node name="ColorRect" type="ColorRect" parent="Gate6"]
+offset_left = -10.0
+offset_top = -160.0
+offset_right = 10.0
+offset_bottom = 160.0
+mouse_filter = 2
+color = Color(0.55, 0.2, 0.2, 1)
+
 [node name="BlockDummy" parent="." instance=ExtResource("5_dummy")]
 position = Vector2(8580, 340)
 allow_debug_toggle = false
@@ -1191,3 +1218,15 @@ spare_staggered_player = true
 attack_range = 90.0
 attack_interval = 2.0
 clash_dice = [[0, 0], [0, 0]]
+
+[node name="BluntDummy1" parent="." instance=ExtResource("5_dummy")]
+position = Vector2(11300, 340)
+allow_debug_toggle = false
+damage_multipliers = {"slash": 0.0, "pierce": 0.0, "blunt": 1.0}
+max_hp = 1
+
+[node name="BluntDummy2" parent="." instance=ExtResource("5_dummy")]
+position = Vector2(11420, 340)
+allow_debug_toggle = false
+damage_multipliers = {"slash": 0.0, "pierce": 0.0, "blunt": 1.0}
+max_hp = 1
