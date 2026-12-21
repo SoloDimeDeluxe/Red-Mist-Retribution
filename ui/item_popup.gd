@@ -4,7 +4,7 @@ extends CanvasLayer
 # "New item!" screen: the game pauses and the item appears in the middle with a shine.
 #
 #     await ItemPopup.show_item(get_tree(), item)
-# item = {"id": "...", "image": "res://...", "name_es": "...", "name_en": "...",
+# item = {"id": "...", "image": "res://...", "image_en": "res://... (optional)", "name_es": "...", "name_en": "...",
 #         "desc_es": "...", "desc_en": "..."}
 
 signal finished
@@ -67,7 +67,11 @@ func build() -> void:
 	title.create_tween().tween_property(title, "modulate:a", 1.0, 0.4).set_delay(0.15)
 
 	# The item itself, popping in
-	var texture: Texture2D = load(item.get("image", ""))
+	# English version of the picture if there is one (e.g. the license card with English text)
+	var image_path: String = item.get("image", "")
+	if not spanish and item.get("image_en", "") != "":
+		image_path = item["image_en"]
+	var texture: Texture2D = load(image_path)
 	var card = TextureRect.new()
 	card.texture = texture
 	card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
