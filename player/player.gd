@@ -41,8 +41,8 @@ extends CharacterBody2D
 # Health and Stagger
 @export var max_hp: int = 100
 @export var max_stagger: float = 100.0
-@export var stagger_decay_delay: float = 2.5       # seconds without being hit before the bar drains
-@export var stagger_decay_rate: float = 8.0        # stagger points drained per second
+@export var stagger_decay_delay: float = 1.0       # seconds without being hit (and not blocking) before the bar drains
+@export var stagger_decay_rate: float = 20.0       # stagger points drained per second
 @export var staggered_duration: float = 1.2        # how long Gebura is stunned when the bar breaks
 @export var hurt_duration: float = 0.3             # hitstun after an unblocked hit
 @export var invulnerability_time: float = 0.6      # i-frames after taking HP damage
@@ -608,9 +608,14 @@ func handle_block_input() -> void:
 
 
 func update_defense(delta: float) -> void:
-	time_since_hit += delta
+	# The recovery countdown only runs while NOT blocking:
+	# holding block keeps the Stagger bar where it is
+	if is_blocking:
+		time_since_hit = 0.0
+	else:
+		time_since_hit += delta
 
-	# Stagger drains on its own after a moment without being hit
+	# Stagger drains on its own after a moment without being hit or blocking
 	if time_since_hit >= stagger_decay_delay and stagger > 0:
 		stagger = max(stagger - stagger_decay_rate * delta, 0.0)
 
