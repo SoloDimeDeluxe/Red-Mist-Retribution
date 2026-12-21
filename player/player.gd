@@ -152,8 +152,10 @@ const GROUND_COMBO = [
 ]
 
 # Upward slash (hold up + attack), on the ground or in the air
-const UP_ATTACK = {"windup_pose": "", "pose": "blunt", "duration": 0.30, "active_start": 0.05, "active_end": 0.15,
-	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(4, -40), "hitbox_size": Vector2(44, 36)}
+# Wind up low (slash pose), then the blade goes up (blunt pose, or vertical_1 for Mimicry / E.G.O.)
+const UP_ATTACK = {"windup_pose": "slash", "pose": "blunt", "duration": 0.30, "active_start": 0.07, "active_end": 0.17,
+	"damage": 10, "lunge": 0.0, "hitbox_offset": Vector2(4, -40), "hitbox_size": Vector2(44, 36),
+	"is_up_attack": true}
 
 # Spear: fast thrust forward that ignores gravity and goes through enemies
 # Startup (magic circle) -> rush forward -> three consecutive jabs, each one hitting again and harder.
@@ -521,6 +523,9 @@ func update_attack(delta: float) -> void:
 		elif current_attack.get("is_upstanding", false):
 			attack_effect_spawned = true
 			spawn_upstanding_effect(air_slash_count)
+		elif current_attack.get("is_up_attack", false):
+			attack_effect_spawned = true
+			spawn_up_attack_effect()
 	hitbox_debug.visible = is_active and show_attack_debug
 	if is_active:
 		check_hits()
@@ -715,14 +720,15 @@ func make_crescent_polygon(radius: float, thickness: float, half_angle_degrees: 
 	return polygon
 
 
-func spawn_crescent(radius: float, thickness: float, tilt_degrees: float, duration: float) -> void:
+func spawn_crescent(radius: float, thickness: float, tilt_degrees: float, duration: float,
+		half_angle: float = 75.0, offset: Vector2 = Vector2(6, -2)) -> void:
 	# Dark layer under a bright red one, like the layered arcs in the GIF
 	var slash = Node2D.new()
-	slash.position = global_position + Vector2(facing_direction * 6, -2)
+	slash.position = global_position + Vector2(facing_direction * offset.x, offset.y)
 	slash.scale = Vector2(facing_direction * 0.8, 0.8)
 	slash.rotation_degrees = tilt_degrees * facing_direction
-	slash.add_child(make_crescent_polygon(radius + 3, thickness + 4, 80, Color(0.12, 0.0, 0.02, 0.9)))
-	slash.add_child(make_crescent_polygon(radius, thickness, 75, Color(1.0, 0.1, 0.08, 0.95)))
+	slash.add_child(make_crescent_polygon(radius + 3, thickness + 4, half_angle + 5, Color(0.12, 0.0, 0.02, 0.9)))
+	slash.add_child(make_crescent_polygon(radius, thickness, half_angle, Color(1.0, 0.1, 0.08, 0.95)))
 	get_parent().add_child(slash)
 
 	var tween = slash.create_tween().set_parallel(true)
@@ -850,6 +856,31 @@ func spawn_upstanding_effect(slash_number: int) -> void:
 		# Rising arc
 		spawn_crescent(34.0, 8.0, -55.0, 0.2)
 		spawn_mimicry_eye(front + Vector2(randf_range(-8, 8), randf_range(-20, 0)))
+
+
+# --- Upward attack visuals: a narrow, quick crescent over her head and blood flying up ---
+
+func spawn_up_attack_effect() -> void:
+	# Narrower and faster than Upstanding Slash's big arc, so they don't look alike
+	spawn_crescent(30.0, 5.0, -90.0, 0.14, 45.0, Vector2(2, -14))
+	spawn_mimicry_eye(global_position + Vector2(facing_direction * randf_range(-6, 10), randf_range(-52, -40)))
+
+	var blood = CPUParticles2D.new()
+	blood.one_shot = true
+	blood.explosiveness = 0.85
+	blood.amount = 10
+	blood.lifetime = 0.5
+	blood.texture = make_soft_circle_texture(8, Color.WHITE, Color(1, 1, 1, 0))
+	blood.direction = Vector2(0, -1)
+	blood.spread = 25.0
+	blood.gravity = Vector2(0, 320)
+	blood.initial_velocity_min = 90.0
+	blood.initial_velocity_max = 150.0
+	blood.color = Color(0.85, 0.05, 0.05)
+	get_parent().add_child(blood)
+	blood.global_position = global_position + Vector2(0, -30)
+	blood.emitting = true
+	blood.finished.connect(blood.queue_free)
 
 
 func spawn_hit_impact(world_position: Vector2) -> void:
@@ -1664,6 +1695,9 @@ func update_visuals() -> void:
 		var windup_pose: String = current_attack["windup_pose"]
 		if windup_pose != "" and attack_timer < current_attack["active_start"]:
 			set_pose(windup_pose)
+		elif current_attack.get("is_up_attack", false) and APPEARANCES[appearance].has("vertical_1"):
+			# Mimicry and E.G.O. have a pose with the blade pointing straight up
+			set_pose("vertical_1")
 		else:
 			set_pose(current_attack["pose"])
 		return
