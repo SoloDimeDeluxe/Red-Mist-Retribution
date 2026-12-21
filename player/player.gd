@@ -58,6 +58,13 @@ extends CharacterBody2D
 # Assist options (accessibility / testing)
 @export var auto_parry: bool = false               # every blocked hit from the front counts as a parry
 
+# Focus Spirit: short cast, then a temporary damage buff with a red aura
+@export var has_focus_spirit: bool = true          # unlocked through the story; on for testing
+@export var focus_cast_time: float = 0.5           # Gebura stands still while focusing
+@export var focus_duration: float = 8.0            # how long the buff lasts
+@export var focus_cooldown: float = 14.0           # counted from the moment it is cast
+@export var focus_damage_multiplier: float = 1.3
+
 # Testing helpers for the Stagger bar
 @export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
 @export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
@@ -214,6 +221,17 @@ var parry_lockout_timer: float = 0.0
 var parry_pose_timer: float = 0.0                  # shows the parry pose for a moment
 var consecutive_parries: int = 0
 
+# Focus Spirit state
+var is_focusing: bool = false                      # casting (can't act)
+var focus_cast_timer: float = 0.0
+var focus_active_timer: float = 0.0                # > 0 while the buff is on
+var focus_cooldown_timer: float = 0.0
+
+# Focus Spirit effect nodes (built in code, see setup_focus_effects)
+var focus_aura_particles: CPUParticles2D
+var focus_glow: Sprite2D
+var focus_glow_tween: Tween
+
 # Drop-through state
 var drop_through_timer: float = 0.0
 
@@ -222,6 +240,7 @@ func _ready() -> void:
 	add_to_group("player")
 	hp = max_hp
 	stagger = starting_stagger
+	setup_focus_effects()
 	spear_charges = spear_max_charges
 	set_pose("idle")
 	hitbox_debug.visible = false
@@ -243,6 +262,7 @@ func _physics_process(delta: float) -> void:
 			apply_gravity(delta)
 			handle_debug_input()
 			handle_block_input()
+			handle_focus_input()
 			if not is_blocking:
 				handle_attack_input()
 			if is_attacking:
@@ -281,6 +301,11 @@ func apply_gravity(delta: float) -> void:
 
 
 func handle_horizontal_movement(delta: float) -> void:
+	# Standing still while focusing
+	if is_focusing:
+		velocity.x = move_toward(velocity.x, 0, friction * delta)
+		return
+
 	# Blocking plants Gebura in place
 	if is_blocking:
 		velocity.x = move_toward(velocity.x, 0, friction * delta)
@@ -323,8 +348,8 @@ func handle_jump(delta: float) -> void:
 	else:
 		jump_buffer_timer -= delta
 
-	# Can't jump in the middle of a ground attack or while blocking (the buffer keeps the press)
-	if (is_attacking or is_blocking) and is_on_floor():
+	# Can't jump in the middle of a ground attack, while blocking or focusing (the buffer keeps the press)
+	if (is_attacking or is_blocking or is_focusing) and is_on_floor():
 		return
 
 	# Pressing down while standing on a one-way platform drops through it
@@ -369,7 +394,7 @@ func handle_debug_input() -> void:
 
 
 func handle_attack_input() -> void:
-	if not Input.is_action_just_pressed("attack"):
+	if is_focusing or not Input.is_action_just_pressed("attack"):
 		return
 
 	if is_attacking:
@@ -482,7 +507,8 @@ func check_hits() -> void:
 		# Hurtboxes are direct children of whatever can be hit
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
-			target.take_hit(current_attack["damage"], facing_direction)
+			var damage = int(round(current_attack["damage"] * get_damage_multiplier()))
+			target.take_hit(damage, facing_direction)
 			apply_hitstop()
 
 
@@ -498,6 +524,8 @@ func apply_hitstop() -> void:
 func update_timers(delta: float) -> void:
 	if dash_cooldown_timer > 0:
 		dash_cooldown_timer -= delta
+
+	update_focus(delta)
 
 	# Spear charges come back one at a time
 	if spear_charges < spear_max_charges:
@@ -516,8 +544,8 @@ func update_timers(delta: float) -> void:
 func handle_dash_input() -> void:
 	if not Input.is_action_just_pressed("dash"):
 		return
-	# No dash while attacking, during another dash, on cooldown, or twice in the air
-	if is_dashing or is_attacking or dash_cooldown_timer > 0:
+	# No dash while attacking or focusing, during another dash, on cooldown, or twice in the air
+	if is_dashing or is_attacking or is_focusing or dash_cooldown_timer > 0:
 		return
 	if not is_on_floor() and air_dash_used:
 		return
@@ -620,9 +648,198 @@ func drop_through_platform() -> void:
 	position.y += 2
 
 
+# ---------- Focus Spirit ----------
+
+func handle_focus_input() -> void:
+	if not has_focus_spirit or not Input.is_action_just_pressed("focus_spirit"):
+		return
+	if not is_on_floor() or is_attacking or is_focusing or focus_cooldown_timer > 0:
+		return
+	start_focus()
+
+
+func start_focus() -> void:
+	is_focusing = true
+	is_blocking = false
+	focus_cast_timer = focus_cast_time
+	play_focus_cast_effect()
+
+
+func update_focus(delta: float) -> void:
+	if focus_cooldown_timer > 0:
+		focus_cooldown_timer -= delta
+
+	if is_focusing:
+		focus_cast_timer -= delta
+		if focus_cast_timer <= 0:
+			finish_focus()
+
+	if focus_active_timer > 0:
+		focus_active_timer -= delta
+		if focus_active_timer <= 0:
+			end_focus_buff()
+
+
+func finish_focus() -> void:
+	is_focusing = false
+	focus_active_timer = focus_duration
+	focus_cooldown_timer = focus_cooldown
+	play_focus_burst_effect()
+	start_focus_aura()
+
+
+func end_focus_buff() -> void:
+	focus_active_timer = 0.0
+	stop_focus_aura()
+
+
+func get_damage_multiplier() -> float:
+	return focus_damage_multiplier if focus_active_timer > 0 else 1.0
+
+
+# --- Focus Spirit visuals: all built in code so the scene stays simple ---
+
+func make_soft_circle_texture(size: int, inner_color: Color, outer_color: Color) -> GradientTexture2D:
+	# Radial gradient: solid in the middle, fading out to the edge
+	var gradient = Gradient.new()
+	gradient.set_color(0, inner_color)
+	gradient.set_color(1, outer_color)
+	var texture = GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1.0, 0.5)
+	texture.width = size
+	texture.height = size
+	return texture
+
+
+func make_additive_material() -> CanvasItemMaterial:
+	var material = CanvasItemMaterial.new()
+	material.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	return material
+
+
+func setup_focus_effects() -> void:
+	var soft_dot = make_soft_circle_texture(32, Color.WHITE, Color(1, 1, 1, 0))
+
+	# Red flames rising around Gebura while the buff is active (drawn behind her)
+	focus_aura_particles = CPUParticles2D.new()
+	focus_aura_particles.emitting = false
+	focus_aura_particles.amount = 48
+	focus_aura_particles.lifetime = 0.9
+	focus_aura_particles.texture = soft_dot
+	focus_aura_particles.material = make_additive_material()
+	focus_aura_particles.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	focus_aura_particles.position = Vector2(0, 14)
+	focus_aura_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	focus_aura_particles.emission_rect_extents = Vector2(14, 10)
+	focus_aura_particles.direction = Vector2(0, -1)
+	focus_aura_particles.spread = 18.0
+	focus_aura_particles.gravity = Vector2(0, -60)
+	focus_aura_particles.initial_velocity_min = 20.0
+	focus_aura_particles.initial_velocity_max = 50.0
+	focus_aura_particles.scale_amount_min = 0.5
+	focus_aura_particles.scale_amount_max = 1.1
+	var flame_colors = Gradient.new()
+	flame_colors.set_color(0, Color(1.0, 0.25, 0.15, 0.9))
+	flame_colors.set_color(1, Color(0.6, 0.0, 0.0, 0.0))
+	focus_aura_particles.color_ramp = flame_colors
+	var shrink = Curve.new()
+	shrink.add_point(Vector2(0, 1))
+	shrink.add_point(Vector2(1, 0.3))
+	focus_aura_particles.scale_amount_curve = shrink
+	add_child(focus_aura_particles)
+	move_child(focus_aura_particles, 0)
+
+	# Soft red glow behind her body
+	focus_glow = Sprite2D.new()
+	focus_glow.texture = make_soft_circle_texture(64, Color(1.0, 0.15, 0.1, 0.7), Color(1.0, 0.0, 0.0, 0.0))
+	focus_glow.material = make_additive_material()
+	focus_glow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	focus_glow.scale = Vector2(1.0, 1.4)
+	focus_glow.visible = false
+	add_child(focus_glow)
+	move_child(focus_glow, 0)
+
+
+func spawn_effect_circle(color: Color, start_scale: float, end_scale: float, duration: float, behind: bool) -> void:
+	# One-shot expanding circle that fades out (used for the cast flash and the red burst)
+	var circle = Sprite2D.new()
+	circle.texture = make_soft_circle_texture(64, color, Color(color.r, color.g, color.b, 0.0))
+	circle.material = make_additive_material()
+	circle.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	circle.scale = Vector2.ONE * start_scale
+	add_child(circle)
+	if behind:
+		move_child(circle, 0)
+	var tween = circle.create_tween().set_parallel(true)
+	tween.tween_property(circle, "scale", Vector2.ONE * end_scale, duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(circle, "modulate:a", 0.0, duration)
+	tween.chain().tween_callback(circle.queue_free)
+
+
+func spawn_sparks(color: Color, count: int) -> void:
+	var sparks = CPUParticles2D.new()
+	sparks.one_shot = true
+	sparks.explosiveness = 0.9
+	sparks.amount = count
+	sparks.lifetime = 0.5
+	sparks.texture = make_soft_circle_texture(8, Color.WHITE, Color(1, 1, 1, 0))
+	sparks.material = make_additive_material()
+	sparks.position = Vector2(0, -6)
+	sparks.spread = 180.0
+	sparks.gravity = Vector2(0, 40)
+	sparks.initial_velocity_min = 40.0
+	sparks.initial_velocity_max = 90.0
+	sparks.color = color
+	add_child(sparks)
+	sparks.emitting = true
+	sparks.finished.connect(sparks.queue_free)
+
+
+func play_focus_cast_effect() -> void:
+	# Bright golden flash and sparks while she concentrates
+	spawn_effect_circle(Color(1.0, 0.9, 0.6, 0.9), 0.3, 1.1, focus_cast_time, true)
+	spawn_sparks(Color(1.0, 0.8, 0.4), 12)
+
+
+func play_focus_burst_effect() -> void:
+	# Big red burst when the buff kicks in
+	spawn_effect_circle(Color(1.0, 0.1, 0.05, 0.9), 0.6, 3.0, 0.35, false)
+	flash_visual(Color(1.0, 0.5, 0.5))
+
+
+func start_focus_aura() -> void:
+	focus_aura_particles.emitting = true
+	focus_glow.visible = true
+	focus_glow.modulate.a = 0.0
+	if focus_glow_tween:
+		focus_glow_tween.kill()
+	# Fade in, then pulse for as long as the buff lasts
+	focus_glow_tween = create_tween()
+	focus_glow_tween.tween_property(focus_glow, "modulate:a", 1.0, 0.2)
+	focus_glow_tween.tween_property(focus_glow, "modulate:a", 0.6, 0.5)
+	focus_glow_tween.tween_property(focus_glow, "modulate:a", 1.0, 0.5)
+	focus_glow_tween.set_loops()
+
+
+func stop_focus_aura() -> void:
+	focus_aura_particles.emitting = false
+	if focus_glow_tween:
+		focus_glow_tween.kill()
+	focus_glow_tween = create_tween()
+	focus_glow_tween.tween_property(focus_glow, "modulate:a", 0.0, 0.4)
+	focus_glow_tween.tween_callback(func(): focus_glow.visible = false)
+
+
 # ---------- Block, Stagger and taking damage ----------
 
 func handle_block_input() -> void:
+	if is_focusing:
+		is_blocking = false
+		return
+
 	# Hold block on the ground, when not in the middle of an attack
 	is_blocking = Input.is_action_pressed("block") and is_on_floor() and not is_attacking
 
@@ -702,8 +919,9 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null) -> void:
 	invulnerable_timer = invulnerability_time
 	flash_visual(Color(1.0, 0.3, 0.3))
 
-	# Stop whatever Gebura was doing
+	# Stop whatever Gebura was doing (a hit also interrupts Focus Spirit before it finishes)
 	end_attack()
+	is_focusing = false
 	is_blocking = false
 	is_hurt = true
 	hurt_timer = hurt_duration
@@ -833,6 +1051,10 @@ func update_debug_stats() -> void:
 		state = "  (bloqueando)"
 	if consecutive_parries > 0:
 		state += "  Parrys: %d" % consecutive_parries
+	if focus_active_timer > 0:
+		state += "\nFocus: %.1fs" % focus_active_timer
+	elif focus_cooldown_timer > 0:
+		state += "\nFocus listo en %.1fs" % focus_cooldown_timer
 	debug_stats_label.text = "Vida: %d/%d\nStagger: %d/%d%s" % [hp, max_hp, int(stagger), int(max_stagger), state]
 
 
