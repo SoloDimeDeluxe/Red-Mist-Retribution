@@ -20,7 +20,7 @@ func _ready() -> void:
 
 	var shape = CollisionShape2D.new()
 	var rect = RectangleShape2D.new()
-	rect.size = Vector2(14, 8)
+	rect.size = Vector2(10, 6)          # a bit smaller than it looks, so close dodges feel fair
 	shape.shape = rect
 	add_child(shape)
 
@@ -61,6 +61,10 @@ func _on_area_entered(area: Area2D) -> void:
 func handle_area(area: Area2D) -> void:
 	var target = area.get_parent()
 	if not target.is_in_group("player"):
+		return
+	# Already dodged: it passed through her, so it can't hit her anymore.
+	# (Before, if the dash ended while the projectile was still inside her, it hit anyway.)
+	if dodged_by_dash:
 		return
 	# Dashing through it: no damage, it keeps flying
 	if target.is_dashing:
