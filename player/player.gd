@@ -1538,6 +1538,9 @@ func update_focus(delta: float) -> void:
 
 
 func finish_focus(empowered: bool = false) -> void:
+	count_action("focus")
+	if empowered:
+		count_action("focus_clash_win")
 	is_focusing = false
 	focus_empowered = empowered
 	focus_active_timer = focus_duration if has_full_focus_spirit else basic_focus_duration
@@ -2366,6 +2369,12 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	hp = max(hp - hp_damage, 0)
 	time_without_damage = 0.0
 	invulnerable_timer = invulnerability_time
+	# Show how much HP the hit took (handy to see the aura and the vulnerability at work)
+	spawn_floating_text("-%d" % hp_damage, Color(1.0, 0.35, 0.3))
+	if focus_active_timer > 0:
+		count_action("aura_hit")
+		if vulnerable_timer > 0:
+			count_action("aura_vulnerable_hit")
 	flash_visual(Color(1.0, 0.3, 0.3))
 
 	# Stop whatever Gebura was doing (a hit also interrupts Focus Spirit before it finishes)
