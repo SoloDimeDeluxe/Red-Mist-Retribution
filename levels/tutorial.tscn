@@ -1311,3 +1311,4 @@ position = Vector2(13520, 260)
 script = ExtResource("8_dialogue")
 area_size = Vector2(40, 200)
 lines = [{"speaker": "Gebura", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/gebura/gebura_normal.png", "side": "right", "es": "Licencia de Grado 9 aprobada. Ahora sí puedo empezar a aceptar contratos de verdad en los Backstreets.", "en": "Grade 9 License approved. Now I can finally start taking real contracts in the Backstreets."}]
+item = {"id": "fixer_license_grade9", "image": "res://assets/items/fixer_license_grade9.png", "name_es": "Licencia de Fixer (Grado 9)", "name_en": "Fixer License (Grade 9)", "desc_es": "Licencia oficial de la Asociación Hana. Te permite aceptar contratos en los Backstreets.", "desc_en": "Official Hana Association license. Lets you take contracts in the Backstreets."}

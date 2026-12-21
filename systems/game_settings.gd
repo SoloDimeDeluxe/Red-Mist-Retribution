@@ -320,6 +320,9 @@ const TEXTS = {
 	"CREDITS_GODOT_LICENSE": ["Godot Engine se distribuye bajo la licencia MIT:", "Godot Engine is distributed under the MIT license:"],
 	"MENU_SUBTITLE": ["Un fangame de Project Moon", "A Project Moon fangame"],
 	"MENU_HINT": ["Fangame no oficial. Library of Ruina © Project Moon", "Unofficial fangame. Library of Ruina © Project Moon"],
+	# Items
+	"ITEM_OBTAINED": ["¡Has obtenido un nuevo ítem!", "You got a new item!"],
+	"ITEM_CONTINUE": ["Presioná cualquier botón para continuar", "Press any button to continue"],
 	# Intro cutscene
 	"INTRO_LOCATION": ["Backstreets - Sede de la Asociación Hana", "Backstreets - Hana Association Branch"],
 	"INTRO_MUSIC_CREDIT": ["Música: Backstreets - Limbus Company, Project Moon", "Music: Backstreets - Limbus Company, Project Moon"],

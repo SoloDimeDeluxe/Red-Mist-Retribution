@@ -4,6 +4,8 @@ extends Area2D
 
 @export var area_size: Vector2 = Vector2(40, 200)
 @export var lines: Array = []
+# Optional item given after the dialogue (shows the "new item!" screen). Same keys as ItemPopup.
+@export var item: Dictionary = {}
 
 var has_played: bool = false
 
@@ -24,3 +26,6 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	has_played = true
 	await DialogueBox.play(get_tree(), lines)
+	if not item.is_empty():
+		Inventory.add(item.get("id", ""))
+		await ItemPopup.show_item(get_tree(), item)
