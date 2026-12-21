@@ -14,6 +14,10 @@ enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION }
 @export var goal_action: String = ""               # for PRESS_ACTION: the action to press
 @export_multiline var done_message: String = "¡Bien!"
 
+# Abilities to unlock: "variable name:Name shown", for example "has_jump:Salto"
+@export var unlock_on_enter: PackedStringArray = []
+@export var unlock_on_done: PackedStringArray = []
+
 # The three ways to play. Prompts show the keys of whichever one the player used last.
 enum Scheme { KEYBOARD_MOUSE, KEYBOARD_ONLY, CONTROLLER }
 static var scheme: Scheme = Scheme.KEYBOARD_MOUSE
@@ -112,6 +116,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	player = body
 	last_player_x = body.global_position.x
+	unlock(unlock_on_enter)
 	refresh_text()
 	show_panel()
 
@@ -124,11 +129,20 @@ func _on_body_exited(body: Node2D) -> void:
 
 func complete() -> void:
 	is_done = true
+	unlock(unlock_on_done)
 	refresh_text()
 	# Little pop so the player notices it worked
 	var tween = panel.create_tween()
 	tween.tween_property(panel, "scale", Vector2(1.08, 1.08), 0.08)
 	tween.tween_property(panel, "scale", Vector2.ONE, 0.08)
+
+
+func unlock(abilities: PackedStringArray) -> void:
+	if player == null or not player.has_method("unlock_ability"):
+		return
+	for entry in abilities:
+		var parts = entry.split(":")
+		player.unlock_ability(parts[0], parts[1] if parts.size() > 1 else "")
 
 
 func refresh_text() -> void:

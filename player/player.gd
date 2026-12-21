@@ -1,5 +1,19 @@
 extends CharacterBody2D
 
+# Unlocked abilities. The tutorial turns them off and unlocks them one by one;
+# in the test room everything is on. (Focus Spirit, Onrush, Upstanding Slash and E.G.O.
+# have their own has_* switches further down.)
+@export_group("Abilities")
+@export var has_jump: bool = true
+@export var has_dash: bool = true
+@export var has_attack: bool = true                # Level Slash and the basic air attack
+@export var has_up_attack: bool = true
+@export var has_dive: bool = true                  # down + attack in the air (pogo)
+@export var has_block: bool = true
+@export var has_parry: bool = true
+@export var has_spear: bool = true
+@export_group("")
+
 # Movement tuning (exported so they can be tweaked from the Inspector while testing)
 @export var move_speed: float = 140.0
 @export var acceleration: float = 1200.0
@@ -375,7 +389,7 @@ func _physics_process(delta: float) -> void:
 	update_timers(delta)
 	update_defense(delta)
 
-	if is_staggered and Input.is_action_just_pressed("dash"):
+	if is_staggered and has_dash and Input.is_action_just_pressed("dash"):
 		try_stagger_escape()
 
 	if is_staggered or is_hurt:
@@ -508,7 +522,7 @@ func handle_jump(delta: float) -> void:
 		return
 
 	# Jump if a press is buffered and we are (or just were) on the ground
-	if jump_buffer_timer > 0 and coyote_timer > 0:
+	if has_jump and jump_buffer_timer > 0 and coyote_timer > 0:
 		velocity.y = jump_velocity
 		jump_buffer_timer = 0
 		coyote_timer = 0
@@ -556,7 +570,7 @@ func handle_ego_input() -> void:
 
 
 func handle_attack_input() -> void:
-	if is_focusing or not Input.is_action_just_pressed("attack"):
+	if not has_attack or is_focusing or not Input.is_action_just_pressed("attack"):
 		return
 
 	if is_attacking:
@@ -572,18 +586,18 @@ func handle_attack_input() -> void:
 	var holding_down = Input.is_action_pressed("move_down")
 
 	# Down + attack in the air: diagonal plunge (always available, it's how you pogo)
-	if not is_on_floor() and holding_down:
+	if not is_on_floor() and holding_down and has_dive:
 		combo_step = 0
 		start_attack(DIVE_ATTACK)
 		return
 
 	if is_on_floor():
-		if holding_up:
+		if holding_up and has_up_attack:
 			combo_step = 0
 			start_attack(UP_ATTACK)
 		else:
 			start_ground_step(1)
-	elif holding_up and (has_upstanding_slash or not air_attack_used):
+	elif holding_up and has_up_attack and (has_upstanding_slash or not air_attack_used):
 		air_attack_used = true
 		combo_step = 0
 		start_attack(UP_ATTACK)
@@ -802,7 +816,7 @@ func update_timers(delta: float) -> void:
 
 
 func handle_dash_input() -> void:
-	if not Input.is_action_just_pressed("dash"):
+	if not has_dash or not Input.is_action_just_pressed("dash"):
 		return
 	# No dash while attacking or focusing, during another dash, on cooldown, or twice in the air
 	if is_dashing or is_attacking or is_focusing or is_onrushing or dash_cooldown_timer > 0:
@@ -830,7 +844,7 @@ func start_dash() -> void:
 
 func update_dash(delta: float) -> void:
 	# Attack during the dash turns it into a Spear (if there are charges left)
-	if Input.is_action_just_pressed("attack") and spear_charges > 0:
+	if has_spear and Input.is_action_just_pressed("attack") and spear_charges > 0:
 		start_spear()
 		return
 
@@ -1867,6 +1881,18 @@ func stop_onrush_trail() -> void:
 	tween.tween_callback(old_trail.queue_free)
 
 
+# ---------- Unlocking abilities ----------
+
+# Turns on an ability by its variable name (for example "has_dash") with a little celebration.
+func unlock_ability(ability: String, display_name: String = "") -> void:
+	if get(ability) == null or get(ability) == true:
+		return
+	set(ability, true)
+	var text = "¡Nueva habilidad: %s!" % display_name if display_name != "" else "¡Nueva habilidad!"
+	spawn_floating_text(text, Color(1.0, 0.85, 0.35))
+	spawn_effect_circle(Color(1.0, 0.8, 0.4, 0.8), 0.3, 1.8, 0.35, true)
+
+
 # ---------- Clashes ----------
 
 func is_facing_and_close(enemy: Node2D) -> bool:
@@ -2148,7 +2174,7 @@ func handle_block_input() -> void:
 		return
 
 	# Hold block on the ground, when not in the middle of an attack
-	is_blocking = Input.is_action_pressed("block") and is_on_floor() and not is_attacking
+	is_blocking = has_block and Input.is_action_pressed("block") and is_on_floor() and not is_attacking
 
 	# A fresh press opens the parry window (unless it was pressed too recently)
 	if is_blocking and Input.is_action_just_pressed("block") and parry_lockout_timer <= 0:
@@ -2208,7 +2234,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 
 	# Parry: block pressed just before the hit (or auto parry is on)
 	var can_parry = not guard_break or parry_beats_guard_break
-	if is_blocking and hit_from_front and can_parry and (parry_timer > 0 or auto_parry):
+	if has_parry and is_blocking and hit_from_front and can_parry and (parry_timer > 0 or auto_parry):
 		parry(damage, attacker, guard_break)
 		return
 

@@ -145,6 +145,14 @@ has_focus_spirit = false
 has_onrush = false
 has_upstanding_slash = false
 has_ego = false
+has_jump = false
+has_dash = false
+has_attack = false
+has_up_attack = false
+has_dive = false
+has_block = false
+has_parry = false
+has_spear = false
 
 [node name="Prompts" type="Node2D" parent="."]
 
@@ -161,5 +169,6 @@ done_message = "¡Bien! Seguí hacia la derecha"
 position = Vector2(1150, 280)
 script = ExtResource("3_prompt")
 area_size = Vector2(220, 160)
-message = "Fin de la sección de movimiento\n(próximamente: salto)"
+message = "Fin de la sección de movimiento\nAhora podés saltar con {jump} (próximamente: sección de salto)"
 done_message = ""
+unlock_on_enter = PackedStringArray("has_jump:Salto")
