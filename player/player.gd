@@ -604,14 +604,27 @@ func play_jump_sound() -> void:
 	jump_sound_player.play()
 
 
-# Hit sound: when one of Gebura's attacks connects.
-# Sound: "Bloody Blade 2" - Kreastricon62 (freesound.org, CC0)
+# Hit sounds, by damage type (used when Gebura hits AND when she gets hit):
+#   slash:  "Bloody Blade 2" - Kreastricon62 (freesound.org, CC0)
+#   pierce: "knife sharpen 03" - Anthousai (freesound.org, CC0)
+#   blunt:  "Custom_yasmoasa_koyama_heaven_feel_heavy_sword_hit" - Artninja (freesound.org, CC BY 4.0), a random one
 const HIT_SOUND = preload("res://assets/audio/sfx/attack_hit_blade.ogg")
+const PIERCE_HIT_SOUND = preload("res://assets/audio/sfx/hit_pierce_knife.ogg")
+const BLUNT_HIT_SOUNDS = [
+	preload("res://assets/audio/sfx/hit_blunt_1.ogg"),
+	preload("res://assets/audio/sfx/hit_blunt_2.ogg"),
+	preload("res://assets/audio/sfx/hit_blunt_3.ogg"),
+	preload("res://assets/audio/sfx/hit_blunt_4.ogg"),
+	preload("res://assets/audio/sfx/hit_blunt_5.ogg"),
+	preload("res://assets/audio/sfx/hit_blunt_6.ogg"),
+	preload("res://assets/audio/sfx/hit_blunt_7.ogg"),
+	preload("res://assets/audio/sfx/hit_blunt_8.ogg"),
+]
 @export var hit_sound_volume_db: float = -4.0
 var hit_sound_players: Array = []
 
 
-func play_hit_sound(base_pitch: float = 1.0) -> void:
+func play_hit_sound(base_pitch: float = 1.0, damage_type: String = "slash") -> void:
 	# A few players so fast hits (Spear's jabs, combos, several enemies) don't cut each other off
 	var player: AudioStreamPlayer = null
 	for candidate in hit_sound_players:
@@ -624,9 +637,15 @@ func play_hit_sound(base_pitch: float = 1.0) -> void:
 		else:
 			player = AudioStreamPlayer.new()
 			player.bus = "SFX"
-			player.stream = HIT_SOUND
 			add_child(player)
 			hit_sound_players.append(player)
+	match damage_type:
+		"pierce":
+			player.stream = PIERCE_HIT_SOUND
+		"blunt":
+			player.stream = BLUNT_HIT_SOUNDS[randi() % BLUNT_HIT_SOUNDS.size()]
+		_:
+			player.stream = HIT_SOUND
 	player.pitch_scale = base_pitch * randf_range(0.9, 1.1)
 	player.volume_db = hit_sound_volume_db
 	player.play()
@@ -959,7 +978,7 @@ func check_hits() -> void:
 				base_damage = current_attack["jab_damage"][spear_jab_index]
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction, current_attack.get("damage_type", "slash"))
-			play_hit_sound()
+			play_hit_sound(1.0, current_attack.get("damage_type", "slash"))
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
 			count_action("hit")
 			if not is_on_floor():
@@ -2088,7 +2107,7 @@ func start_onrush_strike(overlapping: Array) -> void:
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
 			target.take_hit(int(round(damage)), facing_direction, "blunt")   # Onrush is blunt damage
-			play_hit_sound(0.85)   # a bit lower: heavier blow
+			play_hit_sound(1.0, "blunt")
 			mark_in_combat()
 			add_emotion(emotion_gain_strong_hit)
 			if target.has_method("knock_up"):
@@ -2399,13 +2418,14 @@ func gebura_clash_hit(enemy: Node2D, roll: int, pair_number: int) -> void:
 	set_pose("slash" if pair_number % 2 == 0 else "pierce")
 	var damage = int(round(roll * get_damage_multiplier()))
 	enemy.take_hit(damage, facing_direction, clash_damage_type)
-	play_hit_sound()
+	play_hit_sound(1.0, clash_damage_type)
 	spawn_hit_impact(enemy.global_position + Vector2(0, -24))
 
 
 func enemy_clash_hit(enemy: Node2D, roll: int) -> void:
 	set_pose("damaged")
 	enemy.clash_strike(-facing_direction)
+	play_hit_sound(1.0, enemy.get_damage_type() if enemy.has_method("get_damage_type") else "slash")
 	take_clash_damage(roll)
 
 
@@ -2568,7 +2588,8 @@ func update_defense(delta: float) -> void:
 # attacker (optional) gets on_parried() called when Gebura parries it.
 # guard_break: blocking this attack breaks the Stagger bar no matter how full it is.
 # unblockable: projectiles and the like (no block, no parry)
-func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false, unblockable: bool = false) -> void:
+# damage_type: slash, pierce or blunt (picks the hit sound; later also Gebura's resistances)
+func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false, unblockable: bool = false, damage_type: String = "slash") -> void:
 	# The dash and Onrush dodge everything (and nothing hits during a clash)
 	# (the basic Onrush is not invulnerable)
 	if is_dashing or is_clashing or (is_onrushing and has_full_onrush):
@@ -2611,6 +2632,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	# (the full Onrush already dodged everything above)
 	if is_onrushing:
 		count_action("onrush_absorb")
+		play_hit_sound(1.0, damage_type)
 		flash_visual(Color(1.0, 0.85, 0.4))
 		spawn_floating_text("Stagger +%d" % damage, Color(1.0, 0.85, 0.3))
 		add_stagger(damage)
@@ -2631,6 +2653,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	hp = max(hp - hp_damage, 0)
 	time_without_damage = 0.0
 	invulnerable_timer = invulnerability_time
+	play_hit_sound(1.0, damage_type)
 	# Show how much HP the hit took (handy to see the aura and the vulnerability at work)
 	if GameSettings.damage_numbers:
 		spawn_floating_text("-%d" % hp_damage, Color(1.0, 0.35, 0.3))

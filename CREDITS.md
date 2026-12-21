@@ -21,6 +21,8 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Lluvia en loop y pasos bajo la lluvia (autor a completar).
 - Saltos: "swipes and whooshes tshirt fast and short swings stereo ORTF 8040" - Soundholder, freesound.org/people/soundholder/sounds/425856/ (CC BY 3.0).
 - Golpes: "Bloody Blade 2" - Kreastricon62, freesound.org/people/kreastricon62/sounds/323526/ (CC0).
+- Golpes pierce: "knife sharpen 03" - Anthousai, freesound.org/people/anthousai/sounds/336592/ (CC0).
+- Golpes blunt: "Custom_yasmoasa_koyama_heaven_feel_heavy_sword_hit" - Artninja, freesound.org/people/Artninja/sounds/819311/ (CC BY 4.0). Incluye sonidos de magnuswaker y Logicogonist (el autor pide acreditarlos).
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).

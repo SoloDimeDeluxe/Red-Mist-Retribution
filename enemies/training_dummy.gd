@@ -167,7 +167,7 @@ func check_attack_hit() -> void:
 	for area in attack_hitbox.get_overlapping_areas():
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
-			target.take_hit(attack_damage, attack_direction, self, guard_break_attacks)
+			target.take_hit(attack_damage, attack_direction, self, guard_break_attacks, false, get_damage_type())
 			has_hit_this_attack = true
 			return
 
@@ -238,6 +238,11 @@ func add_clash_stagger(amount: float) -> void:
 		break_stagger()
 	else:
 		update_label()
+
+
+# Normal swings are slash, guard-breaking blows are blunt
+func get_damage_type() -> String:
+	return "blunt" if guard_break_attacks else "slash"
 
 
 func get_clash_page_name() -> String:

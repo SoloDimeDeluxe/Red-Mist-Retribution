@@ -74,7 +74,7 @@ func handle_area(area: Area2D) -> void:
 			target.count_action("dash_dodge")
 			target.spawn_floating_text("¡Esquivado!", Color(0.6, 0.9, 1.0))
 		return
-	target.take_hit(damage, direction, null, false, true)
+	target.take_hit(damage, direction, null, false, true, "pierce")   # projectiles are pierce damage
 	queue_free()
 
 
