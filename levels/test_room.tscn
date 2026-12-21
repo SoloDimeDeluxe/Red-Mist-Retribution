@@ -114,8 +114,8 @@ position = Vector2(60, 310)
 [node name="TrainingDummy" parent="." unique_id=734813280 instance=ExtResource("2_dummy")]
 position = Vector2(420, 340)
 
-[node name="TrainingDummy2" parent="." instance=ExtResource("2_dummy")]
+[node name="TrainingDummy2" parent="." unique_id=523777967 instance=ExtResource("2_dummy")]
 position = Vector2(560, 340)
 guard_break_attacks = true
 
-[node name="HUD" parent="." instance=ExtResource("3_hud")]
+[node name="HUD" parent="." unique_id=1360400225 instance=ExtResource("3_hud")]

@@ -13,6 +13,8 @@ extends Node2D
 @export var clash_dice: Array = [[4, 8], [4, 7]]
 @export var guard_break_clash_dice: Array = [[8, 14]]
 @export var strength: int = 0
+@export var clash_page_name: String = "Golpe"
+@export var guard_break_page_name: String = "Golpe rompeguardia"
 
 # Guard-breaking attacks: longer windup with a clear warning; blocking them breaks Gebura's guard
 @export var guard_break_attacks: bool = false
@@ -171,6 +173,10 @@ func exit_clash() -> void:
 	state_timer = attack_interval
 	if not is_staggered:
 		body_rect.color = Color.WHITE
+
+
+func get_clash_page_name() -> String:
+	return guard_break_page_name if guard_break_attacks else clash_page_name
 
 
 # Visual for when the dummy wins a pair of dice
