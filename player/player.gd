@@ -199,9 +199,12 @@ const GREATER_SPLIT_VERTICAL = {"windup_pose": "", "pose": "idle", "duration": 1
 	"frame_prefix": "vertical", "frame_time": 0.2,
 	"jab_times": [0.3, 0.38, 0.46, 0.54, 0.62, 0.85], "jab_damage": [6, 6, 6, 6, 6, 45], "jab_active_time": 0.07,
 	"afterimage_color": Color(0.55, 0.2, 0.85, 0.5), "afterimage_until": 0.7}
-const GREATER_SPLIT_HORIZONTAL = {"windup_pose": "", "pose": "idle", "duration": 0.6, "active_start": 0.2, "active_end": 0.4,
-	"damage": 40, "lunge": 60.0, "hitbox_offset": Vector2(20, -10), "hitbox_size": Vector2(140, 50),
-	"frame_prefix": "horizontal", "frame_time": 0.1}
+# Horizontal (based on Archived): a long charge with the blade raised, then ONE enormous spinning cut
+# that hits everything around her (both sides) and knocks them down.
+const GREATER_SPLIT_HORIZONTAL = {"windup_pose": "blunt", "pose": "idle", "duration": 1.1, "active_start": 0.5, "active_end": 0.6,
+	"damage": 50, "lunge": 0.0, "hitbox_offset": Vector2(0, -10), "hitbox_size": Vector2(320, 90),
+	"frame_prefix": "horizontal", "frame_time": 0.1,
+	"afterimage_color": Color(0.55, 0.2, 0.85, 0.45), "afterimage_until": 0.5, "knocks_up": true}
 
 # Single attack while airborne (before Upstanding Slash is unlocked: one per jump) (one per jump until Upstanding Slash is unlocked)
 const AIR_ATTACK = {"windup_pose": "", "pose": "slash", "duration": 0.28, "active_start": 0.04, "active_end": 0.14,
@@ -474,6 +477,7 @@ func handle_ego_input() -> void:
 		horizontal_cooldown_timer = greater_split_cooldown
 		combo_step = 0
 		start_attack(GREATER_SPLIT_HORIZONTAL)
+		spawn_blade_glint()
 		velocity.x = facing_direction * GREATER_SPLIT_HORIZONTAL["lunge"]
 
 
@@ -582,6 +586,9 @@ func update_attack(delta: float) -> void:
 		elif current_attack.get("is_up_attack", false):
 			attack_effect_spawned = true
 			spawn_up_attack_effect()
+		elif current_attack.get("frame_prefix", "") == "horizontal":
+			attack_effect_spawned = true
+			spawn_horizontal_effects()
 	hitbox_debug.visible = is_active and show_attack_debug
 	if is_active:
 		check_hits()
@@ -624,6 +631,8 @@ func check_hits() -> void:
 			var is_strong_hit = combo_step == GROUND_COMBO.size()
 			add_emotion(emotion_gain_strong_hit if is_strong_hit else emotion_gain_hit)
 			# The last hit of Level Slash sweeps the target off its feet
+			if current_attack.get("knocks_up", false) and target.has_method("knock_up"):
+				target.knock_up()
 			if combo_step == GROUND_COMBO.size() and target.has_method("knock_up"):
 				target.knock_up()
 			# So does the last floating slash of Upstanding Slash
@@ -1019,6 +1028,104 @@ func spawn_vertical_hit_effects(is_last_hit: bool) -> void:
 	smoke_tween.tween_property(smoke, "scale", Vector2(2.6, 1.6), 0.8).set_ease(Tween.EASE_OUT)
 	smoke_tween.tween_property(smoke, "modulate:a", 0.0, 0.8)
 	smoke_tween.chain().tween_callback(smoke.queue_free)
+
+
+# --- Greater Split: Horizontal visuals ---
+
+func spawn_blade_glint() -> void:
+	# Red star twinkle on the raised blade while she charges
+	var glint = Node2D.new()
+	glint.position = global_position + Vector2(-facing_direction * 10, -34)
+	glint.scale = Vector2.ZERO
+	for angle in [0.0, PI / 2.0]:
+		var ray = Line2D.new()
+		var direction = Vector2.RIGHT.rotated(angle)
+		ray.points = PackedVector2Array([-direction * 10.0, direction * 10.0])
+		ray.width = 2.0
+		var taper = Curve.new()
+		taper.add_point(Vector2(0, 0))
+		taper.add_point(Vector2(0.5, 1))
+		taper.add_point(Vector2(1, 0))
+		ray.width_curve = taper
+		ray.default_color = Color(1.0, 0.35, 0.3, 1.0)
+		ray.material = make_additive_material()
+		glint.add_child(ray)
+	get_parent().add_child(glint)
+	var tween = glint.create_tween()
+	tween.tween_interval(0.2)
+	tween.tween_property(glint, "scale", Vector2(1.4, 1.4), 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(glint, "rotation", 0.6, 0.3)
+	tween.tween_property(glint, "scale", Vector2.ZERO, 0.15)
+	tween.tween_callback(glint.queue_free)
+
+
+func spawn_horizontal_effects() -> void:
+	var center = global_position + Vector2(0, 4)
+	hitstop(0.15)
+	shake_camera(5.0, 0.45)
+	flash_screen(Color(0.6, 0.0, 0.0, 0.35), 0.3)
+
+	# Enormous flat whirl around her: black outer layer, red inside, a second smaller ring
+	var whirl = Node2D.new()
+	whirl.position = center
+	whirl.scale = Vector2(0.4, 0.4)
+	whirl.add_child(make_ellipse_ring(230.0, 70.0, 34.0, Color(0.08, 0.0, 0.02, 0.9)))
+	whirl.add_child(make_ellipse_ring(220.0, 66.0, 24.0, Color(1.0, 0.08, 0.06, 0.95)))
+	whirl.add_child(make_ellipse_ring(150.0, 44.0, 12.0, Color(0.85, 0.05, 0.05, 0.8)))
+	get_parent().add_child(whirl)
+	var tween = whirl.create_tween().set_parallel(true)
+	tween.tween_property(whirl, "scale", Vector2(1.1, 1.1), 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tween.tween_property(whirl, "rotation", -0.12 * facing_direction, 0.5)
+	tween.tween_property(whirl, "modulate:a", 0.0, 0.45).set_delay(0.25)
+	tween.chain().tween_callback(whirl.queue_free)
+
+	# White flash ring at her feet
+	var ring = Line2D.new()
+	ring.points = make_circle_points(14.0, 32)
+	ring.position = center
+	ring.width = 3.0
+	ring.default_color = Color(1, 0.95, 0.9, 0.9)
+	get_parent().add_child(ring)
+	fade_and_free(ring, 0.3, 3.0)
+	spawn_effect_circle(Color(1.0, 0.9, 0.7, 0.9), 0.3, 1.4, 0.2, false)
+
+	# Eyes along the edge of the whirl
+	for i in 10:
+		var angle = TAU * i / 10.0 + randf_range(-0.2, 0.2)
+		spawn_mimicry_eye(center + Vector2(cos(angle) * randf_range(140, 210), sin(angle) * randf_range(40, 62)))
+
+	spawn_red_petals(center)
+
+
+func spawn_red_petals(center: Vector2) -> void:
+	# Red flakes and black specks that hang in the air and slowly fall afterwards
+	for petal_data in [{"color": Color(0.95, 0.1, 0.1, 0.9), "amount": 36}, {"color": Color(0.05, 0.0, 0.0, 0.9), "amount": 18}]:
+		var petals = CPUParticles2D.new()
+		petals.one_shot = true
+		petals.explosiveness = 0.95
+		petals.amount = petal_data["amount"]
+		petals.lifetime = 1.4
+		petals.texture = make_soft_circle_texture(16, Color.WHITE, Color(1, 1, 1, 0.2))
+		petals.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		petals.emission_rect_extents = Vector2(200, 50)
+		petals.direction = Vector2(0, -1)
+		petals.spread = 90.0
+		petals.initial_velocity_min = 10.0
+		petals.initial_velocity_max = 50.0
+		petals.gravity = Vector2(0, 35)
+		petals.scale_amount_min = 0.2
+		petals.scale_amount_max = 0.45
+		petals.angle_min = 0.0
+		petals.angle_max = 360.0
+		petals.color = petal_data["color"]
+		var fade = Gradient.new()
+		fade.set_color(0, Color(1, 1, 1, 1))
+		fade.set_color(1, Color(1, 1, 1, 0))
+		petals.color_ramp = fade
+		get_parent().add_child(petals)
+		petals.global_position = center
+		petals.emitting = true
+		petals.finished.connect(petals.queue_free)
 
 
 func spawn_lightning(center: Vector2) -> void:
@@ -1956,6 +2063,10 @@ func update_visuals() -> void:
 		return
 
 	if is_attacking and current_attack.has("frame_prefix"):
+		# Optional windup pose before the frames start (Horizontal raises the blade first)
+		if current_attack["windup_pose"] != "" and attack_timer < current_attack["active_start"]:
+			set_pose(current_attack["windup_pose"])
+			return
 		# Multi-frame attack: step through prefix_1, prefix_2... over time
 		var frame_count = count_frames(current_attack["frame_prefix"])
 		var frame_index = min(int(attack_timer / current_attack["frame_time"]), frame_count - 1)
