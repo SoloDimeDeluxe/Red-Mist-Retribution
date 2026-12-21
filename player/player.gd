@@ -357,6 +357,9 @@ var appearance_before_ego: String = "mimicry"
 var vertical_cooldown_timer: float = 0.0
 var horizontal_cooldown_timer: float = 0.0
 
+# Counts of things Gebura has done (the tutorial prompts read these to know when you got it)
+var action_counters: Dictionary = {}
+
 # Clash state
 var is_clashing: bool = false
 var clash_enemy: Node2D = null
@@ -744,6 +747,11 @@ func check_hits() -> void:
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction)
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
+			count_action("hit")
+			if combo_step == GROUND_COMBO.size():
+				count_action("combo_finisher")
+			if current_attack.get("is_spear", false):
+				count_action("spear_hit")
 			if current_attack.get("is_dive", false):
 				pogo_bounce()
 				return
@@ -878,6 +886,7 @@ func start_spear() -> void:
 	combo_step = 0
 	facing_direction = dash_direction
 	start_attack(SPEAR_ATTACK)
+	count_action("spear")
 	spear_jab_index = -1
 	spawn_spear_circle()
 
@@ -1879,6 +1888,16 @@ func stop_onrush_trail() -> void:
 	var tween = old_trail.create_tween()
 	tween.tween_property(old_trail, "modulate:a", 0.0, 0.3)
 	tween.tween_callback(old_trail.queue_free)
+
+
+# ---------- Action counters (for the tutorial) ----------
+
+func count_action(action_name: String) -> void:
+	action_counters[action_name] = action_counters.get(action_name, 0) + 1
+
+
+func get_action_count(action_name: String) -> int:
+	return action_counters.get(action_name, 0)
 
 
 # ---------- Unlocking abilities ----------

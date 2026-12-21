@@ -5,13 +5,17 @@ extends Area2D
 # the real key or button, so it stays right after remapping and when using a controller.
 # Optionally it can wait for the player to do something and then show a "done" message.
 
-enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION }
+enum Goal { NONE, MOVE_DISTANCE, PRESS_ACTION, PLAYER_COUNTER }
 
 @export var area_size: Vector2 = Vector2(300, 200)
 @export_multiline var message: String = "Usá {move_left} / {move_right} para moverte"
 @export var goal: Goal = Goal.NONE
 @export var goal_distance: float = 120.0           # for MOVE_DISTANCE: pixels walked in total
 @export var goal_action: String = ""               # for PRESS_ACTION: the action to press
+# for PLAYER_COUNTER: something Gebura counts ("hit", "combo_finisher", "spear", "spear_hit")
+# and how many more times it has to happen after entering the area
+@export var goal_counter: String = ""
+@export var goal_count: int = 1
 @export_multiline var done_message: String = "¡Bien!"
 
 # Abilities to unlock: "variable name:Name shown", for example "has_jump:Salto"
@@ -30,6 +34,7 @@ var player: Node2D = null
 var last_player_x: float = 0.0
 var walked_distance: float = 0.0
 var is_done: bool = false
+var counter_at_enter: int = 0
 
 var layer: CanvasLayer
 var panel: PanelContainer
@@ -109,6 +114,9 @@ func _process(_delta: float) -> void:
 		Goal.PRESS_ACTION:
 			if goal_action != "" and Input.is_action_just_pressed(goal_action):
 				complete()
+		Goal.PLAYER_COUNTER:
+			if player.has_method("get_action_count") and player.get_action_count(goal_counter) - counter_at_enter >= goal_count:
+				complete()
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -117,6 +125,8 @@ func _on_body_entered(body: Node2D) -> void:
 	player = body
 	last_player_x = body.global_position.x
 	unlock(unlock_on_enter)
+	if body.has_method("get_action_count"):
+		counter_at_enter = body.get_action_count(goal_counter)
 	refresh_text()
 	show_panel()
 

@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://bhcjymg8bx4t7" path="res://player/player.tscn" id="2_player"]
 [ext_resource type="Script" path="res://ui/tutorial_prompt.gd" id="3_prompt"]
 [ext_resource type="Script" path="res://levels/respawn_zone.gd" id="4_respawn"]
+[ext_resource type="PackedScene" path="res://enemies/training_dummy.tscn" id="5_dummy"]
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor1"]
 size = Vector2(2900, 20)
@@ -12,7 +13,7 @@ size = Vector2(2900, 20)
 size = Vector2(405, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_Floor3"]
-size = Vector2(410, 20)
+size = Vector2(1910, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_WallLeft"]
 size = Vector2(20, 360)
@@ -21,7 +22,7 @@ size = Vector2(20, 360)
 size = Vector2(20, 360)
 
 [sub_resource type="RectangleShape2D" id="Shape_Ceiling"]
-size = Vector2(3900, 20)
+size = Vector2(5400, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_LowBlock"]
 size = Vector2(44, 36)
@@ -40,10 +41,10 @@ size = Vector2(320, 246)
 
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
-level_width = 3900.0
+level_width = 5400.0
 
 [node name="Background" type="ColorRect" parent="."]
-offset_right = 3900.0
+offset_right = 5400.0
 offset_bottom = 360.0
 mouse_filter = 2
 color = Color(0.13, 0.11, 0.12, 1)
@@ -232,6 +233,78 @@ offset_bottom = 340.0
 mouse_filter = 2
 color = Color(0.19, 0.16, 0.17, 1)
 
+[node name="PillarB1" type="ColorRect" parent="Background"]
+offset_left = 3910.0
+offset_top = 40.0
+offset_right = 3930.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB2" type="ColorRect" parent="Background"]
+offset_left = 4070.0
+offset_top = 40.0
+offset_right = 4090.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB3" type="ColorRect" parent="Background"]
+offset_left = 4230.0
+offset_top = 40.0
+offset_right = 4250.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB4" type="ColorRect" parent="Background"]
+offset_left = 4390.0
+offset_top = 40.0
+offset_right = 4410.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB5" type="ColorRect" parent="Background"]
+offset_left = 4550.0
+offset_top = 40.0
+offset_right = 4570.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB6" type="ColorRect" parent="Background"]
+offset_left = 4710.0
+offset_top = 40.0
+offset_right = 4730.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB7" type="ColorRect" parent="Background"]
+offset_left = 4870.0
+offset_top = 40.0
+offset_right = 4890.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB8" type="ColorRect" parent="Background"]
+offset_left = 5030.0
+offset_top = 40.0
+offset_right = 5050.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
+[node name="PillarB9" type="ColorRect" parent="Background"]
+offset_left = 5190.0
+offset_top = 40.0
+offset_right = 5210.0
+offset_bottom = 340.0
+mouse_filter = 2
+color = Color(0.19, 0.16, 0.17, 1)
+
 [node name="PitShadow1" type="ColorRect" parent="Background"]
 offset_left = 2900.0
 offset_top = 340.0
@@ -277,15 +350,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Floor3" type="StaticBody2D" parent="."]
-position = Vector2(3695.0, 350)
+position = Vector2(4445.0, 350)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor3"]
 shape = SubResource("Shape_Floor3")
 
 [node name="ColorRect" type="ColorRect" parent="Floor3"]
-offset_left = -205.0
+offset_left = -955.0
 offset_top = -10.0
-offset_right = 205.0
+offset_right = 955.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -305,7 +378,7 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="WallRight" type="StaticBody2D" parent="."]
-position = Vector2(3890, 180)
+position = Vector2(5390, 180)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
 shape = SubResource("Shape_WallRight")
@@ -319,15 +392,15 @@ mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
 
 [node name="Ceiling" type="StaticBody2D" parent="."]
-position = Vector2(1950.0, 10)
+position = Vector2(2700.0, 10)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Ceiling"]
 shape = SubResource("Shape_Ceiling")
 
 [node name="ColorRect" type="ColorRect" parent="Ceiling"]
-offset_left = -1950.0
+offset_left = -2700.0
 offset_top = -10.0
-offset_right = 1950.0
+offset_right = 2700.0
 offset_bottom = 10.0
 mouse_filter = 2
 color = Color(0.35, 0.33, 0.36, 1)
@@ -478,8 +551,44 @@ script = ExtResource("3_prompt")
 area_size = Vector2(200, 200)
 message = "Ese pozo es muy ancho: saltá con {jump} y\nusá {dash} en el aire para llegar más lejos"
 
-[node name="EndPrompt" type="Area2D" parent="Prompts"]
-position = Vector2(3750, 260)
+[node name="DashEndPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(3700, 260)
 script = ExtResource("3_prompt")
-area_size = Vector2(260, 200)
-message = "Fin de la sección de dash\n(próximamente: más secciones)"
+area_size = Vector2(200, 200)
+message = "¡Muy bien! Ya sabés moverte, saltar y hacer dash"
+
+[node name="AttackPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(4150, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(500, 200)
+message = "Atacá al muñeco con {attack}"
+goal = 3
+goal_counter = "hit"
+goal_count = 1
+done_message = "¡Bien! Apretá {attack} varias veces seguidas\npara hacer el combo de 3 golpes"
+unlock_on_enter = PackedStringArray("has_attack:Level Slash")
+
+[node name="SpearPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(4800, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(560, 200)
+message = "Spear: hacé un dash con {dash} y, mientras dura, atacá con {attack}"
+goal = 3
+goal_counter = "spear_hit"
+goal_count = 1
+done_message = "¡Bien! Spear da 3 estocadas seguidas.\nTenés 3 cargas: cuando las gastás todas, se recargan en unos segundos"
+unlock_on_enter = PackedStringArray("has_spear:Spear")
+
+[node name="EndPrompt" type="Area2D" parent="Prompts"]
+position = Vector2(5280, 260)
+script = ExtResource("3_prompt")
+area_size = Vector2(200, 200)
+message = "Fin de la sección de ataque\n(próximamente: más secciones)"
+
+[node name="AttackDummy" parent="." instance=ExtResource("5_dummy")]
+position = Vector2(4300, 340)
+allow_debug_toggle = false
+
+[node name="SpearDummy" parent="." instance=ExtResource("5_dummy")]
+position = Vector2(5000, 340)
+allow_debug_toggle = false

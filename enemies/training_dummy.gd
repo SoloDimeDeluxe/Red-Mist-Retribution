@@ -3,6 +3,7 @@ extends Node2D
 # Simple target to test attacks: shows hits and total damage, flashes and shakes when hit.
 # Press T to switch between idle and attacking mode (testing only).
 
+@export var allow_debug_toggle: bool = true  # T switches attack mode (turn off in real levels)
 @export var attack_interval: float = 1.6     # pause between attacks
 @export var windup_time: float = 0.45        # the dummy turns yellow before swinging (your cue to block)
 @export var active_time: float = 0.1         # how long the hitbox is out
@@ -61,6 +62,8 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# T toggles attack mode (a raw key, so it doesn't need an action in the Input Map)
+	if not allow_debug_toggle:
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_T:
 		is_attack_mode = not is_attack_mode
 		stop_warning_flash()
