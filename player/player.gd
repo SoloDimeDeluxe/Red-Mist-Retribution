@@ -77,7 +77,7 @@ extends CharacterBody2D
 @export var onrush_max_chain: int = 6
 @export var onrush_cooldown: float = 5.0
 
-# Stagger escape ("botón de auxilio"): press block while staggered to break free, paying HP.
+# Stagger escape ("botón de auxilio"): press dash while staggered to break free with a dash, paying HP.
 # It needs at least (low-HP Emotion threshold + cost) of max HP, so it never drops you into
 # the low-HP zone by itself and never leaves you at 1 HP.
 @export var stagger_escape_cost: float = 0.15      # fraction of max HP it costs
@@ -326,7 +326,7 @@ func _physics_process(delta: float) -> void:
 	update_timers(delta)
 	update_defense(delta)
 
-	if is_staggered and Input.is_action_just_pressed("block"):
+	if is_staggered and Input.is_action_just_pressed("dash"):
 		try_stagger_escape()
 
 	if is_staggered or is_hurt:
@@ -2016,6 +2016,10 @@ func try_stagger_escape() -> void:
 	flash_visual(Color(1.0, 0.5, 0.5))
 	hitstop(0.06)
 	spawn_floating_text("-%d" % cost, Color(1.0, 0.3, 0.3))
+
+	# Get out of there: the escape comes out as a dash (towards the pushed direction, or facing)
+	dash_cooldown_timer = 0.0
+	start_dash()
 
 
 func spawn_floating_text(text: String, color: Color) -> void:
