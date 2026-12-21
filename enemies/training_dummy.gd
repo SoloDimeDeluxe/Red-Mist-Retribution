@@ -357,10 +357,13 @@ func take_hit(damage: int, from_direction: int) -> void:
 
 
 func update_label() -> void:
-	var mode_text = "atacando" if is_attack_mode else "quieto"
+	var text = "Golpes: %d\nDaño: %d\nStagger: %d/%d" % [hit_count, total_damage, int(stagger), int(max_stagger)]
 	if is_staggered:
-		mode_text = "¡STAGGER!"
-	info_label.text = "Golpes: %d\nDaño: %d\nStagger: %d/%d\nModo: %s (T)" % [hit_count, total_damage, int(stagger), int(max_stagger), mode_text]
+		text += "\n¡STAGGER!"
+	elif allow_debug_toggle:
+		# The attack mode line only makes sense where T works (the test room)
+		text += "\nModo: %s (T)" % ("atacando" if is_attack_mode else "quieto")
+	info_label.text = text
 
 
 func flash() -> void:
