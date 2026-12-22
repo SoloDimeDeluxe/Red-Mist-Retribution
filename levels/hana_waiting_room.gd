@@ -25,6 +25,8 @@ const NEXT_SCENE = "res://ui/main_menu.tscn"
 const KALI_NEUTRAL = "res://assets/portraits/kali/kali_fixer_base.png"
 const KALI_ANNOYED = "res://assets/portraits/kali/kali_fixer_annoyed.png"
 const KALI_SIGH = "res://assets/portraits/kali/kali_fixer_sigh.png"
+# The Hana examiner at his desk: announces the results and later throws everyone out
+const CLERK = "res://assets/portraits/hana_clerk.png"
 
 var root: Control
 var background: TextureRect
@@ -278,14 +280,14 @@ func run() -> void:
 	play_sfx(BEEP, -6.0)
 	await get_tree().create_timer(0.4).timeout
 	await say([
-		npc("Recepcionista de Hana", "Hana Receptionist",
+		npc("Evaluador de Hana", "Hana Examiner",
 			"Registro completado. Ya figura como Fixer de Grado 9 activa. Por favor, despejen el edificio de inmediato; la sucursal cierra por mantenimiento nocturno.",
 			"Registration complete. You are now listed as an active Grade 9 Fixer. Please clear the building immediately; this branch is closing for nightly maintenance."),
 		kali(KALI_ANNOYED,
 			"¡¿Despejar el edificio?! ¡Miren el reloj, son más de las tres! ¿Nos van a tirar afuera justo antes de que salgan los Sweepers?!",
 			"Clear the building?! Look at the clock, it's past three! Are you seriously throwing us out right before the Sweepers come out?!",
 			true),
-		npc("Guardia de Hana", "Hana Guard",
+		npc("Evaluador de Hana", "Hana Examiner",
 			"Las instalaciones de la Asociación no son un refugio público. Si no pueden sobrevivir a una noche en los Backstreets, su licencia no vale nada. Fuera.",
 			"Association facilities are not public shelters. If you cannot survive a single night in the Backstreets, your license is worthless. Out."),
 		kali(KALI_ANNOYED,
@@ -346,10 +348,10 @@ func play_sfx(stream: AudioStream, volume_db: float) -> void:
 	sfx_player.play()
 
 
-# Hana staff have no portrait yet: Kali stays on screen, darkened, while they talk
+# Hana staff talk from the left; Kali stays on the right, darkened, while they talk
 func npc(name_es: String, name_en: String, text_es: String, text_en: String) -> Dictionary:
 	return {"speaker": name_es if spanish() else name_en, "title_es": "Asociación Hana", "title_en": "Hana Association",
-		"side": "left", "es": text_es, "en": text_en}
+		"portrait": CLERK, "side": "left", "es": text_es, "en": text_en}
 
 
 func kali(portrait: String, text_es: String, text_en: String, licensed: bool = false) -> Dictionary:

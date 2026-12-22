@@ -11,6 +11,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 ## Arte / Art
 - Sprites y retratos de Gebura: Library of Ruina, Project Moon.
 - Ícono de Stagger: Limbus Company, Project Moon.
+- Evaluador de la Asociación Hana (retrato): Valentin Reyes.
 - Arte del menú principal: Valentin Reyes, con Gebura y Mimicry de Library of Ruina (Project Moon).
 - Fuente Cinzel: Natanael Gama, SIL Open Font License (ver assets/fonts/Cinzel_OFL.txt).
 - Retrato de Kali como Fixer: Valentin Reyes, basado en el diseño de Kali de Library of Ruina (Project Moon).
