@@ -47,6 +47,7 @@ const ROOMS = [
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
 const TunnelTrains = preload("res://levels/tunnel_trains.gd")
+const ReadabilityMarks = preload("res://levels/readability_marks.gd")
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
 # Music: "Intervallo V-2 Boss Battle Theme 1" - Limbus Company OST, Project Moon
@@ -91,6 +92,10 @@ func _ready() -> void:
 	# More show up as she gets through the doors (tunnel_trains.gd)
 	keep_random(get_tree().get_nodes_in_group("tunnel_upper_spot"), 1)
 	keep_random(get_tree().get_nodes_in_group("tunnel_lower_spot"), 1)
+	# Platform edges, walls and what can be used, marked the same way in every street
+	var marks = ReadabilityMarks.new()
+	add_child(marks)
+	marks.build($Level)
 	place_player_in_room(clamp(checkpoint_room, 0, ROOMS.size() - 1))
 
 	rain_player = AudioStreamPlayer.new()
