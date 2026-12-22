@@ -21,9 +21,12 @@ size = Vector2(20, 969.52)
 size = Vector2(109.98, 397.62)
 
 [sub_resource type="RectangleShape2D" id="Shape_R0Wall1"]
-size = Vector2(60.0, 452.3)
+size = Vector2(54.0, 408.8)
 
 [sub_resource type="RectangleShape2D" id="Shape_R0Wall2"]
+size = Vector2(50.0, 43.5)
+
+[sub_resource type="RectangleShape2D" id="Shape_R0Wall3"]
 size = Vector2(108.8, 36.0)
 
 [sub_resource type="RectangleShape2D" id="Shape_R0Plat0"]
@@ -215,16 +218,22 @@ position = Vector2(54.9, 376.92)
 shape = SubResource("Shape_R0Wall0")
 
 [node name="R0Wall1" type="StaticBody2D" parent="Level"]
-position = Vector2(418.5, 343.9)
+position = Vector2(417.0, 365.6)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R0Wall1"]
 shape = SubResource("Shape_R0Wall1")
 
 [node name="R0Wall2" type="StaticBody2D" parent="Level"]
-position = Vector2(418.1, 552.0)
+position = Vector2(414.4, 139.5)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R0Wall2"]
 shape = SubResource("Shape_R0Wall2")
+
+[node name="R0Wall3" type="StaticBody2D" parent="Level"]
+position = Vector2(418.1, 552.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R0Wall3"]
+shape = SubResource("Shape_R0Wall3")
 
 [node name="R0Ladder0" parent="." instance=ExtResource("5_ladder")]
 position = Vector2(800.2800000000001, 279.72)

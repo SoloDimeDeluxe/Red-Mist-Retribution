@@ -11,7 +11,7 @@ const BREAK_SOUND = preload("res://assets/audio/sfx/crate_break.ogg")
 @export var hits_to_break: int = 2
 @export var ahn_drop_min: int = 10
 @export var ahn_drop_max: int = 20
-@export var size: Vector2 = Vector2(32, 26)
+@export var size: Vector2 = Vector2(32, 28)
 @export var texture: Texture2D = preload("res://assets/sprites/props/crate.png")
 
 var hits: int = 0
