@@ -22,11 +22,11 @@ const ROOM_SPACING = 1200.0          # rooms sit side by side in the level, with
 # near/far = the line the wheels run on, height = train height at the near end, depth = perspective
 # (how much further the far end is), clip = where the track goes behind a building, speed = px/s at the near end
 const ROOMS = [
-	# Start: the plaza with the big pillar (Valentin's full design), drawn 1.6x bigger than the screen so
+	# Start: the plaza with the big pillar (Valentin's full design), drawn 1.8x bigger than the screen so
 	# Kali looks the right size: the camera follows her around, so its picture is placed in the level
 	# ("world_bg") instead of on the screen. The only way left is over the pillar; the exit is the alley on the left.
-	{"texture": preload("res://assets/backgrounds/m1_start_plaza.png"), "world_bg": true, "width": 1024.0,
-		"spawn_x": 449.6, "exit": Vector2(139, 229), "floor_y": 506.2, "height": 683.0},
+	{"texture": preload("res://assets/backgrounds/m1_start_plaza.png"), "world_bg": true, "width": 1152.0,
+		"spawn_x": 505.8, "exit": Vector2(157, 257), "floor_y": 569.5, "height": 768.0},
 	# Under the elevated railway: she comes out on the left, the exit is the street going on under the bridge
 	{"texture": preload("res://assets/backgrounds/m1_elevated.png"), "spawn_x": 40.0, "exit": Vector2(470, 560),
 		"track": {"near": Vector2(0, 80), "far": Vector2(1165, 305), "height": 185.0, "depth": 3.5, "clip_max_x": 1165.0, "speed": 2600.0}},
