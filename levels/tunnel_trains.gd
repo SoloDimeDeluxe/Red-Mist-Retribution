@@ -72,7 +72,7 @@ var train_left: float = 0.0    # level x of the train's left end
 var train_length: float = 0.0
 var pending_spawns: Array = []  # [lane, left x, right x] (level) waiting for an off-screen spot
 var door_player: AudioStreamPlayer
-var hit_player: AudioStreamPlayer
+var hit_sound_player: AudioStreamPlayer
 var alarm_player: AudioStreamPlayer
 var train_player: AudioStreamPlayer
 
@@ -117,9 +117,9 @@ func setup(start: Vector2, scale_factor: float) -> void:
 	door_player.bus = "SFX"
 	door_player.volume_db = -4.0
 	add_child(door_player)
-	hit_player = AudioStreamPlayer.new()
-	hit_player.bus = "SFX"
-	add_child(hit_player)
+	hit_sound_player = AudioStreamPlayer.new()
+	hit_sound_player.bus = "SFX"
+	add_child(hit_sound_player)
 	train_player = AudioStreamPlayer.new()
 	train_player.stream = TRAIN_SOUND
 	train_player.bus = "SFX"
@@ -455,9 +455,9 @@ func spawn_sweeper(at: Vector2) -> void:
 
 
 func play_hit() -> void:
-	hit_player.stream = HIT_SOUNDS.pick_random()
-	hit_player.pitch_scale = randf_range(0.92, 1.05)
-	hit_player.play()
+	hit_sound_player.stream = HIT_SOUNDS.pick_random()
+	hit_sound_player.pitch_scale = randf_range(0.92, 1.05)
+	hit_sound_player.play()
 
 
 func on_screen(point: Vector2) -> bool:
