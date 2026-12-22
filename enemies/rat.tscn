@@ -3,21 +3,21 @@
 [ext_resource type="Script" path="res://enemies/rat.gd" id="1_rat"]
 
 [sub_resource type="RectangleShape2D" id="Shape_body"]
-size = Vector2(14, 9)
+size = Vector2(16, 40)
 
 [sub_resource type="RectangleShape2D" id="Shape_hurt"]
-size = Vector2(20, 14)
+size = Vector2(22, 46)
 
 [sub_resource type="RectangleShape2D" id="Shape_bite"]
-size = Vector2(14, 10)
+size = Vector2(34, 30)
 
-[node name="Rat" type="CharacterBody2D"]
+[node name="BackAlleyRat" type="CharacterBody2D"]
 collision_layer = 0
 collision_mask = 3
 script = ExtResource("1_rat")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, -4.5)
+position = Vector2(0, -20)
 shape = SubResource("Shape_body")
 
 [node name="Hurtbox" type="Area2D" parent="."]
@@ -26,11 +26,11 @@ collision_mask = 0
 monitoring = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
-position = Vector2(0, -7)
+position = Vector2(0, -23)
 shape = SubResource("Shape_hurt")
 
 [node name="AttackHitbox" type="Area2D" parent="."]
-position = Vector2(8, -6)
+position = Vector2(18, -18)
 collision_layer = 0
 collision_mask = 16
 monitorable = false

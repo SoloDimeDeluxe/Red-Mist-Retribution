@@ -1,37 +1,60 @@
 extends CharacterBody2D
 
-# Rat: small enemy that lives up on the rooftops. Unlike the Sweepers, Gebura CAN kill these:
-# they bite for normal damage (blockable and parryable), go down in a few hits and drop Ahn.
-# Placeholder look for now (drawn in code) until the sprites exist.
+# Back Alley Rat ("Rata callejera"): in Project Moon the City's vagrants are called rats.
+# Unlike the Sweepers, Gebura CAN fight these: they hit with a pipe wrench for normal damage
+# (blunt, blockable and parryable), go down in a few hits and drop Ahn.
 #
-# Behaviour: wanders along its platform without falling off, runs at Gebura when she gets close
-# on its level, stops, crouches for a moment (the tell) and lunges to bite.
+# Behaviour: hangs around its platform (stands, takes a few steps now and then, never falls off).
+# When it notices Gebura on its level it goes "huh?" (one of the takes at random), runs at her and
+# swings the wrench: frames 1-3 raise it (the tell), 4-5 the blow, 6-8 recovery.
+#
+# Sprites: "Rata Callejera" sheets by Valentin Reyes (idle 6, run 8, attack 8, hit 6, death 10; facing right, 3x).
 
-@export var max_hp: int = 24
-@export var bite_damage: int = 10
-@export var walk_speed: float = 28.0
-@export var run_speed: float = 95.0
-@export var notice_range: float = 110.0
-@export var bite_range: float = 26.0
-@export var windup_time: float = 0.35
-@export var lunge_speed: float = 170.0
-@export var bite_cooldown: float = 0.9
+const SHEETS = {
+	"idle": preload("res://assets/sprites/vagrant/vagrant_idle.png"),
+	"run": preload("res://assets/sprites/vagrant/vagrant_run.png"),
+	"attack": preload("res://assets/sprites/vagrant/vagrant_attack.png"),
+	"hit": preload("res://assets/sprites/vagrant/vagrant_hit.png"),
+	"death": preload("res://assets/sprites/vagrant/vagrant_death.png"),
+}
+const FRAME_COUNTS = {"idle": 6, "run": 8, "attack": 8, "hit": 6, "death": 10}
+const FRAME_SIZE = Vector2(198, 172)
+const ANCHOR = Vector2(95, 156)          # feet, in sheet pixels
+const SPRITE_SCALE = 1.0 / 3.0
+const ATTACK_FRAME_TIMES = [0.16, 0.16, 0.2, 0.06, 0.08, 0.12, 0.12, 0.14]
+const ATTACK_ACTIVE_FRAMES = [3, 4]      # frames 4-5 (0-based here)
+
+# "Single Iron hit hard" - Mrthenoronha (freesound.org, CC BY-NC 4.0): the wrench hitting
+const WRENCH_HIT = preload("res://assets/audio/sfx/vagrant_wrench_hit.ogg")
+# "HUH 003" - frenkfurth (freesound.org, CC0): cut into 15 separate takes, one at random each time
+const HUH_COUNT = 15
+
+@export var max_hp: int = 40
+@export var attack_damage: int = 12
+@export var walk_speed: float = 30.0
+@export var run_speed: float = 105.0
+@export var notice_range: float = 150.0
+@export var attack_range: float = 34.0
+@export var attack_cooldown: float = 0.8
 @export var ahn_drop_min: int = 5
 @export var ahn_drop_max: int = 15
 @export var gravity: float = 900.0
+@export var huh_volume_db: float = -4.0
 
-enum State { WANDER, CHASE, WINDUP, LUNGE, HURT, DEAD }
+enum State { IDLE, WALK, NOTICE, CHASE, ATTACK, HURT, DEAD }
 
-var state: State = State.WANDER
+var state: State = State.IDLE
 var state_time: float = 0.0
+var state_length: float = 2.0
 var facing: int = -1
 var hp: int = 0
 var cooldown: float = 0.0
-var wander_turn_time: float = 2.0
-var has_bitten: bool = false
+var has_hit: bool = false
 var is_dead: bool = false
-var flash_time: float = 0.0
+var anim: String = ""
+var anim_frame: int = 0
 var anim_time: float = 0.0
+var sprite: Sprite2D
 
 @onready var attack_hitbox: Area2D = $AttackHitbox
 
@@ -39,61 +62,72 @@ var anim_time: float = 0.0
 func _ready() -> void:
 	add_to_group("enemies")
 	hp = max_hp
-	wander_turn_time = randf_range(1.5, 3.5)
+	sprite = Sprite2D.new()
+	sprite.centered = false
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	sprite.scale = Vector2.ONE * SPRITE_SCALE
+	add_child(sprite)
+	state_length = randf_range(1.0, 3.0)
+	play_anim("idle")
 
 
 func _physics_process(delta: float) -> void:
-	if state == State.DEAD:
-		return
 	state_time += delta
 	cooldown -= delta
-	flash_time = max(flash_time - delta, 0.0)
-	anim_time += delta * (2.5 if abs(velocity.x) > 40.0 else 1.0)
 	if not is_on_floor():
 		velocity.y += gravity * delta
 
 	var player = get_tree().get_first_node_in_group("player") as Node2D
 	match state:
-		State.WANDER:
-			velocity.x = facing * walk_speed
-			if state_time > wander_turn_time or is_on_wall() or not has_floor_ahead():
-				facing = -facing
-				state_time = 0.0
-				wander_turn_time = randf_range(1.5, 3.5)
+		State.IDLE, State.WALK:
+			if state == State.WALK:
+				velocity.x = facing * walk_speed
+				if is_on_wall() or not has_floor_ahead():
+					facing = -facing
+			else:
+				velocity.x = 0.0
+			if state_time >= state_length:
+				# Stands around, now and then takes a few steps
+				var walk_next = state == State.IDLE and randf() < 0.6
+				if walk_next and randf() < 0.5:
+					facing = -facing
+				change_state(State.WALK if walk_next else State.IDLE)
+				state_length = randf_range(0.8, 1.8) if walk_next else randf_range(1.5, 3.5)
 			if player and notices(player):
+				notice(player)
+		State.NOTICE:
+			velocity.x = 0.0
+			if state_time >= 0.45:
 				change_state(State.CHASE)
 		State.CHASE:
-			if player == null or not notices(player, 1.6):
-				change_state(State.WANDER)
+			if player == null or not notices(player, 1.7):
+				change_state(State.IDLE)
+				state_length = randf_range(1.0, 2.0)
 			else:
 				var dx = player.global_position.x - global_position.x
 				facing = 1 if dx > 0 else -1
-				if abs(dx) <= bite_range and cooldown <= 0.0:
-					change_state(State.WINDUP)
-					velocity.x = 0.0
-				elif has_floor_ahead():
+				if abs(dx) <= attack_range and cooldown <= 0.0:
+					start_attack()
+				elif abs(dx) > attack_range * 0.7 and has_floor_ahead():
 					velocity.x = facing * run_speed
 				else:
 					velocity.x = 0.0          # waits at the edge, it doesn't jump down
-		State.WINDUP:
+		State.ATTACK:
 			velocity.x = 0.0
-			if state_time >= windup_time:
-				change_state(State.LUNGE)
-				has_bitten = false
-				velocity = Vector2(facing * lunge_speed, -90.0)
-		State.LUNGE:
-			attack_hitbox.position.x = facing * 8.0
-			check_bite()
-			if state_time > 0.12 and is_on_floor():
-				cooldown = bite_cooldown
+			if anim_frame in ATTACK_ACTIVE_FRAMES:
+				check_hit()
+			if anim_finished():
+				cooldown = attack_cooldown
 				change_state(State.CHASE)
 		State.HURT:
 			velocity.x = move_toward(velocity.x, 0.0, 500.0 * delta)
-			if state_time >= 0.3:
+			if anim_finished():
 				change_state(State.CHASE)
+		State.DEAD:
+			velocity.x = move_toward(velocity.x, 0.0, 400.0 * delta)
 
 	move_and_slide()
-	queue_redraw()
+	update_animation(delta)
 
 
 func change_state(new_state: State) -> void:
@@ -105,27 +139,62 @@ func notices(player: Node2D, range_multiplier: float = 1.0) -> bool:
 	if player.get("is_dying") == true:
 		return false
 	var offset = player.global_position - global_position
-	return abs(offset.x) <= notice_range * range_multiplier and abs(offset.y) <= 28.0
+	return abs(offset.x) <= notice_range * range_multiplier and abs(offset.y) <= 30.0
+
+
+# "Huh?": turns to her, a random take of the voice, a beat, then it comes running
+func notice(player: Node2D) -> void:
+	facing = 1 if player.global_position.x > global_position.x else -1
+	change_state(State.NOTICE)
+	var voice = AudioStreamPlayer2D.new()
+	voice.stream = load("res://assets/audio/sfx/vagrant_huh_%d.ogg" % randi_range(1, HUH_COUNT))
+	voice.bus = "SFX"
+	voice.volume_db = huh_volume_db
+	voice.pitch_scale = randf_range(0.95, 1.08)
+	voice.max_distance = 900.0
+	add_child(voice)
+	voice.play()
+	voice.finished.connect(voice.queue_free)
+
+
+func start_attack() -> void:
+	change_state(State.ATTACK)
+	velocity.x = 0.0
+	has_hit = false
+	attack_hitbox.position.x = facing * 18.0
+	play_anim("attack", true)
 
 
 func has_floor_ahead() -> bool:
 	if not is_on_floor():
 		return true
-	var from = global_position + Vector2(facing * 9.0, -3.0)
+	var from = global_position + Vector2(facing * 12.0, -3.0)
 	var query = PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 14), collision_mask)
 	query.exclude = [get_rid()]
 	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func check_bite() -> void:
-	if has_bitten:
+func check_hit() -> void:
+	if has_hit:
 		return
 	for area in attack_hitbox.get_overlapping_areas():
 		var target = area.get_parent()
 		if target != self and target.has_method("take_hit"):
-			has_bitten = true
-			target.take_hit(bite_damage, facing, self, false, false, "slash")
+			has_hit = true
+			target.take_hit(attack_damage, facing, self, false, false, "blunt")
 			return
+
+
+func play_sound(stream: AudioStream, volume_db: float) -> void:
+	var player = AudioStreamPlayer2D.new()
+	player.stream = stream
+	player.bus = "SFX"
+	player.volume_db = volume_db
+	player.pitch_scale = randf_range(0.93, 1.07)
+	player.max_distance = 900.0
+	add_child(player)
+	player.play()
+	player.finished.connect(player.queue_free)
 
 
 # ---------- Gebura's side of the interface ----------
@@ -134,20 +203,23 @@ func take_hit(damage: int, from_direction: int, _damage_type: String = "") -> vo
 	if state == State.DEAD:
 		return
 	hp -= damage
-	flash_time = 0.12
+	flash()
 	if hp <= 0:
-		die()
+		die(from_direction)
 		return
-	change_state(State.HURT)
-	velocity = Vector2(from_direction * 120.0, -110.0)
 	facing = -from_direction
+	change_state(State.HURT)
+	velocity = Vector2(from_direction * 110.0, -60.0)
+	play_anim("hit", true)
 
 
 func on_parried(push_direction: int) -> void:
-	# Bounced off her sword: thrown back and dazed for a moment
+	if state == State.DEAD:
+		return
 	change_state(State.HURT)
-	velocity = Vector2(push_direction * 160.0, -120.0)
-	cooldown = bite_cooldown
+	velocity = Vector2(push_direction * 150.0, -80.0)
+	cooldown = attack_cooldown
+	play_anim("hit", true)
 
 
 func knock_up() -> void:
@@ -160,40 +232,82 @@ func resists(_damage_type: String) -> bool:
 
 
 func get_damage_type() -> String:
-	return "slash"
+	return "blunt"
 
 
-func die() -> void:
-	state = State.DEAD
+func die(from_direction: int) -> void:
+	change_state(State.DEAD)
 	is_dead = true
+	facing = -from_direction
+	velocity = Vector2(from_direction * 60.0, 0.0)
 	$Hurtbox.set_deferred("monitorable", false)
 	var AhnCoin = load("res://props/ahn_coin.gd")
-	AhnCoin.spawn(get_tree().current_scene, global_position + Vector2(0, -6), randi_range(ahn_drop_min, ahn_drop_max))
-	# Placeholder death: flips over and fades out
+	AhnCoin.spawn(get_tree().current_scene, global_position + Vector2(0, -20), randi_range(ahn_drop_min, ahn_drop_max))
+	play_anim("death", true)
+	# Stays on the ground a moment, then fades away
 	var tween = create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(self, "rotation", PI * facing, 0.3)
-	tween.tween_property(self, "modulate:a", 0.0, 0.5)
-	tween.chain().tween_callback(queue_free)
+	tween.tween_interval(2.2)
+	tween.tween_property(self, "modulate:a", 0.0, 0.8)
+	tween.tween_callback(queue_free)
 
 
-# ---------- Placeholder drawing ----------
+func flash() -> void:
+	sprite.modulate = Color(1.8, 1.8, 1.8)
+	create_tween().tween_property(sprite, "modulate", Color.WHITE, 0.15)
 
-func _draw() -> void:
-	var body_color = Color(0.32, 0.29, 0.28) if flash_time <= 0 else Color(1, 1, 1)
-	if state == State.WINDUP:
-		body_color = body_color.lerp(Color(0.75, 0.3, 0.25), 0.5)     # the tell: it turns reddish
-	var crouch = 2.0 if state == State.WINDUP else 0.0
-	var step = sin(anim_time * 14.0) * 1.2
-	draw_set_transform(Vector2(0, crouch), 0.0, Vector2(facing, 1))
-	# tail
-	draw_line(Vector2(-7, -4), Vector2(-14, -7 + step), Color(0.55, 0.4, 0.4), 1.2)
-	# body and head
-	draw_circle(Vector2(-1, -5), 5.0, body_color)
-	draw_circle(Vector2(5, -5), 3.4, body_color)
-	draw_circle(Vector2(8, -4.5), 1.3, Color(0.6, 0.45, 0.45))          # nose
-	draw_circle(Vector2(3.5, -9), 1.6, body_color.darkened(0.2))        # ear
-	draw_circle(Vector2(6, -6), 0.9, Color(1.0, 0.2, 0.15))             # red eye
-	# legs
-	draw_line(Vector2(-4, -1), Vector2(-4 + step, 0), body_color.darkened(0.3), 1.2)
-	draw_line(Vector2(3, -1), Vector2(3 - step, 0), body_color.darkened(0.3), 1.2)
+
+# ---------- Animation ----------
+
+func play_anim(anim_name: String, restart: bool = false) -> void:
+	if anim == anim_name and not restart:
+		return
+	anim = anim_name
+	anim_frame = 0
+	anim_time = 0.0
+	sprite.texture = SHEETS[anim_name]
+	sprite.hframes = FRAME_COUNTS[anim_name]
+	show_frame()
+
+
+func frame_duration(index: int) -> float:
+	match anim:
+		"idle":
+			return 0.16
+		"run":
+			return 0.07 if state == State.CHASE else 0.13
+		"attack":
+			return ATTACK_FRAME_TIMES[index]
+		"hit":
+			return 0.06
+		"death":
+			return 0.08
+	return 0.1
+
+
+func anim_finished() -> bool:
+	return anim_frame >= FRAME_COUNTS[anim] - 1 and anim_time >= frame_duration(anim_frame)
+
+
+func update_animation(delta: float) -> void:
+	if state in [State.IDLE, State.WALK, State.NOTICE, State.CHASE]:
+		play_anim("run" if abs(velocity.x) > 5.0 else "idle")
+	anim_time += delta
+	if anim_time >= frame_duration(anim_frame):
+		var last = FRAME_COUNTS[anim] - 1
+		if anim_frame < last:
+			anim_frame += 1
+			anim_time = 0.0
+			# The wrench hits the ground on frame 5
+			if anim == "attack" and anim_frame == 4:
+				play_sound(WRENCH_HIT, -6.0)
+		elif anim in ["idle", "run"]:
+			anim_frame = 0
+			anim_time = 0.0
+	show_frame()
+
+
+func show_frame() -> void:
+	sprite.frame = anim_frame
+	sprite.flip_h = facing < 0
+	var anchor_x = (FRAME_SIZE.x - ANCHOR.x) if facing < 0 else ANCHOR.x
+	sprite.offset = Vector2(-anchor_x, -ANCHOR.y)

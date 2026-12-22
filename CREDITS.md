@@ -13,6 +13,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Ícono de Stagger: Limbus Company, Project Moon.
 - Evaluador de la Asociación Hana (retrato): Valentin Reyes.
 - Sweepers / Barrenderos (sprites): Valentin Reyes.
+- Ratas callejeras (sprites): Valentin Reyes.
 - Calles de la Misión 1 (fondos): Valentin Reyes.
 - Tren de W Corp (sprite): hecho por código para el juego, basado en el diseño de los trenes de W Corp (Project Moon).
 - Arte del menú principal: Valentin Reyes, con Gebura y Mimicry de Library of Ruina (Project Moon).
@@ -44,6 +45,8 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Altavoz (pitido al empezar y terminar de hablar): "Walkie Talkie Beep" - SoundBiterSFX, freesound.org/people/SoundBiterSFX/sounds/732209/ (CC0).
 - Alerta de los Sweepers ("!"): "Alert signal" - paulnorthyorks, freesound.org/people/paulnorthyorks/sounds/517312/ (CC BY 4.0).
 - Paso del tren de W Corp (Misión 1): "Sci-Fi Whoosh.wav" - sonicboom_sfx, freesound.org/people/SonicBoom_SFX/sounds/223783/ (CC BY 3.0).
+- Golpe de llave inglesa de las ratas callejeras: "Single Iron hit hard" - Mrthenoronha, freesound.org/people/MrTheNoronha/sounds/371922/ (CC BY-NC 4.0: solo uso no comercial).
+- "¿Eh?" de las ratas callejeras: "HUH 003" - frenkfurth, freesound.org/people/frenkfurth/sounds/650917/ (CC0), cortado en 15 tomas.
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).

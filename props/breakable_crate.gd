@@ -1,7 +1,7 @@
 extends StaticBody2D
 
 # Wooden crate: solid (you can stand on it), breaks after a couple of hits and drops Ahn.
-# Placeholder look drawn in code until there's art. The Sweepers ignore it (it only takes
+# Drawn with the crate taken from Valentin's background art (or a simple drawn box if there's no texture). The Sweepers ignore it (it only takes
 # Gebura's hits: its hurtbox is on the enemies' hurtbox layer, which their attacks don't target).
 
 # Wood breaking: generated for the game
@@ -10,7 +10,8 @@ const BREAK_SOUND = preload("res://assets/audio/sfx/crate_break.ogg")
 @export var hits_to_break: int = 2
 @export var ahn_drop_min: int = 10
 @export var ahn_drop_max: int = 20
-@export var size: Vector2 = Vector2(20, 20)
+@export var size: Vector2 = Vector2(20, 16)
+@export var texture: Texture2D = preload("res://assets/sprites/props/crate.png")
 
 var hits: int = 0
 var shake: float = 0.0
@@ -18,6 +19,7 @@ var broken: bool = false
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var body_shape = RectangleShape2D.new()
 	body_shape.size = size
 	$CollisionShape2D.shape = body_shape
@@ -83,6 +85,12 @@ func smash() -> void:
 func _draw() -> void:
 	var offset = Vector2(randf_range(-1.5, 1.5), 0) if shake > 0 else Vector2.ZERO
 	var rect = Rect2(Vector2(-size.x / 2.0, -size.y) + offset, size)
+	if texture:
+		draw_texture_rect(texture, rect, false, Color(0.9, 0.9, 0.95))
+		if hits > 0:
+			draw_line(rect.position + Vector2(4, 2), rect.position + Vector2(9, 10), Color(0.12, 0.08, 0.04), 1.2)
+			draw_line(rect.position + Vector2(9, 10), rect.position + Vector2(7, 14), Color(0.12, 0.08, 0.04), 1.0)
+		return
 	draw_rect(rect, Color(0.5, 0.36, 0.2))
 	draw_rect(rect, Color(0.25, 0.17, 0.09), false, 1.5)
 	draw_line(rect.position, rect.end, Color(0.3, 0.2, 0.1), 1.5)

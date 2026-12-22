@@ -1,0 +1,14 @@
+{
+ "frame_w": 198,
+ "frame_h": 172,
+ "anchor_x": 95,
+ "feet_y": 156,
+ "faces": "right",
+ "frames": {
+  "idle": 6,
+  "run": 8,
+  "attack": 8,
+  "hit": 6,
+  "death": 10
+ }
+}
