@@ -1,8 +1,9 @@
 {
- "frame_w": 127,
- "frame_h": 74,
- "anchor_x": 65,
- "feet_y": 56,
+ "frame_w": 129,
+ "frame_h": 77,
+ "anchor_x": 66,
+ "feet_y": 57,
+ "faces": "right",
  "frames": {
   "idle": 5,
   "run": 7,

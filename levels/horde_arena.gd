@@ -123,6 +123,9 @@ func _on_player_died() -> void:
 	# If she fell in the middle of a clash, let it finish first (it still uses the enemy)
 	while player.is_clashing:
 		await get_tree().process_frame
+	# She falls first (death animation, enemies can't hurt her meanwhile)
+	if player.has_method("play_death"):
+		await player.play_death()
 	# Clear the field: enemies and projectiles in the air
 	for enemy in spawned:
 		if is_instance_valid(enemy):

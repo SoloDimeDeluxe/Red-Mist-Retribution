@@ -234,6 +234,34 @@ const APPEARANCES = {
 
 # Level Slash: 3-hit ground combo. Times are seconds from the start of each hit.
 # windup_pose is shown before active_start (empty = use the main pose from the start).
+# Kali as a plain Fixer uses animated sprite sheets instead of single poses.
+# Each sheet is one row of frames, all 129x77, at 1x size, drawn facing RIGHT,
+# with the feet at FIXER_ANCHOR (see assets/sprites/kali/kali_frames.json).
+const FIXER_FRAME_SIZE = Vector2(129, 77)
+const FIXER_ANCHOR = Vector2(66, 57)
+const FIXER_ANIMS = {
+	"idle": {"texture": preload("res://assets/sprites/kali/kali_idle.png"), "frames": 5, "fps": 6.0, "loop": true},
+	"run": {"texture": preload("res://assets/sprites/kali/kali_run.png"), "frames": 7, "fps": 13.0, "loop": true},
+	"jump": {"texture": preload("res://assets/sprites/kali/kali_jump.png"), "frames": 5, "fps": 14.0, "loop": false},
+	"fall": {"texture": preload("res://assets/sprites/kali/kali_fall.png"), "frames": 3, "fps": 10.0, "loop": false},
+	"block": {"texture": preload("res://assets/sprites/kali/kali_block.png"), "frames": 4, "fps": 16.0, "loop": false, "hold": 2},
+	"parry": {"texture": preload("res://assets/sprites/kali/kali_parry.png"), "frames": 6, "fps": 24.0, "loop": false},
+	"aura": {"texture": preload("res://assets/sprites/kali/kali_aura.png"), "frames": 7, "fps": 12.0, "loop": true},
+	"attack": {"texture": preload("res://assets/sprites/kali/kali_attack.png"), "frames": 6},
+	"air_attack": {"texture": preload("res://assets/sprites/kali/kali_air_attack.png"), "frames": 6},
+	"dash": {"texture": preload("res://assets/sprites/kali/kali_dash.png"), "frames": 8},
+	"onrush": {"texture": preload("res://assets/sprites/kali/kali_onrush.png"), "frames": 8},
+	"hit": {"texture": preload("res://assets/sprites/kali/kali_hit.png"), "frames": 4, "fps": 14.0, "loop": false},
+	"staggered": {"texture": preload("res://assets/sprites/kali/kali_staggered.png"), "frames": 6, "fps": 7.0, "loop": true, "loop_from": 1, "loop_to": 4},
+	"death": {"texture": preload("res://assets/sprites/kali/kali_death.png"), "frames": 10, "fps": 9.0, "loop": false},
+}
+# Static frame for each old pose name (the clash sequence still asks for poses by name)
+const FIXER_POSE_FRAMES = {
+	"idle": ["idle", 0], "move": ["run", 2], "slash": ["attack", 2], "pierce": ["dash", 3], "blunt": ["onrush", 3],
+	"block": ["block", 2], "evade": ["parry", 3], "damaged": ["hit", 3],
+}
+const DEATH_ANIMATION_TIME = 1.4
+
 # hitbox_offset is for facing right; it gets mirrored when facing left.
 const GROUND_COMBO = [
 	{"page": "Level Slash", "basic_page": "Ataque básico", "upgrade": "has_ground_combo", "damage_type": "slash",
@@ -403,6 +431,11 @@ var clash_from_focus: bool = false
 # Drop-through state
 var drop_through_timer: float = 0.0
 
+# Fixer animations
+var fixer_anim: String = ""
+var fixer_anim_time: float = 0.0
+var is_dying: bool = false
+
 
 func _ready() -> void:
 	GameSettings.ensure_loaded(get_tree())   # options and key bindings, also when starting a level with F6
@@ -437,8 +470,8 @@ func _physics_process(delta: float) -> void:
 	if is_staggered and has_dash and has_stagger_escape and Input.is_action_just_pressed("dash"):
 		try_stagger_escape()
 
-	if is_staggered or is_hurt:
-		# No control while stunned: just fall and slide to a stop
+	if is_staggered or is_hurt or is_dying:
+		# No control while stunned (or falling dead): just fall and slide to a stop
 		apply_gravity(delta)
 		velocity.x = move_toward(velocity.x, 0, friction * 0.5 * delta)
 	else:
@@ -1767,6 +1800,9 @@ func spawn_dash_ghost(ghost_color: Color = Color(1.0, 0.25, 0.25, 0.5)) -> void:
 	# Fading red copy of the current pose, left in the world behind Gebura
 	var ghost = Sprite2D.new()
 	ghost.texture = sprite.texture
+	ghost.hframes = sprite.hframes
+	ghost.frame = sprite.frame
+	ghost.flip_h = sprite.flip_h
 	ghost.offset = sprite.offset
 	ghost.centered = false
 	ghost.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -2086,6 +2122,10 @@ func sync_aura_sprite() -> void:
 	# The aura copy always shows the same pose as Gebura
 	if focus_aura_sprite:
 		focus_aura_sprite.texture = sprite.texture
+		focus_aura_sprite.hframes = sprite.hframes
+		focus_aura_sprite.frame = sprite.frame
+		focus_aura_sprite.flip_h = sprite.flip_h
+		focus_aura_sprite.scale = sprite.scale
 		focus_aura_sprite.offset = sprite.offset
 
 
@@ -2681,7 +2721,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 		play_dodge_sound()
 		spawn_floating_text("¡Esquivado!", Color(0.6, 0.9, 1.0))
 		return
-	if is_clashing or (is_onrushing and has_full_onrush):
+	if is_clashing or is_dying or (is_onrushing and has_full_onrush):
 		return
 	if invulnerable_timer > 0 and not is_blocking:
 		return
@@ -2859,6 +2899,8 @@ func heal_fully() -> void:
 
 # Back on her feet for another try: full HP, clean bars, nothing in progress
 func reset_for_retry(respawn_position: Vector2) -> void:
+	is_dying = false
+	fixer_anim = ""
 	hp = max_hp
 	stagger = 0.0
 	vulnerable_timer = 0.0
@@ -3052,6 +3094,10 @@ func update_visuals() -> void:
 	else:
 		visual.rotation_degrees = 0.0
 
+	if appearance == "fixer":
+		update_fixer_animation(get_physics_process_delta_time())
+		return
+
 	if is_staggered or is_hurt:
 		set_pose("damaged")
 		return
@@ -3110,12 +3156,126 @@ func set_pose(pose_name: String) -> void:
 		return
 	current_pose = pose_name
 
+	if appearance == "fixer":
+		# Single poses (clash sequence): show one fitting frame of an animation
+		var pick: Array = FIXER_POSE_FRAMES.get(pose_name, FIXER_POSE_FRAMES["idle"])
+		fixer_anim = ""
+		show_fixer_frame(pick[0], pick[1])
+		return
+
+	# Back to the single-picture sets (3x textures facing left)
+	sprite.hframes = 1
+	sprite.frame = 0
+	sprite.flip_h = false
+	sprite.scale = Vector2(1.0 / 3.0, 1.0 / 3.0)
+	set_outline_width(5.0)
+
 	# If the current appearance doesn't have this pose, fall back to its idle
 	var poses: Dictionary = APPEARANCES[appearance]
 	var pose_data: Dictionary = poses.get(pose_name, poses["idle"])
 	sprite.texture = pose_data["texture"]
 	sprite.offset = pose_data["offset"]
 	sync_aura_sprite()
+
+
+# ---------- Fixer animations ----------
+
+# Picks the animation for what Kali is doing right now and the frame inside it.
+func update_fixer_animation(delta: float) -> void:
+	current_pose = ""   # so a later set_pose() always applies
+	var anim := "idle"
+	var progress := -1.0   # 0..1 when the frame follows an action's own timer instead of the clock
+
+	if is_dying:
+		anim = "death"
+	elif is_staggered:
+		anim = "staggered"
+	elif is_hurt:
+		anim = "hit"
+	elif parry_pose_timer > 0:
+		anim = "parry"
+	elif is_blocking:
+		anim = "block"
+	elif is_focusing:
+		anim = "aura"
+	elif is_onrushing:
+		anim = "onrush"
+		# drift = wind-up frames, strike = the rush, recovery = the brake
+		match onrush_phase:
+			OnrushPhase.DRIFT:
+				progress = 0.12
+			OnrushPhase.STRIKE:
+				progress = 0.3 + 0.3 * fmod(fixer_anim_time * 4.0, 1.0)
+			_:
+				progress = 0.65 + 0.35 * clamp(fixer_anim_time / 0.35, 0.0, 1.0)
+	elif is_attacking:
+		if current_attack.get("damage_type", "slash") == "pierce":
+			anim = "dash"            # the thrust (Ataque dash / dive)
+		elif not is_on_floor() and not current_attack.get("is_up_attack", false):
+			anim = "air_attack"
+		else:
+			anim = "attack"
+		progress = clamp(attack_timer / max(current_attack.get("duration", 0.3), 0.01), 0.0, 0.999)
+	elif is_dashing:
+		anim = "dash"
+		progress = 0.15            # leaning forward, without the thrust effect
+	elif not is_on_floor():
+		anim = "jump" if velocity.y < 0 else "fall"
+	elif idle_grace_timer > 0:
+		anim = "run"
+
+	if anim != fixer_anim:
+		fixer_anim = anim
+		fixer_anim_time = 0.0
+	else:
+		fixer_anim_time += delta
+
+	var data: Dictionary = FIXER_ANIMS[anim]
+	var frames: int = data["frames"]
+	var index := 0
+	if progress >= 0.0:
+		index = int(progress * frames)
+	else:
+		var step := int(fixer_anim_time * data.get("fps", 10.0))
+		if data.get("loop", false):
+			var first: int = data.get("loop_from", 0)
+			var last: int = data.get("loop_to", frames - 1)
+			if step <= last:
+				index = step
+			else:
+				index = first + (step - first) % (last - first + 1)
+		else:
+			index = min(step, data.get("hold", frames - 1))
+	show_fixer_frame(anim, clamp(index, 0, frames - 1))
+
+
+func show_fixer_frame(anim: String, index: int) -> void:
+	var data: Dictionary = FIXER_ANIMS[anim]
+	sprite.texture = data["texture"]
+	sprite.hframes = data["frames"]
+	sprite.frame = index
+	# The sheets face right but the rest of the code expects art facing left (Visual flips it)
+	sprite.flip_h = true
+	sprite.scale = Vector2.ONE
+	sprite.offset = Vector2(-(FIXER_FRAME_SIZE.x - 1.0 - FIXER_ANCHOR.x), -FIXER_ANCHOR.y)
+	set_outline_width(0.0)    # these sheets already have their own thin outline
+	sync_aura_sprite()
+
+
+func set_outline_width(value: float) -> void:
+	if sprite.material is ShaderMaterial:
+		sprite.material.set_shader_parameter("width", value)
+
+
+# Falls down and stays a moment before the fight restarts (called by the horde arena)
+func play_death() -> void:
+	if is_dying:
+		return
+	is_dying = true
+	end_attack()
+	if is_dashing:
+		end_dash()
+	await get_tree().create_timer(DEATH_ANIMATION_TIME).timeout
 
 
 func count_frames(prefix: String) -> int:
