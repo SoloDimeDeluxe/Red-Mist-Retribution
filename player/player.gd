@@ -253,7 +253,7 @@ const FIXER_ANIMS = {
 	"air_attack": {"texture": preload("res://assets/sprites/kali_hd/kali_air_attack.png"), "frames": 10},
 	"dash": {"texture": preload("res://assets/sprites/kali_hd/kali_dash.png"), "frames": 8},
 	"dash_move": {"texture": preload("res://assets/sprites/kali_hd/kali_dash_move.png"), "frames": 8},
-	"onrush": {"texture": preload("res://assets/sprites/kali_hd/kali_onrush.png"), "frames": 10},
+	"onrush": {"texture": preload("res://assets/sprites/kali_hd/kali_onrush.png"), "frames": 8},
 	"hit": {"texture": preload("res://assets/sprites/kali_hd/kali_hit.png"), "frames": 3},
 	"staggered": {"texture": preload("res://assets/sprites/kali_hd/kali_staggered.png"), "frames": 6},
 	"death": {"texture": preload("res://assets/sprites/kali_hd/kali_death.png"), "frames": 8},
@@ -265,7 +265,7 @@ const LADDER_STEP_SOUND = preload("res://assets/audio/sfx/ladder_climb.ogg")
 const LADDER_STEP_DISTANCE = 14.0     # pixels climbed between rung sounds
 # Static frame for each old pose name (the clash sequence still asks for poses by name)
 const FIXER_POSE_FRAMES = {
-	"idle": ["idle", 0], "move": ["run", 2], "slash": ["attack", 3], "pierce": ["dash", 4], "blunt": ["onrush", 4],
+	"idle": ["idle", 0], "move": ["run", 2], "slash": ["attack", 3], "pierce": ["dash", 4], "blunt": ["onrush", 2],
 	"block": ["block", 1], "evade": ["parry", 2], "damaged": ["hit", 1],
 }
 const DEATH_ANIMATION_TIME = 1.6
@@ -1865,13 +1865,23 @@ func is_on_one_way_platform() -> bool:
 	return collider is CollisionObject2D and collider.get_collision_layer_value(2)
 
 
+# Her position is the middle of her body; ladders, crates and exits are measured at her feet
+func get_feet_y() -> float:
+	var body_shape = $CollisionShape2D
+	return global_position.y + body_shape.position.y + body_shape.shape.size.y / 2.0
+
+
+func set_feet_y(y: float) -> void:
+	global_position.y += y - get_feet_y()
+
+
 # ---------- Hiding behind crates ----------
 # Crates are in the "hide_spots" group (props/breakable_crate.gd). Down next to one, standing still
 # on the ground, crouches behind it. Moving, jumping, attacking or up gets her out.
 
 func find_hide_spot() -> Node2D:
 	for spot in get_tree().get_nodes_in_group("hide_spots"):
-		if abs(spot.global_position.y - global_position.y) > 6.0:
+		if abs(spot.global_position.y - get_feet_y()) > 6.0:
 			continue
 		if abs(spot.global_position.x - global_position.x) <= spot.size.x / 2.0 + 16.0:
 			return spot
@@ -1926,7 +1936,8 @@ func find_ladder() -> Node2D:
 	for ladder in get_tree().get_nodes_in_group("ladders"):
 		if abs(global_position.x - ladder.global_position.x) > ladder.grab_half_width:
 			continue
-		if global_position.y < ladder.get_top_y() - 6.0 or global_position.y > ladder.get_bottom_y() + 2.0:
+		var feet = get_feet_y()
+		if feet < ladder.get_top_y() - 6.0 or feet > ladder.get_bottom_y() + 2.0:
 			continue
 		return ladder
 	return null
@@ -1943,13 +1954,14 @@ func try_start_climb() -> bool:
 	if ladder == null:
 		return false
 	var top = ladder.get_top_y()
-	if wants_up and global_position.y > top + 2.0:
+	var feet = get_feet_y()
+	if wants_up and feet > top + 2.0:
 		start_climb(ladder)
 		return true
 	# Standing on top of it: down climbs down through the platform
-	if wants_down and is_on_floor() and global_position.y <= top + 4.0:
+	if wants_down and is_on_floor() and feet <= top + 4.0:
 		start_climb(ladder)
-		global_position.y = top + 3.0
+		set_feet_y(top + 3.0)
 		return true
 	return false
 
@@ -2002,12 +2014,13 @@ func update_climb(delta: float) -> void:
 		play_ladder_step()
 	global_position.x = move_toward(global_position.x, climb_ladder.global_position.x, 200.0 * delta)
 	var top = climb_ladder.get_top_y()
-	if direction < 0 and global_position.y <= top:
+	var feet = get_feet_y()
+	if direction < 0 and feet <= top:
 		# Got to the top: step onto the platform up there
-		global_position.y = top - 1.0
+		set_feet_y(top - 1.0)
 		velocity = Vector2.ZERO
 		stop_climb()
-	elif direction > 0 and (global_position.y >= climb_ladder.get_bottom_y() or is_on_floor()) and global_position.y > top + 8.0:
+	elif direction > 0 and (feet >= climb_ladder.get_bottom_y() or is_on_floor()) and feet > top + 8.0:
 		# Down at the bottom: feet on the ground
 		stop_climb()
 
@@ -3506,11 +3519,11 @@ func update_fixer_animation(delta: float) -> void:
 		"onrush":
 			match onrush_phase:
 				OnrushPhase.DRIFT:
-					show_fixer_frame("onrush", min(int(t * 14.0), 3))         # run-up, frames 1-4
+					show_fixer_frame("onrush", min(int(t * 8.0), 1))          # run-up, frames 1-2
 				OnrushPhase.STRIKE:
-					show_fixer_frame("onrush", 4 + int(t * 10.0) % 2)         # the charge, frames 5-6
+					show_fixer_frame("onrush", 2 + int(t * 10.0) % 2)         # the charge, frames 3-4
 				_:
-					show_fixer_frame("onrush", 6 + min(int(t * 12.0), 3))     # impact and brake, frames 7-10
+					show_fixer_frame("onrush", 4 + min(int(t * 12.0), 3))     # impact and brake, frames 5-8
 		"attack":
 			show_fixer_frame("attack", attack_frame(6, [1, 3, 5]))
 		"up_attack":

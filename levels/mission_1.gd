@@ -128,7 +128,8 @@ func place_player_in_room(index: int) -> void:
 	checkpoint_room = index
 	var start = room_start(index)
 	var spawn_x: float = ROOMS[index]["spawn_x"]
-	player.global_position = Vector2(start + spawn_x, room_floor(index) - 10.0)
+	player.global_position = Vector2(start + spawn_x, 0.0)
+	player.set_feet_y(room_floor(index) - 2.0)
 	player.velocity = Vector2.ZERO
 	# Facing into the room
 	var width = room_width(index)
@@ -160,7 +161,7 @@ func player_in_exit() -> bool:
 	var exit: Vector2 = ROOMS[current_room]["exit"]
 	var local_x = player.global_position.x - room_start(current_room)
 	# On the street itself (not on a platform above the exit)
-	var on_level = abs(player.global_position.y - room_exit_y(current_room)) <= 8.0
+	var on_level = abs(player.get_feet_y() - room_exit_y(current_room)) <= 8.0
 	return local_x >= exit.x and local_x <= exit.y and on_level and player.is_on_floor() \
 		and player.get("is_dying") != true and player.get("is_staggered") != true
 

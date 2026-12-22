@@ -34,7 +34,8 @@ func _process(delta: float) -> void:
 	age += delta
 	var player = get_tree().get_first_node_in_group("player") as Node2D
 	if placed:
-		if player and global_position.distance_to(player.global_position + Vector2(0, -20)) < 18.0:
+		# (her position is the middle of her body)
+		if player and abs(global_position.x - player.global_position.x) < 14.0 and abs(global_position.y - player.global_position.y) < 28.0:
 			collect()
 		queue_redraw()
 		return
@@ -44,7 +45,7 @@ func _process(delta: float) -> void:
 		position += velocity * delta
 	else:
 		# Then it goes to her, faster and faster
-		var target = player.global_position + Vector2(0, -22)
+		var target = player.global_position
 		var speed = 180.0 + (age - 0.45) * 700.0
 		global_position = global_position.move_toward(target, speed * delta)
 		if global_position.distance_to(target) < 8.0:
