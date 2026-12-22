@@ -33,9 +33,11 @@ const ROOMS = [
 	{"texture": preload("res://assets/backgrounds/m1_fire_escapes.png"), "world_bg": true, "width": 1119.8,
 		"foreground": preload("res://assets/backgrounds/m1_fire_escapes_rails.png"),
 		"spawn_x": 93.9, "exit": Vector2(985, 1045), "exit_y": 133.0, "floor_y": 440.0, "height": 480.0},
-	# Under the elevated railway: she comes out on the left, the exit is the street going on under the bridge
-	{"texture": preload("res://assets/backgrounds/m1_elevated.png"), "spawn_x": 40.0, "exit": Vector2(470, 560),
-		"track": {"near": Vector2(0, 80), "far": Vector2(1165, 305), "height": 185.0, "depth": 3.5, "clip_max_x": 1165.0, "speed": 2600.0}},
+	# Section 3 (Valentin's design): the W Corp tunnel. Two tracks with security doors, trains taking turns
+	# on them (see tunnel_trains.gd). She comes out of the tunnel on the left, up on its ledge; the exit is
+	# the tunnel going on at the right end of the lower walkway. No rats here: crates and 5 Sweepers.
+	{"texture": preload("res://assets/backgrounds/m1_tunnel.png"), "world_bg": true, "width": 1119.8, "tunnel": true,
+		"spawn_x": 45.0, "spawn_y": 251.6, "exit": Vector2(1074, 1116), "exit_y": 321.4, "floor_y": 347.8, "height": 480.0},
 	# The alley with the footbridge: the exit is the alley going deep in the middle
 	{"texture": preload("res://assets/backgrounds/m1_alley.png"), "spawn_x": 600.0, "exit": Vector2(280, 360),
 		"track": {"near": Vector2(0, 688), "far": Vector2(1344, 688), "height": 280.0, "speed": 2900.0}},
@@ -44,6 +46,7 @@ const ROOMS = [
 ]
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
+const TunnelTrains = preload("res://levels/tunnel_trains.gd")
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
 # Music: "Intervallo V-2 Boss Battle Theme 1" - Limbus Company OST, Project Moon
@@ -76,6 +79,7 @@ var train_light: ColorRect
 var train_player: AudioStreamPlayer
 var train_timer: float = 4.0
 var train_running: bool = false
+var tunnels: Dictionary = {}         # room index -> its tunnel trains (section 3)
 
 @onready var player: CharacterBody2D = $Player
 
@@ -83,6 +87,9 @@ var train_running: bool = false
 func _ready() -> void:
 	GameSettings.ensure_loaded(get_tree())
 	build_overlay()
+	# Section 3: Sweepers in only some of the spots Valentin marked, different every time (3 up, 2 down)
+	keep_random(get_tree().get_nodes_in_group("tunnel_upper_spot"), 3)
+	keep_random(get_tree().get_nodes_in_group("tunnel_lower_spot"), 2)
 	place_player_in_room(clamp(checkpoint_room, 0, ROOMS.size() - 1))
 
 	rain_player = AudioStreamPlayer.new()
@@ -113,6 +120,12 @@ func _ready() -> void:
 	tween.tween_property(objective_label, "modulate:a", 0.45, 1.0)
 
 
+func keep_random(spots: Array, count: int) -> void:
+	spots.shuffle()
+	for i in range(count, spots.size()):
+		spots[i].queue_free()
+
+
 func spanish() -> bool:
 	return GameSettings.language == "es"
 
@@ -129,7 +142,7 @@ func place_player_in_room(index: int) -> void:
 	var start = room_start(index)
 	var spawn_x: float = ROOMS[index]["spawn_x"]
 	player.global_position = Vector2(start + spawn_x, 0.0)
-	player.set_feet_y(room_floor(index) - 2.0)
+	player.set_feet_y(ROOMS[index].get("spawn_y", room_floor(index)) - 2.0)
 	player.velocity = Vector2.ZERO
 	# Facing into the room
 	var width = room_width(index)
@@ -335,6 +348,11 @@ func build_backgrounds() -> void:
 				front.modulate = picture.modulate
 				front.z_index = 20
 				add_child(front)
+			if room.get("tunnel", false):
+				var tunnel = TunnelTrains.new()
+				add_child(tunnel)
+				tunnel.setup(picture.position, picture.scale.x)
+				tunnels[i] = tunnel
 			bg_rects.append(TextureRect.new())     # nothing on the screen layer for this room
 			bg_layer.add_child(bg_rects[-1])
 			train_tracks.append(null)
@@ -417,6 +435,8 @@ func set_train_head(value: float, track) -> void:
 func _process(delta: float) -> void:
 	blink_time += delta
 	update_trains(delta)
+	for index in tunnels:
+		tunnels[index].set_active(index == current_room and not changing_room and not finished)
 	update_exit(delta)
 	# The clock keeps blinking red: the Night has started
 	var pulse = 0.5 + 0.5 * sin(blink_time * 4.0)

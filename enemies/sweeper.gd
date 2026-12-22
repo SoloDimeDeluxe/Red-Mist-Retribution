@@ -102,7 +102,7 @@ var trash_phase: int = 0                             # 0 prep, 1 charging, 2 sta
 var anim: String = ""
 var anim_frame: int = 0
 var anim_time: float = 0.0
-var is_dead: bool = false                            # never dies, but Gebura's clash code reads it
+var is_dead: bool = false                            # only a train kills it (Gebura's clash code reads it too)
 var alert_label: Label
 var question_label: Label
 var search_facing: int = 1
@@ -767,6 +767,20 @@ func hide_question() -> void:
 
 # Her hits don't hurt it: at most it flinches, and that wakes it up if it was patrolling.
 # A rat hitting it (attacker = the rat) starts a fight with that rat.
+# A W Corp train went over it (Mission 1 tunnel). A patrolling Sweeper knows the timetable and
+# is never caught; one that's busy chasing someone is. It disappears under the train.
+func hit_by_train() -> bool:
+	if is_dead or state == State.PATROL:
+		return false
+	is_dead = true
+	remove_from_group("sweepers")
+	remove_from_group("enemies")
+	remove_from_group("noise_listeners")
+	visible = false
+	process_mode = Node.PROCESS_MODE_DISABLED     # out of the physics too: nothing can touch it now
+	return true
+
+
 func take_hit(_damage: int, from_direction: int, _damage_type: String = "", attacker: Node2D = null) -> void:
 	flash()
 	if attacker != null and attacker.is_in_group("rats"):
