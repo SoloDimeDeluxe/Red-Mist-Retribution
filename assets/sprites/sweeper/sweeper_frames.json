@@ -1,0 +1,15 @@
+{
+ "frame_w": 223,
+ "frame_h": 207,
+ "anchor_x": 114,
+ "feet_y": 181,
+ "faces": "right",
+ "scale": "3x",
+ "frames": {
+  "idle": 6,
+  "run": 8,
+  "attack": 8,
+  "trash": 10,
+  "hit": 8
+ }
+}

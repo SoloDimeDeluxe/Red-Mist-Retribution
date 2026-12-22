@@ -2568,6 +2568,11 @@ func enemy_clash_hit(enemy: Node2D, roll: int) -> void:
 	set_pose("damaged")
 	enemy.clash_strike(-facing_direction)
 	play_hit_sound(1.0, enemy.get_damage_type() if enemy.has_method("get_damage_type") else "slash")
+	if is_instakill_enemy(enemy):
+		hp = 0
+		flash_visual(Color(1.0, 0.3, 0.3))
+		die()
+		return
 	take_clash_damage(roll)
 
 
@@ -2749,6 +2754,21 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	# Blocking only works against hits coming from the front
 	var hit_from_front = from_direction == -facing_direction
 
+	# Enemies far above Gebura's level (the Sweepers): blocking breaks her guard at once,
+	# and any hit that lands kills her. There's no parry against them.
+	if is_instakill_enemy(attacker):
+		if is_blocking and hit_from_front and not unblockable:
+			consecutive_parries = 0
+			stagger = max_stagger
+			velocity.x = from_direction * block_pushback * 1.5
+			spawn_floating_text("¡GUARDIA ROTA!", Color(1.0, 0.85, 0.3))
+			play_block_sound(0.8)
+			shake_camera(3.0, 0.2)
+			break_stagger()
+		else:
+			die_from_instakill(from_direction, damage_type)
+		return
+
 	# Parry: block pressed just before the hit (or auto parry is on)
 	var can_parry = not guard_break or parry_beats_guard_break
 	if has_parry and is_blocking and hit_from_front and can_parry and not unblockable and (parry_timer > 0 or auto_parry):
@@ -2914,9 +2934,53 @@ func check_death() -> void:
 	if hp > 0:
 		return
 	if can_die:
-		died.emit()
+		die()
 	else:
 		hp = max_hp   # testing: no death yet, HP refills
+
+
+# True for enemies that kill Gebura with a single hit (the "kills_in_one_hit" property, e.g. Sweepers)
+func is_instakill_enemy(enemy: Node) -> bool:
+	return enemy != null and is_instance_valid(enemy) and enemy.get("kills_in_one_hit") == true
+
+
+# A hit from an enemy way above her level: no HP math, she just goes down
+func die_from_instakill(from_direction: int, damage_type: String) -> void:
+	hp = 0
+	play_hit_sound(0.85, damage_type)
+	flash_visual(Color(1.0, 0.3, 0.3))
+	shake_camera(4.0, 0.25)
+	end_attack()
+	is_focusing = false
+	is_blocking = false
+	velocity = Vector2(from_direction * hurt_knockback, -120)
+	die()
+
+
+# Death: if a level listens to "died" (the horde arena) it handles the retry.
+# If not, the generic death: she falls, the screen goes black and the level starts again.
+func die() -> void:
+	if is_dying:
+		return
+	if died.get_connections().size() > 0:
+		died.emit()
+		return
+	var fade_layer = CanvasLayer.new()
+	fade_layer.layer = 100
+	var fade = ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade_layer.add_child(fade)
+	get_tree().current_scene.add_child(fade_layer)
+	var tween = fade_layer.create_tween()
+	tween.tween_interval(DEATH_ANIMATION_TIME * 0.5)
+	tween.tween_property(fade, "color:a", 1.0, DEATH_ANIMATION_TIME * 0.5)
+	await play_death()
+	await get_tree().create_timer(0.3).timeout
+	while is_clashing:          # a clash that's still playing out finishes before the reload
+		await get_tree().process_frame
+	get_tree().reload_current_scene()
 
 
 # Full HP and clean bars (used before the tutorial's final fight)

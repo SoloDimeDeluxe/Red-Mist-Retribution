@@ -1,0 +1,304 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://bhcjymg8bx4t7" path="res://player/player.tscn" id="1_player"]
+[ext_resource type="PackedScene" path="res://enemies/sweeper.tscn" id="2_sweeper"]
+[ext_resource type="PackedScene" path="res://ui/hud.tscn" id="3_hud"]
+
+[sub_resource type="RectangleShape2D" id="Shape_Street"]
+size = Vector2(1800, 20)
+
+[sub_resource type="RectangleShape2D" id="Shape_WallLeft"]
+size = Vector2(20, 360)
+
+[sub_resource type="RectangleShape2D" id="Shape_WallRight"]
+size = Vector2(20, 360)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof1"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof2"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof3"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof4"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof5"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof6"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof7"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof8"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Roof9"]
+size = Vector2(110, 12)
+
+[sub_resource type="RectangleShape2D" id="Shape_Crate1"]
+size = Vector2(30, 40)
+
+[sub_resource type="RectangleShape2D" id="Shape_Crate2"]
+size = Vector2(36, 56)
+
+[sub_resource type="RectangleShape2D" id="Shape_Crate3"]
+size = Vector2(30, 40)
+
+[node name="SweeperTest" type="Node2D"]
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = -200.0
+offset_top = -200.0
+offset_right = 2000.0
+offset_bottom = 500.0
+mouse_filter = 2
+color = Color(0.08, 0.07, 0.1, 1)
+
+[node name="Street" type="StaticBody2D" parent="."]
+position = Vector2(900, 350)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Street"]
+shape = SubResource("Shape_Street")
+
+[node name="ColorRect" type="ColorRect" parent="Street"]
+offset_left = -900.0
+offset_top = -10.0
+offset_right = 900.0
+offset_bottom = 10.0
+mouse_filter = 2
+color = Color(0.3, 0.3, 0.33, 1)
+
+[node name="WallLeft" type="StaticBody2D" parent="."]
+position = Vector2(10, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WallLeft"]
+shape = SubResource("Shape_WallLeft")
+
+[node name="ColorRect" type="ColorRect" parent="WallLeft"]
+offset_left = -10.0
+offset_top = -180.0
+offset_right = 10.0
+offset_bottom = 180.0
+mouse_filter = 2
+color = Color(0.3, 0.3, 0.33, 1)
+
+[node name="WallRight" type="StaticBody2D" parent="."]
+position = Vector2(1790, 180)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WallRight"]
+shape = SubResource("Shape_WallRight")
+
+[node name="ColorRect" type="ColorRect" parent="WallRight"]
+offset_left = -10.0
+offset_top = -180.0
+offset_right = 10.0
+offset_bottom = 180.0
+mouse_filter = 2
+color = Color(0.3, 0.3, 0.33, 1)
+
+[node name="Roof1" type="StaticBody2D" parent="."]
+position = Vector2(260, 295)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof1"]
+shape = SubResource("Shape_Roof1")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof1"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof2" type="StaticBody2D" parent="."]
+position = Vector2(380, 250)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof2"]
+shape = SubResource("Shape_Roof2")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof2"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof3" type="StaticBody2D" parent="."]
+position = Vector2(520, 215)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof3"]
+shape = SubResource("Shape_Roof3")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof3"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof4" type="StaticBody2D" parent="."]
+position = Vector2(700, 215)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof4"]
+shape = SubResource("Shape_Roof4")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof4"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof5" type="StaticBody2D" parent="."]
+position = Vector2(860, 255)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof5"]
+shape = SubResource("Shape_Roof5")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof5"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof6" type="StaticBody2D" parent="."]
+position = Vector2(1040, 215)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof6"]
+shape = SubResource("Shape_Roof6")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof6"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof7" type="StaticBody2D" parent="."]
+position = Vector2(1200, 180)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof7"]
+shape = SubResource("Shape_Roof7")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof7"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof8" type="StaticBody2D" parent="."]
+position = Vector2(1380, 225)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof8"]
+shape = SubResource("Shape_Roof8")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof8"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Roof9" type="StaticBody2D" parent="."]
+position = Vector2(1560, 280)
+collision_layer = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Roof9"]
+shape = SubResource("Shape_Roof9")
+one_way_collision = true
+
+[node name="ColorRect" type="ColorRect" parent="Roof9"]
+offset_left = -55.0
+offset_top = -6.0
+offset_right = 55.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.42, 0.3, 0.3, 1)
+
+[node name="Crate1" type="StaticBody2D" parent="."]
+position = Vector2(620, 320.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Crate1"]
+shape = SubResource("Shape_Crate1")
+
+[node name="ColorRect" type="ColorRect" parent="Crate1"]
+offset_left = -15.0
+offset_top = -20.0
+offset_right = 15.0
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.38, 0.33, 0.26, 1)
+
+[node name="Crate2" type="StaticBody2D" parent="."]
+position = Vector2(1120, 312.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Crate2"]
+shape = SubResource("Shape_Crate2")
+
+[node name="ColorRect" type="ColorRect" parent="Crate2"]
+offset_left = -18.0
+offset_top = -28.0
+offset_right = 18.0
+offset_bottom = 28.0
+mouse_filter = 2
+color = Color(0.38, 0.33, 0.26, 1)
+
+[node name="Crate3" type="StaticBody2D" parent="."]
+position = Vector2(1460, 320.0)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Crate3"]
+shape = SubResource("Shape_Crate3")
+
+[node name="ColorRect" type="ColorRect" parent="Crate3"]
+offset_left = -15.0
+offset_top = -20.0
+offset_right = 15.0
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.38, 0.33, 0.26, 1)
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector2(60, 330)
+
+[node name="Sweeper" parent="." instance=ExtResource("2_sweeper")]
+position = Vector2(460, 340)
+
+[node name="Sweeper2" parent="." instance=ExtResource("2_sweeper")]
+position = Vector2(950, 340)
+patrol_distance = 90.0
+
+[node name="Sweeper3" parent="." instance=ExtResource("2_sweeper")]
+position = Vector2(1650, 340)
+patrol_distance = 0.0
+
+[node name="HUD" parent="." instance=ExtResource("3_hud")]
