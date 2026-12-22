@@ -100,39 +100,87 @@ func build_hana_look() -> void:
 
 
 func style_as_hana_panel(body: Node, piece: ColorRect, gold_top: bool) -> void:
-	# Textured to match the Hana training room behind: concrete wall panels, tiled floor,
-	# steel catwalks for the thin platforms and a dark truss for the ceiling.
+	# Textured to match the Hana training room behind, and shaped so they don't read as plain boxes:
+	# walls get cut corners, a metal cap and a base; thin platforms become tapered catwalks
+	# hanging from cables; the floor gets beveled ends at the pits.
 	var is_platform = piece.color.v > 0.2      # the thin one-way platforms were the lighter ones
 	var rect = Rect2(Vector2(piece.offset_left, piece.offset_top), Vector2(piece.offset_right - piece.offset_left, piece.offset_bottom - piece.offset_top))
-	piece.color = Color(0.1, 0.1, 0.11)        # dark base under the textures (also the border color)
+	piece.visible = false                      # the shapes below replace the flat rectangle
+	var x = rect.position.x
+	var y = rect.position.y
+	var w = rect.size.x
+	var h = rect.size.y
+	var world_y = body.position.y
 
-	var is_ceiling = body.name == "Ceiling"
-	var is_floor = not is_platform and rect.size.y <= 24.0 and rect.position.y + body.position.y >= 300.0
 	if is_platform:
-		add_tiled(body, TILE_CATWALK, rect)
+		# Catwalk: a little deeper than its collision, narrowing underneath
+		var depth = max(h, 12.0)
+		var inset = min(w * 0.18, 18.0)
+		add_textured_polygon(body, TILE_CATWALK, [Vector2(x, y), Vector2(x + w, y), Vector2(x + w - inset, y + depth), Vector2(x + inset, y + depth)])
+		# Cables up to the ceiling
+		for cable_x in [x + inset + 4.0, x + w - inset - 4.0]:
+			var cable = Line2D.new()
+			cable.points = PackedVector2Array([Vector2(cable_x, y), Vector2(cable_x, 20.0 - world_y)])
+			cable.width = 1.0
+			cable.default_color = Color(0.12, 0.12, 0.14, 0.75)
+			body.add_child(cable)
+			body.move_child(cable, 0)
 		return
-	if is_ceiling:
-		add_tiled(body, TILE_CEILING, rect)
+
+	if body.name == "Ceiling":
+		add_textured_polygon(body, TILE_CEILING, rect_points(rect))
 		return
-	add_tiled(body, TILE_FLOOR if is_floor else TILE_WALL, rect.grow(-1.0))
-	# Metal trim on top (gold line + little cyan lights, like the room's base ring)
+
+	var is_floor = h <= 24.0 and y + world_y >= 300.0
+	if is_floor:
+		# Beveled top corners where the floor ends (at the pits)
+		var bevel = min(4.0, w / 4.0)
+		add_textured_polygon(body, TILE_FLOOR, chamfered(rect, bevel))
+		if gold_top:
+			add_textured_polygon(body, TILE_TRIM, chamfered(Rect2(x, y, w, 6), bevel))
+		return
+
+	# Walls, pillars and blocks
+	var cut = clamp(min(w, h) * 0.18, 3.0, 8.0)
+	add_textured_polygon(body, TILE_WALL, chamfered(rect, cut))
 	if gold_top:
-		add_tiled(body, TILE_TRIM, Rect2(rect.position, Vector2(rect.size.x, 6)))
+		# Metal cap, a bit wider than the wall
+		add_textured_polygon(body, TILE_TRIM, chamfered(Rect2(x - 2, y, w + 4, 7), cut))
+	# Base where it stands on the floor
+	if y + h + world_y >= 330.0 and h > 30.0:
+		add_textured_polygon(body, TILE_TRIM, [Vector2(x - 3, y + h - 8), Vector2(x + w + 3, y + h - 8), Vector2(x + w + 3, y + h), Vector2(x - 3, y + h)])
 
 
-# A texture repeated over a rectangle. The textures are drawn at 3x (like Gebura's sprites),
-# so they're tiled at 3x size and scaled down to stay sharp.
-func add_tiled(parent: Node, texture: Texture2D, rect: Rect2) -> void:
-	var tiled = TextureRect.new()
-	tiled.texture = texture
-	tiled.stretch_mode = TextureRect.STRETCH_TILE
-	tiled.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	tiled.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	tiled.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tiled.position = rect.position
-	tiled.size = rect.size * 3.0
-	tiled.scale = Vector2(1.0 / 3.0, 1.0 / 3.0)
-	parent.add_child(tiled)
+func rect_points(rect: Rect2) -> Array:
+	return [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
+
+
+# Rectangle with its two top corners cut diagonally
+func chamfered(rect: Rect2, cut: float) -> Array:
+	var x = rect.position.x
+	var y = rect.position.y
+	return [Vector2(x + cut, y), Vector2(rect.end.x - cut, y), Vector2(rect.end.x, y + cut),
+		rect.end, Vector2(x, rect.end.y), Vector2(x, y + cut)]
+
+
+# A shape filled with a repeating texture. The textures are drawn at 3x (like Gebura's sprites),
+# so the texture is scaled 3x to keep them sharp at the right size.
+func add_textured_polygon(parent: Node, texture: Texture2D, points: Array) -> void:
+	var shape = Polygon2D.new()
+	shape.polygon = PackedVector2Array(points)
+	shape.texture = texture
+	shape.texture_scale = Vector2(3.0, 3.0)
+	shape.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	shape.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	parent.add_child(shape)
+	# Thin dark outline around the shape
+	var outline = Line2D.new()
+	var closed = PackedVector2Array(points)
+	closed.append(points[0])
+	outline.points = closed
+	outline.width = 1.0
+	outline.default_color = Color(0.06, 0.06, 0.07)
+	parent.add_child(outline)
 
 
 func add_logo(parent: Node, at: Vector2, logo_scale: float, alpha: float) -> void:
