@@ -114,6 +114,8 @@ var investigate_x: float = 0.0
 var checking_crate: Node2D = null                    # crate it's going to check
 var tracking: bool = false                           # following her trail (not a noise)
 var climb_ladder: Node2D = null
+var player_was_hidden: bool = false
+var saw_her_hide: bool = false                       # it was right there when she got behind the crate
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -160,6 +162,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y += gravity * delta
 
 	var player = get_player()
+	watch_hiding(player)
 	match state:
 		State.PATROL:
 			update_patrol(delta, player)
@@ -306,6 +309,10 @@ func update_chase(delta: float, player: Node2D) -> void:
 			last_seen_direction = int(sign(vx))
 	else:
 		time_unseen += delta
+	# She slipped behind a crate without it noticing: it carries on the way she was going, right past her
+	if hunting_player and player.get("is_hidden") == true and not saw_her_hide:
+		start_tracking()
+		return
 	if time_unseen >= lose_time:
 		if hunting_player:
 			start_tracking()
@@ -530,8 +537,8 @@ func can_see(who: Node2D, chasing: bool = false) -> bool:
 		return false
 	var dx = who.global_position.x - global_position.x
 	var dy = feet_of(who) - global_position.y
-	# Hidden behind a crate: invisible, unless it was chasing her and is right on top of her
-	if who.get("is_hidden") == true and not (chasing and abs(dx) <= hidden_reveal_distance and abs(dy) < 30.0):
+	# Hidden behind a crate: invisible, unless it saw her get in there
+	if who.get("is_hidden") == true and not (chasing and saw_her_hide):
 		return false
 	var reach = sight_range * (1.3 if chasing else 1.0)
 	var in_front = sign(dx) == facing or abs(dx) < 4.0
@@ -555,10 +562,25 @@ func can_see(who: Node2D, chasing: bool = false) -> bool:
 func keeps_track_of(player: Node2D) -> bool:
 	if is_gone(player):
 		return false
-	var offset = Vector2(player.global_position.x, feet_of(player)) - global_position
-	if player.get("is_hidden") == true and not (abs(offset.x) <= hidden_reveal_distance and abs(offset.y) < 30.0):
+	if player.get("is_hidden") == true and not saw_her_hide:
 		return false
+	var offset = Vector2(player.global_position.x, feet_of(player)) - global_position
 	return offset.length() <= lose_distance
+
+
+# The moment she gets behind a crate decides it: if it was chasing her and right there, it saw her
+# do it and she's still "visible" to it. If not, she's gone for it, even if it walks right past the crate.
+func watch_hiding(player: Node2D) -> void:
+	if player == null:
+		return
+	var hidden = player.get("is_hidden") == true
+	if hidden and not player_was_hidden:
+		var offset = Vector2(player.global_position.x, feet_of(player)) - global_position
+		saw_her_hide = target == player and state in [State.CHASE, State.ATTACK, State.TRASH, State.HIT, State.ALERT] \
+			and abs(offset.x) <= hidden_reveal_distance and abs(offset.y) < 30.0
+	elif not hidden:
+		saw_her_hide = false
+	player_was_hidden = hidden
 
 
 func visible_rat() -> Node2D:

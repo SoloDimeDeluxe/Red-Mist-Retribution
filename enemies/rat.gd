@@ -20,7 +20,7 @@ const SHEETS = {
 const FRAME_COUNTS = {"idle": 6, "run": 8, "attack": 8, "hit": 6, "death": 10}
 const FRAME_SIZE = Vector2(198, 172)
 const ANCHOR = Vector2(95, 156)          # feet, in sheet pixels
-const SPRITE_SCALE = 1.0 / 3.0
+const SPRITE_SCALE = 1.2 / 3.0            # a bit bigger than the sheet's 3x, to stand as tall as Kali
 const ATTACK_FRAME_TIMES = [0.16, 0.16, 0.2, 0.06, 0.08, 0.12, 0.12, 0.14]
 const ATTACK_ACTIVE_FRAMES = [3, 4]      # frames 4-5 (0-based here)
 
@@ -34,7 +34,7 @@ const HUH_COUNT = 15
 @export var walk_speed: float = 30.0
 @export var run_speed: float = 105.0
 @export var notice_range: float = 150.0
-@export var attack_range: float = 34.0
+@export var attack_range: float = 40.0
 @export var attack_cooldown: float = 0.8
 @export var ahn_drop_min: int = 5
 @export var ahn_drop_max: int = 15
@@ -195,7 +195,7 @@ func start_attack() -> void:
 	change_state(State.ATTACK)
 	velocity.x = 0.0
 	has_hit = false
-	attack_hitbox.position.x = facing * 18.0
+	attack_hitbox.position.x = facing * 21.0
 	play_anim("attack", true)
 
 

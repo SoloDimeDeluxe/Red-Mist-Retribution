@@ -29,10 +29,10 @@ const ROOMS = [
 		"spawn_x": 505.8, "exit": Vector2(157, 257), "floor_y": 569.5, "height": 768.0},
 	# Section 2 (Valentin's design): the alley of the fire escapes. Starts on the street on the left, with
 	# five Sweepers guarding the doors; the way is up: pipes, footbridges, fire escapes, the rope bridge,
-	# and the exit is on the rooftop on the right. "foreground": the railings and fences, drawn over Kali.
+	# and the exit is the tunnel on the rooftop on the right. "foreground": the railings and fences, drawn over Kali.
 	{"texture": preload("res://assets/backgrounds/m1_fire_escapes.png"), "world_bg": true, "width": 1119.8,
 		"foreground": preload("res://assets/backgrounds/m1_fire_escapes_rails.png"),
-		"spawn_x": 93.9, "exit": Vector2(1045, 1120), "exit_y": 133.0, "floor_y": 440.0, "height": 480.0},
+		"spawn_x": 93.9, "exit": Vector2(985, 1045), "exit_y": 133.0, "floor_y": 440.0, "height": 480.0},
 	# Under the elevated railway: she comes out on the left, the exit is the street going on under the bridge
 	{"texture": preload("res://assets/backgrounds/m1_elevated.png"), "spawn_x": 40.0, "exit": Vector2(470, 560),
 		"track": {"near": Vector2(0, 80), "far": Vector2(1165, 305), "height": 185.0, "depth": 3.5, "clip_max_x": 1165.0, "speed": 2600.0}},

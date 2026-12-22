@@ -3,6 +3,8 @@
 [ext_resource type="Script" path="res://props/breakable_crate.gd" id="1_crate"]
 
 [node name="BreakableCrate" type="StaticBody2D"]
+collision_layer = 4
+collision_mask = 0
 script = ExtResource("1_crate")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]

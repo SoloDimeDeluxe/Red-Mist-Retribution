@@ -2,6 +2,8 @@ extends StaticBody2D
 
 # Wooden crate: solid (you can stand on it), breaks with one hit and drops Ahn.
 # Gebura can also hide behind it (down next to it): see "Hiding behind crates" in player.gd.
+# It's on its own physics layer (3): Gebura and the rats bump into it, the Sweepers walk right through it
+# and don't even see it (it doesn't block their view either).
 # Sprites: "Caja de Madera" sheet by Valentin Reyes (9 looks, picked at random, and the break frames).
 
 # Wood breaking: generated for the game
