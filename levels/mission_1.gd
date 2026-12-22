@@ -37,7 +37,16 @@ const ROOMS = [
 	# on them (see tunnel_trains.gd). She comes out of the tunnel on the left, up on the upper track; the exit is
 	# the tunnel going on at the right end of the lower walkway. No rats here: crates, and Sweepers that keep coming.
 	{"texture": preload("res://assets/backgrounds/m1_tunnel.png"), "world_bg": true, "width": 1119.8, "tunnel": true,
-		"spawn_x": 30.0, "spawn_y": 140.4, "exit": Vector2(1074, 1116), "exit_y": 321.4, "floor_y": 347.8, "height": 480.0},
+		"spawn_x": 30.0, "spawn_y": 140.4, "floor_y": 347.8, "height": 480.0,
+		# Two ways out, one per track: she comes out on that same track in the next street
+		"exits": [{"x": Vector2(1074, 1116), "y": 321.4, "to": "lower"}, {"x": Vector2(1072, 1116), "y": 140.4, "to": "upper"}]},
+	# Section 4 (Valentin's design): the tracks come out of the tunnel over the City. No Sweepers, but trains
+	# still come down the tracks (edge_trains.gd). The way on is down the gap on the right; the chasm on the
+	# left is death. She shows up on the track she left the tunnel by.
+	{"texture": preload("res://assets/backgrounds/m1_city_edge.png"), "world_bg": true, "width": 1119.8, "edge_trains": true,
+		"spawn_x": 30.0, "spawn_y": 322.5, "floor_y": 620.0, "height": 480.0,
+		"spawns": {"upper": Vector2(30.0, 138.75), "lower": Vector2(30.0, 322.5)},
+		"fall_exit": Rect2(679.0, 450.0, 100.0, 300.0), "death_zone": Rect2(262.0, 440.0, 154.0, 300.0)},
 	# The alley with the footbridge: the exit is the alley going deep in the middle
 	{"texture": preload("res://assets/backgrounds/m1_alley.png"), "spawn_x": 600.0, "exit": Vector2(280, 360),
 		"track": {"near": Vector2(0, 688), "far": Vector2(1344, 688), "height": 280.0, "speed": 2900.0}},
@@ -47,6 +56,7 @@ const ROOMS = [
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
 const TunnelTrains = preload("res://levels/tunnel_trains.gd")
+const EdgeTrains = preload("res://levels/edge_trains.gd")
 const ReadabilityMarks = preload("res://levels/readability_marks.gd")
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
@@ -142,13 +152,19 @@ func room_start(index: int) -> float:
 	return index * ROOM_SPACING
 
 
-func place_player_in_room(index: int) -> void:
+func place_player_in_room(index: int, arrival: String = "") -> void:
 	current_room = index
 	checkpoint_room = index
 	var start = room_start(index)
 	var spawn_x: float = ROOMS[index]["spawn_x"]
+	var spawn_y: float = ROOMS[index].get("spawn_y", room_floor(index))
+	# Arriving by a particular way (the upper or lower track): its own spot
+	var spawns: Dictionary = ROOMS[index].get("spawns", {})
+	if spawns.has(arrival):
+		spawn_x = spawns[arrival].x
+		spawn_y = spawns[arrival].y
 	player.global_position = Vector2(start + spawn_x, 0.0)
-	player.set_feet_y(ROOMS[index].get("spawn_y", room_floor(index)) - 2.0)
+	player.set_feet_y(spawn_y - 2.0)
 	player.velocity = Vector2.ZERO
 	# Facing into the room
 	var width = room_width(index)
@@ -176,38 +192,66 @@ func room_exit_y(index: int) -> float:
 	return ROOMS[index].get("exit_y", room_floor(index))
 
 
-func player_in_exit() -> bool:
-	var exit: Vector2 = ROOMS[current_room]["exit"]
+# The exits of a street: x range, ground height and where it leads ("to": the arrival spot in the next one)
+func room_exits(index: int) -> Array:
+	var room: Dictionary = ROOMS[index]
+	if room.has("exits"):
+		return room["exits"]
+	if room.has("exit"):
+		return [{"x": room["exit"], "y": room_exit_y(index), "to": ""}]
+	return []
+
+
+# The exit she's standing in (on its ground, not on a platform above it), or an empty Dictionary
+func player_in_exit() -> Dictionary:
+	if not player.is_on_floor() or player.get("is_dying") == true or player.get("is_staggered") == true:
+		return {}
 	var local_x = player.global_position.x - room_start(current_room)
-	# On the street itself (not on a platform above the exit)
-	var on_level = abs(player.get_feet_y() - room_exit_y(current_room)) <= 8.0
-	return local_x >= exit.x and local_x <= exit.y and on_level and player.is_on_floor() \
-		and player.get("is_dying") != true and player.get("is_staggered") != true
+	for exit in room_exits(current_room):
+		var range_x: Vector2 = exit["x"]
+		if local_x >= range_x.x and local_x <= range_x.y and abs(player.get_feet_y() - exit["y"]) <= 8.0:
+			return exit
+	return {}
 
 
 func update_exit(delta: float) -> void:
-	var inside = not changing_room and not finished and player_in_exit()
+	var exit: Dictionary = {} if changing_room or finished else player_in_exit()
+	var inside = not exit.is_empty()
 	if inside:
-		var exit: Vector2 = ROOMS[current_room]["exit"]
+		var range_x: Vector2 = exit["x"]
 		# The prompt bobs above the exit, in the level
-		exit_prompt_world.global_position = Vector2(room_start(current_room) + (exit.x + exit.y) / 2.0,
-			room_exit_y(current_room) - 88.0 + sin(blink_time * 5.0) * 3.0)
+		exit_prompt_world.global_position = Vector2(room_start(current_room) + (range_x.x + range_x.y) / 2.0,
+			exit["y"] - 88.0 + sin(blink_time * 5.0) * 3.0)
 	exit_prompt.modulate.a = move_toward(exit_prompt.modulate.a, 1.0 if inside else 0.0, delta * 6.0)
 	if inside and Input.is_action_just_pressed("move_up"):
 		if ROOMS[current_room].get("goal", false):
 			finished = true
 			finish_demo()
 		else:
-			go_to_room(current_room + 1)
+			go_to_room(current_room + 1, exit.get("to", ""))
+	update_falls()
 
 
-func go_to_room(index: int) -> void:
+# Streets where the way on is a drop (falling into it takes her to the next street) or that have a deadly
+# fall (falling into it kills her). Rects in room pixels.
+func update_falls() -> void:
+	if changing_room or finished or player.get("is_dying") == true:
+		return
+	var room: Dictionary = ROOMS[current_room]
+	var feet = Vector2(player.global_position.x - room_start(current_room), player.get_feet_y())
+	if room.has("fall_exit") and room["fall_exit"].has_point(feet):
+		go_to_room(current_room + 1)
+	elif room.has("death_zone") and room["death_zone"].has_point(feet):
+		player.die()
+
+
+func go_to_room(index: int, arrival: String = "") -> void:
 	changing_room = true
 	player.set_physics_process(false)
 	var out = create_tween()
 	out.tween_property(fade, "modulate:a", 1.0, 0.25)
 	await out.finished
-	place_player_in_room(index)
+	place_player_in_room(index, arrival)
 	player.set_physics_process(true)
 	await get_tree().create_timer(0.1).timeout
 	var back = create_tween()
@@ -359,6 +403,11 @@ func build_backgrounds() -> void:
 				add_child(tunnel)
 				tunnel.setup(picture.position, picture.scale.x)
 				tunnels[i] = tunnel
+			if room.get("edge_trains", false):
+				var edge = EdgeTrains.new()
+				add_child(edge)
+				edge.setup(picture.position, picture.scale.x)
+				tunnels[i] = edge
 			bg_rects.append(TextureRect.new())     # nothing on the screen layer for this room
 			bg_layer.add_child(bg_rects[-1])
 			train_tracks.append(null)
