@@ -56,12 +56,14 @@ var anim: String = ""
 var anim_frame: int = 0
 var anim_time: float = 0.0
 var sprite: Sprite2D
+var target: Node2D = null              # who it's going for: Gebura, or a Sweeper (rats and Sweepers fight)
 
 @onready var attack_hitbox: Area2D = $AttackHitbox
 
 
 func _ready() -> void:
 	add_to_group("enemies")
+	add_to_group("rats")
 	hp = max_hp
 	sprite = Sprite2D.new()
 	sprite.centered = false
@@ -95,18 +97,26 @@ func _physics_process(delta: float) -> void:
 					facing = -facing
 				change_state(State.WALK if walk_next else State.IDLE)
 				state_length = randf_range(0.8, 1.8) if walk_next else randf_range(1.5, 3.5)
-			if player and notices(player):
+			var sweeper = nearest_sweeper()
+			if sweeper:
+				notice(sweeper)
+			elif player and notices(player):
 				notice(player)
 		State.NOTICE:
 			velocity.x = 0.0
 			if state_time >= 0.45:
 				change_state(State.CHASE)
 		State.CHASE:
-			if player == null or not notices(player, 1.7):
+			# A Sweeper close by always comes first (that's what makes rats a decoy)
+			var sweeper = nearest_sweeper()
+			if sweeper and target != sweeper:
+				target = sweeper
+			if target == null or not is_instance_valid(target) or not still_after(target):
+				target = null
 				change_state(State.IDLE)
 				state_length = randf_range(1.0, 2.0)
 			else:
-				var dx = player.global_position.x - global_position.x
+				var dx = target.global_position.x - global_position.x
 				facing = 1 if dx > 0 else -1
 				if abs(dx) <= attack_range and cooldown <= 0.0:
 					start_attack()
@@ -137,6 +147,24 @@ func change_state(new_state: State) -> void:
 	state_time = 0.0
 
 
+# The closest Sweeper on its level that it can reach (they hate each other)
+func nearest_sweeper() -> Node2D:
+	var best: Node2D = null
+	var best_distance = notice_range
+	for sweeper in get_tree().get_nodes_in_group("sweepers"):
+		var offset = sweeper.global_position - global_position
+		if abs(offset.y) <= 30.0 and abs(offset.x) < best_distance:
+			best = sweeper
+			best_distance = abs(offset.x)
+	return best
+
+
+func still_after(who: Node2D) -> bool:
+	if who.is_in_group("player"):
+		return notices(who, 1.7)
+	return abs(who.global_position.x - global_position.x) <= notice_range * 1.7 and abs(who.global_position.y - global_position.y) <= 40.0
+
+
 func notices(player: Node2D, range_multiplier: float = 1.0) -> bool:
 	if player.get("is_dying") == true:
 		return false
@@ -147,9 +175,10 @@ func notices(player: Node2D, range_multiplier: float = 1.0) -> bool:
 	return abs(offset.x) <= notice_range * range_multiplier and abs(offset.y) <= 30.0
 
 
-# "Huh?": turns to her, a random take of the voice, a beat, then it comes running
-func notice(player: Node2D) -> void:
-	facing = 1 if player.global_position.x > global_position.x else -1
+# "Huh?": turns to her (or to a Sweeper), a random take of the voice, a beat, then it comes running
+func notice(who: Node2D) -> void:
+	target = who
+	facing = 1 if who.global_position.x > global_position.x else -1
 	change_state(State.NOTICE)
 	var voice = AudioStreamPlayer2D.new()
 	voice.stream = load("res://assets/audio/sfx/vagrant_huh_%d.ogg" % randi_range(1, HUH_COUNT))
@@ -183,11 +212,15 @@ func check_hit() -> void:
 	if has_hit:
 		return
 	for area in attack_hitbox.get_overlapping_areas():
-		var target = area.get_parent()
-		if target != self and target.has_method("take_hit"):
-			has_hit = true
-			target.take_hit(attack_damage, facing, self, false, false, "blunt")
-			return
+		var victim = area.get_parent()
+		if victim != target or not victim.has_method("take_hit"):
+			continue                      # only whoever it's fighting (not crates or other rats)
+		has_hit = true
+		if victim.is_in_group("player"):
+			victim.take_hit(attack_damage, facing, self, false, false, "blunt")
+		else:
+			victim.take_hit(attack_damage, facing, "blunt", self)
+		return
 
 
 func play_sound(stream: AudioStream, volume_db: float) -> void:
@@ -204,9 +237,11 @@ func play_sound(stream: AudioStream, volume_db: float) -> void:
 
 # ---------- Gebura's side of the interface ----------
 
-func take_hit(damage: int, from_direction: int, _damage_type: String = "") -> void:
+func take_hit(damage: int, from_direction: int, _damage_type: String = "", attacker: Node2D = null) -> void:
 	if state == State.DEAD:
 		return
+	if attacker != null and attacker.is_in_group("sweepers"):
+		target = attacker                 # a Sweeper hit it: it fights back
 	hp -= damage
 	flash()
 	if hp <= 0:

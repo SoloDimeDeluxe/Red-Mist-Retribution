@@ -442,6 +442,9 @@ var is_climbing: bool = false
 var climb_ladder: Node2D = null
 var climb_distance: float = 0.0
 var ladder_sound_player: AudioStreamPlayer
+var noise_step_timer: float = 0.0
+var noise_was_on_floor: bool = true
+var noise_fall_speed: float = 0.0
 var is_hidden: bool = false          # crouched behind a crate: enemies that aren't right on top of her lose her
 var hide_spot: Node2D = null
 var hide_return_x: float = 0.0
@@ -526,6 +529,7 @@ func _physics_process(delta: float) -> void:
 			handle_jump(delta)
 
 	move_and_slide()
+	update_noise(delta)
 
 	if is_on_floor():
 		air_attack_used = false
@@ -1228,6 +1232,7 @@ func handle_dash_input() -> void:
 
 func start_dash() -> void:
 	play_dash_sound()
+	make_noise(150.0)
 	is_blocking = false
 	is_dashing = true
 	dash_timer = dash_duration
@@ -1863,6 +1868,32 @@ func is_on_one_way_platform() -> bool:
 		return false
 	var collider = collision.get_collider()
 	return collider is CollisionObject2D and collider.get_collision_layer_value(2)
+
+
+# ---------- Noise ----------
+# Running, dashing and hard landings make noise: Sweepers that hear it come to check (sweeper.gd hear_noise).
+
+func make_noise(radius: float) -> void:
+	get_tree().call_group("noise_listeners", "hear_noise", global_position, radius)
+
+
+func update_noise(delta: float) -> void:
+	var on_floor = is_on_floor()
+	if not on_floor:
+		noise_fall_speed = max(noise_fall_speed, velocity.y)
+	elif not noise_was_on_floor:
+		if noise_fall_speed > 380.0:
+			make_noise(170.0)        # landing after a long fall
+		noise_fall_speed = 0.0
+	noise_was_on_floor = on_floor
+	# Footsteps while running on the ground
+	if on_floor and abs(velocity.x) > 100.0 and not is_hidden and not is_climbing:
+		noise_step_timer -= delta
+		if noise_step_timer <= 0.0:
+			noise_step_timer = 0.35
+			make_noise(95.0)
+	else:
+		noise_step_timer = 0.1
 
 
 # Her position is the middle of her body; ladders, crates and exits are measured at her feet

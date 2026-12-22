@@ -32,7 +32,7 @@ shape = SubResource("Shape_hurt")
 [node name="AttackHitbox" type="Area2D" parent="."]
 position = Vector2(18, -18)
 collision_layer = 0
-collision_mask = 16
+collision_mask = 24
 monitorable = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]

@@ -87,6 +87,7 @@ func resists(_damage_type: String) -> bool:
 func smash() -> void:
 	broken = true
 	remove_from_group("hide_spots")
+	get_tree().call_group("noise_listeners", "hear_noise", global_position, 220.0)   # loud
 	$CollisionShape2D.set_deferred("disabled", true)
 	$Hurtbox.set_deferred("monitorable", false)
 	var AhnCoin = load("res://props/ahn_coin.gd")
