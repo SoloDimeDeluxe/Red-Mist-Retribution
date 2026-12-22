@@ -268,54 +268,48 @@ size = Vector2(96.7, 8)
 size = Vector2(1119.8, 10)
 
 [sub_resource type="RectangleShape2D" id="Shape_R2Plat1"]
-size = Vector2(135.3, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat2"]
 size = Vector2(80.5, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat3"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat2"]
 size = Vector2(85.7, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat4"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat3"]
 size = Vector2(82.7, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat5"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat4"]
 size = Vector2(75.9, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat6"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat5"]
 size = Vector2(69.9, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat7"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat6"]
 size = Vector2(60.1, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat8"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat7"]
 size = Vector2(81.2, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat9"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat8"]
 size = Vector2(86.4, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat10"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat9"]
 size = Vector2(58.6, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat11"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat10"]
 size = Vector2(15.8, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat12"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat11"]
 size = Vector2(15.0, 10)
 
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat12"]
+size = Vector2(383.5, 10)
+
 [sub_resource type="RectangleShape2D" id="Shape_R2Plat13"]
-size = Vector2(48.8, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat14"]
-size = Vector2(229.3, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat15"]
 size = Vector2(233.1, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat16"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat14"]
 size = Vector2(227.8, 10)
 
-[sub_resource type="RectangleShape2D" id="Shape_R2Plat17"]
+[sub_resource type="RectangleShape2D" id="Shape_R2Plat15"]
 size = Vector2(50.4, 10)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Floor"]
@@ -1237,7 +1231,7 @@ shape = SubResource("Shape_R2Plat0")
 one_way_collision = true
 
 [node name="R2Plat1" type="StaticBody2D" parent="Level"]
-position = Vector2(2471.5, 256.6)
+position = Vector2(2701.9, 222.8)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat1"]
@@ -1245,7 +1239,7 @@ shape = SubResource("Shape_R2Plat1")
 one_way_collision = true
 
 [node name="R2Plat2" type="StaticBody2D" parent="Level"]
-position = Vector2(2701.9, 222.8)
+position = Vector2(2806.9, 225.1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat2"]
@@ -1253,7 +1247,7 @@ shape = SubResource("Shape_R2Plat2")
 one_way_collision = true
 
 [node name="R2Plat3" type="StaticBody2D" parent="Level"]
-position = Vector2(2806.9, 225.1)
+position = Vector2(2911.4, 222.8)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat3"]
@@ -1261,7 +1255,7 @@ shape = SubResource("Shape_R2Plat3")
 one_way_collision = true
 
 [node name="R2Plat4" type="StaticBody2D" parent="Level"]
-position = Vector2(2911.4, 222.8)
+position = Vector2(3007.2, 225.1)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat4"]
@@ -1269,7 +1263,7 @@ shape = SubResource("Shape_R2Plat4")
 one_way_collision = true
 
 [node name="R2Plat5" type="StaticBody2D" parent="Level"]
-position = Vector2(3007.2, 225.1)
+position = Vector2(3124.5, 231.9)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat5"]
@@ -1277,7 +1271,7 @@ shape = SubResource("Shape_R2Plat5")
 one_way_collision = true
 
 [node name="R2Plat6" type="StaticBody2D" parent="Level"]
-position = Vector2(3124.5, 231.9)
+position = Vector2(3128.0, 249.9)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat6"]
@@ -1285,7 +1279,7 @@ shape = SubResource("Shape_R2Plat6")
 one_way_collision = true
 
 [node name="R2Plat7" type="StaticBody2D" parent="Level"]
-position = Vector2(3128.0, 249.9)
+position = Vector2(3224.2, 245.4)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat7"]
@@ -1293,7 +1287,7 @@ shape = SubResource("Shape_R2Plat7")
 one_way_collision = true
 
 [node name="R2Plat8" type="StaticBody2D" parent="Level"]
-position = Vector2(3224.2, 245.4)
+position = Vector2(2804.2, 251.4)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat8"]
@@ -1301,7 +1295,7 @@ shape = SubResource("Shape_R2Plat8")
 one_way_collision = true
 
 [node name="R2Plat9" type="StaticBody2D" parent="Level"]
-position = Vector2(2804.2, 251.4)
+position = Vector2(2754.2, 279.2)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat9"]
@@ -1309,7 +1303,7 @@ shape = SubResource("Shape_R2Plat9")
 one_way_collision = true
 
 [node name="R2Plat10" type="StaticBody2D" parent="Level"]
-position = Vector2(2754.2, 279.2)
+position = Vector2(2961.4, 295.0)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat10"]
@@ -1317,7 +1311,7 @@ shape = SubResource("Shape_R2Plat10")
 one_way_collision = true
 
 [node name="R2Plat11" type="StaticBody2D" parent="Level"]
-position = Vector2(2961.4, 295.0)
+position = Vector2(3169.3, 293.5)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat11"]
@@ -1325,7 +1319,7 @@ shape = SubResource("Shape_R2Plat11")
 one_way_collision = true
 
 [node name="R2Plat12" type="StaticBody2D" parent="Level"]
-position = Vector2(3169.3, 293.5)
+position = Vector2(2591.8, 326.5)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat12"]
@@ -1333,7 +1327,7 @@ shape = SubResource("Shape_R2Plat12")
 one_way_collision = true
 
 [node name="R2Plat13" type="StaticBody2D" parent="Level"]
-position = Vector2(2428.2, 325.8)
+position = Vector2(2960.2, 326.5)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat13"]
@@ -1341,7 +1335,7 @@ shape = SubResource("Shape_R2Plat13")
 one_way_collision = true
 
 [node name="R2Plat14" type="StaticBody2D" parent="Level"]
-position = Vector2(2668.9, 326.5)
+position = Vector2(3252.4, 326.5)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat14"]
@@ -1349,88 +1343,78 @@ shape = SubResource("Shape_R2Plat14")
 one_way_collision = true
 
 [node name="R2Plat15" type="StaticBody2D" parent="Level"]
-position = Vector2(2960.2, 326.5)
+position = Vector2(3494.6, 326.5)
 collision_layer = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat15"]
 shape = SubResource("Shape_R2Plat15")
 one_way_collision = true
 
-[node name="R2Plat16" type="StaticBody2D" parent="Level"]
-position = Vector2(3252.4, 326.5)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat16"]
-shape = SubResource("Shape_R2Plat16")
-one_way_collision = true
-
-[node name="R2Plat17" type="StaticBody2D" parent="Level"]
-position = Vector2(3494.6, 326.5)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R2Plat17"]
-shape = SubResource("Shape_R2Plat17")
-one_way_collision = true
-
 [node name="Sweeper8" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
-position = Vector2(2526.3, 140.5)
-patrol_distance = 20.0
-leash_distance = 60.0
-
-[node name="Sweeper9" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(2668.5, 140.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper10" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper9" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(2786.5, 140.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper11" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper10" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(2918.1, 140.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper12" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper11" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(3040.0, 140.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper13" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
-position = Vector2(3150.5, 140.5)
+[node name="Sweeper12" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
+position = Vector2(3123.4, 140.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper14" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper13" parent="." groups=["tunnel_upper_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(3276.1, 140.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper15" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper14" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(2605.3, 321.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper16" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper15" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(2725.6, 321.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper17" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper16" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(2906.1, 321.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper18" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper17" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(3019.7, 321.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
-[node name="Sweeper19" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
+[node name="Sweeper18" parent="." groups=["tunnel_lower_spot"] instance=ExtResource("3_sweeper")]
 position = Vector2(3278.4, 321.5)
 patrol_distance = 20.0
 leash_distance = 60.0
+stay_on_level = true
 
 [node name="R3Floor" type="StaticBody2D" parent="Level"]
 position = Vector2(3920.0, 350)
@@ -1506,7 +1490,7 @@ offset_bottom = 5.0
 mouse_filter = 2
 color = Color(0.17, 0.16, 0.17, 1)
 
-[node name="Sweeper20" parent="." instance=ExtResource("3_sweeper")]
+[node name="Sweeper19" parent="." instance=ExtResource("3_sweeper")]
 position = Vector2(4030, 340)
 patrol_distance = 50.0
 
@@ -1614,11 +1598,11 @@ offset_bottom = 20.0
 mouse_filter = 2
 color = Color(0.3, 0.25, 0.19, 1)
 
-[node name="Sweeper21" parent="." instance=ExtResource("3_sweeper")]
+[node name="Sweeper20" parent="." instance=ExtResource("3_sweeper")]
 position = Vector2(5050, 340)
 patrol_distance = 60.0
 
-[node name="Sweeper22" parent="." instance=ExtResource("3_sweeper")]
+[node name="Sweeper21" parent="." instance=ExtResource("3_sweeper")]
 position = Vector2(5210, 340)
 patrol_distance = 30.0
 

@@ -12,6 +12,7 @@ extends Node2D
 
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const DOORS_TEXTURE = preload("res://assets/backgrounds/m1_tunnel_doors.png")
+const LIGHTS_TEXTURE = preload("res://assets/backgrounds/m1_tunnel_lights.png")   # the frames' lights in red (shut)
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
 const ALARM_SOUND = preload("res://assets/audio/sfx/tunnel_alarm.wav")
@@ -19,21 +20,21 @@ const PICTURE_WIDTH = 1493.0
 const TINT = Color(0.85, 0.85, 0.92)       # same night tint as the background picture
 
 # top/bottom: the band the train fills (a body with its feet in there gets hit).
-# door_top/door_bottom: the solid part of a shut door. doors: [where the door is drawn, its solid x range]
+# door_top/door_bottom: the shut door, from its roof down to the track.
+# doors: [the door panel (the part that moves, as drawn), the frame's x range (its roof is always solid)]
+# The upper doors open upwards into the ceiling and the lower ones downwards into the floor, like FNAF's.
 # direction: which way that track's trains go (1 = to the right)
 const LANES = [
-	{"top": 84.0, "bottom": 192.0, "door_top": 80.0, "door_bottom": 187.0, "direction": 1, "doors": [
-		[Rect2(228, 76, 94, 116), Vector2(233, 316)],
-		[Rect2(398, 78, 72, 116), Vector2(403, 465)],
-		[Rect2(563, 78, 51, 116), Vector2(569, 607)],
-		[Rect2(877, 78, 52, 116), Vector2(883, 923)],
-		[Rect2(1013, 78, 84, 116), Vector2(1018, 1091)],
-		[Rect2(1169, 78, 93, 116), Vector2(1174, 1256)]]},
-	{"top": 340.0, "bottom": 466.0, "door_top": 338.0, "door_bottom": 463.0, "direction": -1, "doors": [
-		[Rect2(55, 330, 160, 235), Vector2(67, 205)],
-		[Rect2(495, 322, 103, 243), Vector2(505, 588)],
-		[Rect2(893, 330, 102, 235), Vector2(904, 985)],
-		[Rect2(1275, 330, 165, 235), Vector2(1288, 1428)]]},
+	{"top": 84.0, "bottom": 192.0, "door_top": 80.0, "door_bottom": 187.0, "direction": 1, "opens_up": true, "doors": [
+		[[Vector2(387, 111), Vector2(421, 124), Vector2(422, 185), Vector2(387, 185)], Vector2(368, 432)],
+		[[Vector2(774, 135), Vector2(781, 100), Vector2(781, 185), Vector2(774, 185)], Vector2(766, 786)],
+		[[Vector2(893, 130), Vector2(906, 96), Vector2(906, 185), Vector2(893, 185)], Vector2(883, 925)],
+		[[Vector2(1011, 127), Vector2(1041, 97), Vector2(1041, 185), Vector2(1011, 185)], Vector2(1000, 1057)],
+		[[Vector2(1331, 138), Vector2(1397, 103), Vector2(1397, 186), Vector2(1331, 186)], Vector2(1320, 1425)]]},
+	{"top": 340.0, "bottom": 466.0, "door_top": 338.0, "door_bottom": 463.0, "direction": -1, "opens_up": false, "doors": [
+		[[Vector2(537, 352), Vector2(580, 352), Vector2(580, 444), Vector2(537, 444)], Vector2(505, 588)],
+		[[Vector2(912, 352), Vector2(955, 352), Vector2(955, 450), Vector2(912, 450)], Vector2(904, 985)],
+		[[Vector2(1303, 355), Vector2(1390, 355), Vector2(1390, 460), Vector2(1303, 460)], Vector2(1288, 1428)]]},
 ]
 
 enum Phase { WAIT, WARN, PASS, HOLD }
@@ -106,31 +107,65 @@ func to_level(picture_point: Vector2) -> Vector2:
 	return origin + picture_point * picture_scale
 
 
-func make_door(rect: Rect2, solid_x: Vector2, lane_data: Dictionary) -> Dictionary:
+func make_door(panel: Array, frame_x: Vector2, lane_data: Dictionary) -> Dictionary:
+	# The panel is drawn through a window with its own shape: sliding, it goes into the frame and disappears
+	var window = Polygon2D.new()
+	var level_points = PackedVector2Array()
+	var low = panel[0]
+	var high = panel[0]
+	for point in panel:
+		level_points.append(to_level(point))
+		low = Vector2(min(low.x, point.x), min(low.y, point.y))
+		high = Vector2(max(high.x, point.x), max(high.y, point.y))
+	window.polygon = level_points
+	window.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+	window.z_index = -40
+	add_child(window)
+	var bounds = Rect2(low, high - low)
 	var sprite = Sprite2D.new()
 	sprite.texture = DOORS_TEXTURE
 	sprite.centered = false
 	sprite.region_enabled = true
-	sprite.region_rect = rect
+	sprite.region_rect = bounds.grow(2.0)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	sprite.position = to_level(rect.position)
+	sprite.position = to_level(bounds.position - Vector2(2, 2))
 	sprite.scale = Vector2.ONE * picture_scale
 	sprite.modulate = TINT
-	sprite.z_index = -40
-	add_child(sprite)
-	# The solid part: from the door's roof down to the track
-	var top_left = to_level(Vector2(solid_x.x, lane_data["door_top"]))
-	var bottom_right = to_level(Vector2(solid_x.y, lane_data["door_bottom"]))
+	window.add_child(sprite)
+	# The background has the doors open (green lights): shut, the frame's lights turn red
+	var lights = Sprite2D.new()
+	lights.texture = LIGHTS_TEXTURE
+	lights.centered = false
+	lights.region_enabled = true
+	var frame_rect = Rect2(frame_x.x - 8.0, lane_data["door_top"] - 12.0, frame_x.y - frame_x.x + 16.0, lane_data["door_bottom"] - lane_data["door_top"] + 30.0)
+	lights.region_rect = frame_rect
+	lights.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	lights.position = to_level(frame_rect.position)
+	lights.scale = Vector2.ONE * picture_scale
+	lights.modulate = TINT
+	lights.z_index = -39
+	add_child(lights)
+	# The frame's roof: always solid (she can stand on top of a door)
+	add_box(Rect2(to_level(Vector2(frame_x.x, lane_data["door_top"])), Vector2(frame_x.y - frame_x.x, 6.0) * picture_scale))
+	# The panel: solid while shut, from the roof down to the track
+	var top_left = to_level(Vector2(low.x - 2.0, lane_data["door_top"] + 6.0))
+	var bottom_right = to_level(Vector2(high.x + 2.0, lane_data["door_bottom"]))
 	var solid = Rect2(top_left, bottom_right - top_left)
+	var shape = add_box(solid)
+	var slide = bounds.size.y * picture_scale * (-1.0 if lane_data["opens_up"] else 1.0)
+	return {"sprite": sprite, "lights": lights, "shape": shape, "closed_y": sprite.position.y, "slide": slide, "solid": solid, "amount": 0.0, "target": 0.0}
+
+
+func add_box(rect: Rect2) -> CollisionShape2D:
 	var body = StaticBody2D.new()
-	body.position = solid.get_center()
+	body.position = rect.get_center()
 	var shape = CollisionShape2D.new()
 	var box = RectangleShape2D.new()
-	box.size = solid.size
+	box.size = rect.size
 	shape.shape = box
 	body.add_child(shape)
 	add_child(body)
-	return {"sprite": sprite, "shape": shape, "rect": rect, "solid": solid, "amount": 0.0, "target": 0.0}
+	return shape
 
 
 # Only runs while Kali is in this street: leaving it (or arriving) starts from shut doors and no train
@@ -140,7 +175,7 @@ func set_active(value: bool) -> void:
 	active = value
 	phase = Phase.WAIT
 	phase_time = wait_time - first_wait
-	lane = randi() % 2
+	lane = 1                    # the first train is on the lower track: she arrives up on the upper one
 	train.visible = false
 	alarm_player.stop()
 	train_player.stop()
@@ -254,10 +289,9 @@ func hit_player(player: Node, direction: int) -> void:
 func set_door_amount(door: Dictionary, amount: float) -> void:
 	var was_solid = door["amount"] <= 0.5
 	door["amount"] = amount
-	# Opening: the door slides up into its frame (we keep seeing its lower part, higher each time)
-	var rect: Rect2 = door["rect"]
-	var slide = amount * rect.size.y * 0.92
-	door["sprite"].region_rect = Rect2(rect.position.x, rect.position.y + slide, rect.size.x, rect.size.y - slide)
+	# Opening: the panel slides into the ceiling (upper doors) or the floor (lower ones), and back when shutting
+	door["sprite"].position.y = door["closed_y"] + door["slide"] * amount
+	door["lights"].modulate.a = 1.0 - amount
 	var solid_now = amount <= 0.5
 	door["shape"].set_deferred("disabled", not solid_now)
 	if solid_now and not was_solid:

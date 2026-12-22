@@ -46,6 +46,7 @@ signal player_spotted
 @export var alert_time: float = 0.65                # frozen with the "!" before the chase starts
 @export var alarm_radius: float = 340.0             # other Sweepers this close join the hunt when one spots her
 @export var leash_distance: float = 0.0             # > 0: guards its post, never strays further than this from where it starts
+@export var stay_on_level: bool = false              # never leaves the floor it's on: no ladders, no dropping down (tunnel tracks)
 @export var hidden_reveal_distance: float = 60.0    # hiding behind a crate this close to a chasing Sweeper doesn't fool it
 @export var crate_check_distance: float = 70.0      # crates this close to where it lost her get checked
 
@@ -338,7 +339,7 @@ func update_chase(delta: float, player: Node2D) -> void:
 	var target_speed = facing * chase_speed
 	if dy <= -attack_reach_up:
 		# She's up somewhere out of reach: find a ladder or pipe that goes up and climb it
-		var ladder = ladder_towards(target_x)
+		var ladder = null if stay_on_level else ladder_towards(target_x)
 		if ladder:
 			var to_ladder = ladder.global_position.x - global_position.x
 			if abs(to_ladder) < 4.0:
@@ -350,12 +351,12 @@ func update_chase(delta: float, player: Node2D) -> void:
 			target_speed = 0.0              # no way up: waits right under her
 	elif dy > 20.0:
 		# She's below: drop through the platform, or just walk off the edge
-		if abs(dx) < 30.0 and is_on_floor() and get_collision_mask_value(2):
+		if abs(dx) < 30.0 and is_on_floor() and get_collision_mask_value(2) and not stay_on_level:
 			drop_through()
 	elif abs(dx) < 10.0:
 		target_speed = 0.0
-	if dy <= 20.0 and not has_floor_ahead(facing):
-		target_speed = 0.0                  # same level or above: it doesn't throw itself off
+	if (dy <= 20.0 or stay_on_level) and not has_floor_ahead(facing):
+		target_speed = 0.0                  # same level or above (or it can't leave its level): it doesn't throw itself off
 	if leash_blocks():
 		target_speed = 0.0
 	velocity.x = move_toward(velocity.x, target_speed * slope_factor(), 900.0 * delta)
@@ -767,10 +768,9 @@ func hide_question() -> void:
 
 # Her hits don't hurt it: at most it flinches, and that wakes it up if it was patrolling.
 # A rat hitting it (attacker = the rat) starts a fight with that rat.
-# A W Corp train went over it (Mission 1 tunnel). A patrolling Sweeper knows the timetable and
-# is never caught; one that's busy chasing someone is. It disappears under the train.
+# A W Corp train went over it (Mission 1 tunnel). It disappears under the train.
 func hit_by_train() -> bool:
-	if is_dead or state == State.PATROL:
+	if is_dead:
 		return false
 	is_dead = true
 	remove_from_group("sweepers")

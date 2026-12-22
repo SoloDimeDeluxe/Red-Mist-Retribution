@@ -34,10 +34,10 @@ const ROOMS = [
 		"foreground": preload("res://assets/backgrounds/m1_fire_escapes_rails.png"),
 		"spawn_x": 93.9, "exit": Vector2(985, 1045), "exit_y": 133.0, "floor_y": 440.0, "height": 480.0},
 	# Section 3 (Valentin's design): the W Corp tunnel. Two tracks with security doors, trains taking turns
-	# on them (see tunnel_trains.gd). She comes out of the tunnel on the left, up on its ledge; the exit is
+	# on them (see tunnel_trains.gd). She comes out of the tunnel on the left, up on the upper track; the exit is
 	# the tunnel going on at the right end of the lower walkway. No rats here: crates and 5 Sweepers.
 	{"texture": preload("res://assets/backgrounds/m1_tunnel.png"), "world_bg": true, "width": 1119.8, "tunnel": true,
-		"spawn_x": 45.0, "spawn_y": 251.6, "exit": Vector2(1074, 1116), "exit_y": 321.4, "floor_y": 347.8, "height": 480.0},
+		"spawn_x": 30.0, "spawn_y": 140.4, "exit": Vector2(1074, 1116), "exit_y": 321.4, "floor_y": 347.8, "height": 480.0},
 	# The alley with the footbridge: the exit is the alley going deep in the middle
 	{"texture": preload("res://assets/backgrounds/m1_alley.png"), "spawn_x": 600.0, "exit": Vector2(280, 360),
 		"track": {"near": Vector2(0, 688), "far": Vector2(1344, 688), "height": 280.0, "speed": 2900.0}},
