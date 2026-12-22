@@ -1,8 +1,8 @@
 {
  "frame_w": 215,
- "frame_h": 321,
+ "frame_h": 257,
  "anchor_x": 109,
- "feet_y": 249,
+ "feet_y": 201,
  "faces": "right",
  "scale": "3x",
  "frames": {

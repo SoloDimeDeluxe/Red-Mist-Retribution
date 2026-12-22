@@ -15,6 +15,9 @@ uniform float noise_scale = 1.6;            // bigger = smaller, busier flame sh
 uniform float bright_threshold = 0.72;      // raise it for less bright red, lower it for more
 uniform float outer_threshold = 0.42;       // raise it for a tighter aura, lower it for a bigger one
 uniform sampler2D noise_tex : repeat_enable, filter_linear;
+// Part of the texture that holds the current frame (sprite sheets have many frames side by side)
+uniform vec2 region_min = vec2(0.0, 0.0);
+uniform vec2 region_max = vec2(1.0, 1.0);
 
 void vertex() {
 	// Make the quad bigger than the texture so the flames can go outside her outline
@@ -25,7 +28,7 @@ void vertex() {
 
 // 1 inside the texture area, 0 outside (so the edges of the image don't smear)
 float inside(vec2 uv) {
-	return step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
+	return step(region_min.x, uv.x) * step(uv.x, region_max.x) * step(region_min.y, uv.y) * step(uv.y, region_max.y);
 }
 
 void fragment() {

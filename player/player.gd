@@ -235,10 +235,10 @@ const APPEARANCES = {
 # Level Slash: 3-hit ground combo. Times are seconds from the start of each hit.
 # windup_pose is shown before active_start (empty = use the main pose from the start).
 # Kali as a plain Fixer uses animated sprite sheets instead of single poses.
-# Each sheet is one row of frames, all 215x321, drawn at 3x and facing RIGHT,
+# Each sheet is one row of frames, all 215x257, drawn at 3x and facing RIGHT,
 # with the feet at FIXER_ANCHOR (see assets/sprites/kali_hd/kali_frames.json).
-const FIXER_FRAME_SIZE = Vector2(215, 321)
-const FIXER_ANCHOR = Vector2(109, 249)
+const FIXER_FRAME_SIZE = Vector2(215, 257)
+const FIXER_ANCHOR = Vector2(109, 201)
 const FIXER_ANIMS = {
 	"idle": {"texture": preload("res://assets/sprites/kali_hd/kali_idle.png"), "frames": 6},
 	"run": {"texture": preload("res://assets/sprites/kali_hd/kali_run.png"), "frames": 8},
@@ -2136,6 +2136,10 @@ func sync_aura_sprite() -> void:
 		focus_aura_sprite.texture = sprite.texture
 		focus_aura_sprite.hframes = sprite.hframes
 		focus_aura_sprite.frame = sprite.frame
+		# The aura shader must only look at the current frame, not the ones next to it
+		var frame_width := 1.0 / max(sprite.hframes, 1)
+		focus_aura_material.set_shader_parameter("region_min", Vector2(sprite.frame * frame_width, 0.0))
+		focus_aura_material.set_shader_parameter("region_max", Vector2((sprite.frame + 1) * frame_width, 1.0))
 		focus_aura_sprite.flip_h = sprite.flip_h
 		focus_aura_sprite.scale = sprite.scale
 		focus_aura_sprite.offset = sprite.offset
@@ -2819,6 +2823,21 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	add_stagger(damage - hp_damage)
 
 	check_death()
+
+
+# Projectiles can't be blocked, but a parry (block pressed right on time) sends them back.
+# Returns true if the projectile was parried.
+func try_parry_projectile(damage: int, from_direction: int) -> bool:
+	if not has_parry or not is_blocking or is_clashing or is_dying:
+		return false
+	if from_direction != -facing_direction:          # only from the front
+		return false
+	if parry_timer <= 0 and not auto_parry:
+		return false
+	time_since_hit = 0.0
+	mark_in_combat()
+	parry(damage, null)
+	return true
 
 
 func parry(damage: int, attacker: Node, was_guard_break: bool = false) -> void:

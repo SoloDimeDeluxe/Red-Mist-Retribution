@@ -10,6 +10,7 @@ var max_distance: float = 700.0
 
 var travelled: float = 0.0
 var dodged_by_dash: bool = false
+var reflected: bool = false        # parried: now it flies back and hits enemies
 
 
 func _ready() -> void:
@@ -61,6 +62,13 @@ func _on_area_entered(area: Area2D) -> void:
 
 func handle_area(area: Area2D) -> void:
 	var target = area.get_parent()
+	# Sent back by a parry: it hits enemies (not Gebura)
+	if reflected:
+		if target.is_in_group("player") or not target.has_method("take_hit"):
+			return
+		target.take_hit(damage, direction, "pierce")
+		queue_free()
+		return
 	if not target.is_in_group("player"):
 		return
 	# Already dodged: it passed through her, so it can't hit her anymore.
@@ -75,8 +83,22 @@ func handle_area(area: Area2D) -> void:
 			target.spawn_floating_text("¡Esquivado!", Color(0.6, 0.9, 1.0))
 			target.play_dodge_sound()
 		return
+	# Parry: it bounces back the way it came (a normal block still doesn't stop it)
+	if target.has_method("try_parry_projectile") and target.try_parry_projectile(damage, direction):
+		reflect()
+		return
 	target.take_hit(damage, direction, null, false, true, "pierce")   # projectiles are pierce damage
 	queue_free()
+
+
+func reflect() -> void:
+	reflected = true
+	direction = -direction
+	speed *= 1.3
+	travelled = 0.0
+	collision_mask = 1 | 8           # walls and floors + enemy hurtboxes
+	scale.x = -scale.x               # the tail now trails the other way
+	modulate = Color(1.0, 0.35, 0.3) # red: it's Gebura's now
 
 
 func _on_body_entered(body: Node2D) -> void:
