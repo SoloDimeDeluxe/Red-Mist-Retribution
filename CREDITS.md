@@ -31,6 +31,11 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Ataques slash que no pegan: "whip" - morgantj, freesound.org/people/morgantj/sounds/60756/ (CC BY 4.0).
 - Esquivar con el dash: "WhipStick 21" - Department64, freesound.org/people/department64/sounds/607859/ (CC BY 4.0).
 - Golpes que no hacen daño (rebote): "Metal Bullet Ricochets" - mikiko850, freesound.org/people/mikiko850/sounds/854335/ (CC BY 4.0).
+- Reloj, sello, pitido de confirmación, compuerta blindada y sirena de las 3:13 (escena de la sala de espera): generados por código para el juego.
+- Gente esperando (sala de espera): "AmbLm Ext Day Applause People Crowd Walla Open Air Concert Berlin Philharmonics" - ludwigmueller, freesound.org/people/ludwigmueller/sounds/459162/ (CC0).
+- Teclado: "Keyboard typing 1 sentence" - luutoo, freesound.org/people/luutoo/sounds/567920/ (CC BY 3.0).
+- Impresora: "Printing page (SoundAction 258)" - alexarje, freesound.org/people/alexarje/sounds/863236/ (CC BY 4.0).
+- Suspiro de Kali: "Sigh2" - topschool, freesound.org/people/topschool/sounds/443496/ (CC0).
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).

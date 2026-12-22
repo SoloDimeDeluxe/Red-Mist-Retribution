@@ -6,6 +6,8 @@ extends Area2D
 @export var lines: Array = []
 # Optional item given after the dialogue (shows the "new item!" screen). Same keys as ItemPopup.
 @export var item: Dictionary = {}
+# Optional scene to go to afterwards (fades to black first), e.g. the next story scene
+@export_file("*.tscn") var next_scene: String = ""
 
 var has_played: bool = false
 
@@ -29,3 +31,23 @@ func _on_body_entered(body: Node2D) -> void:
 	if not item.is_empty():
 		Inventory.add(item.get("id", ""))
 		await ItemPopup.show_item(get_tree(), item)
+	if next_scene != "":
+		go_to_next_scene()
+
+
+func go_to_next_scene() -> void:
+	get_tree().paused = true
+	var layer = CanvasLayer.new()
+	layer.layer = 100
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().current_scene.add_child(layer)
+	var black = ColorRect.new()
+	black.color = Color(0, 0, 0)
+	black.size = Vector2(640, 360)
+	black.modulate.a = 0.0
+	layer.add_child(black)
+	var tween = layer.create_tween()
+	tween.tween_property(black, "modulate:a", 1.0, 0.8)
+	await tween.finished
+	get_tree().paused = false
+	get_tree().change_scene_to_file(next_scene)
