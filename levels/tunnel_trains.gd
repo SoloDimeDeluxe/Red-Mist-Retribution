@@ -18,7 +18,13 @@ const FRAMES_TEXTURE = preload("res://assets/backgrounds/m1_tunnel_frames.png") 
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
 const ALARM_SOUND = preload("res://assets/audio/sfx/tunnel_alarm.wav")
 const SWEEPER_SCENE = preload("res://enemies/sweeper.tscn")
-const FuelTankPickup = preload("res://props/fuel_tank_pickup.gd")
+# "hotel_room_door_opening.wav" - joedeshon (freesound.org, CC BY 4.0)
+const DOOR_SOUND = preload("res://assets/audio/sfx/tunnel_door_open.ogg")
+# "Body Hit On Metal Fence 1" and "2" - Gammelsmurfen778 (freesound.org, CC0), cut into single hits
+const HIT_SOUNDS = [
+	preload("res://assets/audio/sfx/train_hit_1.ogg"), preload("res://assets/audio/sfx/train_hit_2.ogg"),
+	preload("res://assets/audio/sfx/train_hit_3.ogg"), preload("res://assets/audio/sfx/train_hit_4.ogg"),
+	preload("res://assets/audio/sfx/train_hit_5.ogg")]
 const PICTURE_WIDTH = 1493.0
 const PANEL_MARGIN = 7.0       # level px added on each side of a shut door's solid part
 # Where the Sweepers stand on each track (feet), in picture px: upper track, lower walkway
@@ -52,7 +58,6 @@ enum Phase { WAIT, WARN, PASS, HOLD }
 @export var hold_time: float = 2.5        # the doors stay open this long after the train is gone
 @export var door_time: float = 0.45       # how long a door takes to open or shut
 @export var train_speed: float = 1500.0   # level px per second
-@export var tank_drop_chance: float = 0.05  # a Sweeper killed here drops its fuel tank (E.G.O. Gift)
 
 var active: bool = false
 var origin: Vector2 = Vector2.ZERO
@@ -66,7 +71,8 @@ var train: Sprite2D
 var train_left: float = 0.0    # level x of the train's left end
 var train_length: float = 0.0
 var pending_spawns: Array = []  # [lane, left x, right x] (level) waiting for an off-screen spot
-var tank_on_floor: bool = false
+var door_player: AudioStreamPlayer
+var hit_player: AudioStreamPlayer
 var alarm_player: AudioStreamPlayer
 var train_player: AudioStreamPlayer
 
@@ -106,6 +112,14 @@ func setup(start: Vector2, scale_factor: float) -> void:
 	alarm_player.bus = "SFX"
 	alarm_player.volume_db = -8.0
 	add_child(alarm_player)
+	door_player = AudioStreamPlayer.new()
+	door_player.stream = DOOR_SOUND
+	door_player.bus = "SFX"
+	door_player.volume_db = -4.0
+	add_child(door_player)
+	hit_player = AudioStreamPlayer.new()
+	hit_player.bus = "SFX"
+	add_child(hit_player)
 	train_player = AudioStreamPlayer.new()
 	train_player.stream = TRAIN_SOUND
 	train_player.bus = "SFX"
@@ -258,6 +272,7 @@ func set_phase(value: Phase) -> void:
 func start_warning() -> void:
 	set_phase(Phase.WARN)
 	alarm_player.play()
+	door_player.play()
 	for door in doors[lane]:
 		door["target"] = 1.0
 
@@ -315,7 +330,7 @@ func check_hits(lane_data: Dictionary, direction: int) -> void:
 		var sx = sweeper.global_position.x
 		if feet_y > band_top and feet_y <= band_bottom and sx >= train_left and sx <= train_left + train_length:
 			if sweeper.has_method("hit_by_train") and sweeper.hit_by_train():
-				maybe_drop_tank(sweeper.global_position)
+				play_hit()
 
 
 func hit_player(player: Node, direction: int) -> void:
@@ -323,6 +338,7 @@ func hit_player(player: Node, direction: int) -> void:
 		player.stop_hide()
 	if player.get("is_climbing") == true:
 		player.stop_climb()
+	play_hit()
 	player.die_from_instakill(direction, "blunt")
 
 
@@ -438,13 +454,10 @@ func spawn_sweeper(at: Vector2) -> void:
 	get_parent().add_child(sweeper)
 
 
-# ---------- The fuel tank ----------
-
-func maybe_drop_tank(at: Vector2) -> void:
-	if tank_on_floor or Inventory.has(FuelTankPickup.ITEM_ID) or randf() >= tank_drop_chance:
-		return
-	tank_on_floor = true
-	FuelTankPickup.spawn(get_parent(), at)
+func play_hit() -> void:
+	hit_player.stream = HIT_SOUNDS.pick_random()
+	hit_player.pitch_scale = randf_range(0.92, 1.05)
+	hit_player.play()
 
 
 func on_screen(point: Vector2) -> bool:

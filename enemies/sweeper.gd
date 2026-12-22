@@ -46,6 +46,7 @@ signal player_spotted
 @export var alert_time: float = 0.65                # frozen with the "!" before the chase starts
 @export var alarm_radius: float = 340.0             # other Sweepers this close join the hunt when one spots her
 @export var leash_distance: float = 0.0             # > 0: guards its post, never strays further than this from where it starts
+@export var tank_drop_chance: float = 0.05           # killed by Gebura: chance of dropping its fuel tank (E.G.O. Gift)
 @export var stay_on_level: bool = false              # never leaves the floor it's on: no ladders, no dropping down (tunnel tracks)
 @export var hidden_reveal_distance: float = 60.0    # hiding behind a crate this close to a chasing Sweeper doesn't fool it
 @export var crate_check_distance: float = 70.0      # crates this close to where it lost her get checked
@@ -768,6 +769,14 @@ func hide_question() -> void:
 
 # Her hits don't hurt it: at most it flinches, and that wakes it up if it was patrolling.
 # A rat hitting it (attacker = the rat) starts a fight with that rat.
+# Its fuel tank (E.G.O. Gift) can only come from a Sweeper that Gebura herself kills, never from one
+# the train runs over. Sweepers can't be killed in a fight yet: when they can, their death calls this.
+func roll_tank_drop() -> void:
+	if Inventory.has("sweeper_fuel_tank") or randf() >= tank_drop_chance:
+		return
+	load("res://props/fuel_tank_pickup.gd").spawn(get_parent(), global_position)
+
+
 # A W Corp train went over it (Mission 1 tunnel): it falls (death animation) behind the train.
 func hit_by_train() -> bool:
 	if is_dead:
