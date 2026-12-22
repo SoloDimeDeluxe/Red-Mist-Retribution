@@ -105,6 +105,7 @@ func _ready() -> void:
 	sprite.scale = Vector2.ONE * SPRITE_SCALE
 	build_alert_label()
 	play_anim("idle")
+	ignore_player_body.call_deferred()      # after every _ready, when Gebura is already in her group
 
 
 func _physics_process(delta: float) -> void:
@@ -537,3 +538,11 @@ func show_frame() -> void:
 	# The sheets face right: flipped, the anchor mirrors to the other side of the frame
 	var anchor_x = (FRAME_SIZE.x - ANCHOR.x) if facing < 0 else ANCHOR.x
 	sprite.offset = Vector2(-anchor_x, -ANCHOR.y)
+
+
+# Gebura's body is on the same physics layer as the walls: without this she would push (and drag) this
+# body around, corpse included. Now they just go through each other.
+func ignore_player_body() -> void:
+	var player = get_tree().get_first_node_in_group("player")
+	if player is PhysicsBody2D:
+		add_collision_exception_with(player)
