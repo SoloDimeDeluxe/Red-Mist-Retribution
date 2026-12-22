@@ -10,8 +10,9 @@ extends CharacterBody2D
 # - Close: basic hook slash. Mid range on the same floor: Trash Disposal, a low charge faster than her run.
 # - It can't jump, but it climbs ladders and pipes (slowly) and walks up ramps (slowly) to get to her,
 #   drops down from platforms after her, and walks off ledges when she's below.
-# - Loses sight of her: keeps going the way she was running, then checks the crates near where it last
-#   saw her (if she hid in one of those, it finds her), then looks around and goes back to its route.
+# - Once it has seen her it doesn't lose her (walls, rooftops, nothing) unless she gets far away or hides
+#   in a crate (not right under its nose). Then it keeps going the way she was running, looks around
+#   and goes back to its route.
 # - Hears noise (her running, dashing, hard landings, breaking crates): comes to check with a "?".
 # - Hates the Back Alley Rats: if it sees one it goes for it, even in the middle of chasing Gebura
 #   (if the rat is closer), and they fight until one is gone. Rats make a good decoy.
@@ -39,7 +40,8 @@ signal player_spotted
 @export var sight_range: float = 190.0              # sees Gebura this far in front of it
 @export var sight_range_behind: float = 45.0        # and this close behind it
 @export var sight_height: float = 70.0              # max height difference to notice her
-@export var lose_time: float = 2.5                  # without seeing her this long, it starts tracking where she went
+@export var lose_distance: float = 420.0            # once it has seen her, it only loses her this far away...
+@export var lose_time: float = 0.8                  # ...or hidden in a crate this long (then it goes where she was heading)
 @export var track_distance: float = 110.0           # how far it keeps going the way she was running
 @export var alert_time: float = 0.65                # frozen with the "!" before the chase starts
 @export var alarm_radius: float = 340.0             # other Sweepers this close join the hunt when one spots her
@@ -268,13 +270,7 @@ func update_investigate(delta: float, player: Node2D) -> void:
 				spot_player(player, false)
 				return
 			checking_crate = null
-		if tracking and checking_crate == null:
-			tracking = false
-			var crate = crate_near(last_seen.x)
-			if crate:
-				checking_crate = crate
-				state_time = 0.0
-				return
+		tracking = false
 		hide_question()
 		search_facing = facing
 		change_state(State.SEARCH)
@@ -299,7 +295,9 @@ func update_chase(delta: float, player: Node2D) -> void:
 			engage_rat(rat)
 			return
 	var hunting_player = target == player
-	var sees = can_see(target, true) if hunting_player else can_reach_rat(target)
+	# Once it has seen her it doesn't lose her: not by going up, not behind a wall. Only by
+	# getting far away, or hiding in a crate (and not right under its nose)
+	var sees = keeps_track_of(target) if hunting_player else can_reach_rat(target)
 	if sees:
 		time_unseen = 0.0
 		last_seen = Vector2(target.global_position.x, feet_of(target))
@@ -552,6 +550,15 @@ func can_see(who: Node2D, chasing: bool = false) -> bool:
 		ignored.append(who.get_rid())
 	query.exclude = ignored
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func keeps_track_of(player: Node2D) -> bool:
+	if is_gone(player):
+		return false
+	var offset = Vector2(player.global_position.x, feet_of(player)) - global_position
+	if player.get("is_hidden") == true and not (abs(offset.x) <= hidden_reveal_distance and abs(offset.y) < 30.0):
+		return false
+	return offset.length() <= lose_distance
 
 
 func visible_rat() -> Node2D:
