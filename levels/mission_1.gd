@@ -22,9 +22,11 @@ const ROOM_SPACING = 800.0           # rooms sit side by side in the level, with
 # near/far = the line the wheels run on, height = train height at the near end, depth = perspective
 # (how much further the far end is), clip = where the track goes behind a building, speed = px/s at the near end
 const ROOMS = [
-	# Start: under the glass arches. The exit is the narrow alley on the left
-	{"texture": preload("res://assets/backgrounds/m1_arches.png"), "spawn_x": 600.0, "exit": Vector2(10, 140),
-		"track": {"near": Vector2(398, 234), "far": Vector2(1344, 234), "height": 74.0, "clip_min_x": 398.0, "speed": 1500.0}},
+	# Start: the plaza with the big pillar (Valentin's full design). Taller than the screen, so the camera
+	# follows her up and down: its picture is placed in the level ("world_bg") instead of on the screen.
+	# The only way left is over the pillar; the exit is the alley on the left.
+	{"texture": preload("res://assets/backgrounds/m1_start_plaza.png"), "world_bg": true, "spawn_x": 281.0,
+		"exit": Vector2(87, 143), "floor_y": 316.4, "height": 427.0},
 	# Under the elevated railway: she comes out on the left, the exit is the street going on under the bridge
 	{"texture": preload("res://assets/backgrounds/m1_elevated.png"), "spawn_x": 40.0, "exit": Vector2(470, 560),
 		"track": {"near": Vector2(0, 80), "far": Vector2(1165, 305), "height": 185.0, "depth": 3.5, "clip_max_x": 1165.0, "speed": 2600.0}},
@@ -59,6 +61,7 @@ var blink_time: float = 0.0
 var finished: bool = false
 var changing_room: bool = false
 var current_room: int = 0
+var exit_prompt_world: Node2D        # holds the ▲, placed in the level over the current exit
 
 var bg_layer: CanvasLayer
 var bg_rects: Array = []             # one TextureRect per street
@@ -119,23 +122,30 @@ func place_player_in_room(index: int) -> void:
 	checkpoint_room = index
 	var start = room_start(index)
 	var spawn_x: float = ROOMS[index]["spawn_x"]
-	player.global_position = Vector2(start + spawn_x, 330)
+	player.global_position = Vector2(start + spawn_x, room_floor(index) - 10.0)
 	player.velocity = Vector2.ZERO
 	# Facing into the room
 	player.facing_direction = -1 if spawn_x > ROOM_WIDTH / 2 else 1
 	player.camera.limit_left = int(start)
 	player.camera.limit_right = int(start + ROOM_WIDTH)
-	player.camera.limit_bottom = 360
+	player.camera.limit_top = 0
+	player.camera.limit_bottom = int(ROOMS[index].get("height", 360.0))
 	player.camera.reset_smoothing()
 	for i in bg_rects.size():
 		bg_rects[i].modulate.a = 1.0 if i == index else 0.0
 	train_timer = randf_range(3.0, 6.0)
 
 
+func room_floor(index: int) -> float:
+	return ROOMS[index].get("floor_y", 340.0)
+
+
 func player_in_exit() -> bool:
 	var exit: Vector2 = ROOMS[current_room]["exit"]
 	var local_x = player.global_position.x - room_start(current_room)
-	return local_x >= exit.x and local_x <= exit.y and player.is_on_floor() \
+	# On the street itself (not on a platform above the exit)
+	var on_street = player.global_position.y >= room_floor(current_room) - 6.0
+	return local_x >= exit.x and local_x <= exit.y and on_street and player.is_on_floor() \
 		and player.get("is_dying") != true and player.get("is_staggered") != true
 
 
@@ -143,9 +153,9 @@ func update_exit(delta: float) -> void:
 	var inside = not changing_room and not finished and player_in_exit()
 	if inside:
 		var exit: Vector2 = ROOMS[current_room]["exit"]
-		# The prompt bobs above the exit (screen space: the camera is locked to the room)
-		exit_prompt.position = Vector2((exit.x + exit.y) / 2.0 - exit_prompt.size.x / 2.0,
-			250.0 + sin(blink_time * 5.0) * 3.0)
+		# The prompt bobs above the exit, in the level
+		exit_prompt_world.global_position = Vector2(room_start(current_room) + (exit.x + exit.y) / 2.0,
+			room_floor(current_room) - 88.0 + sin(blink_time * 5.0) * 3.0)
 	exit_prompt.modulate.a = move_toward(exit_prompt.modulate.a, 1.0 if inside else 0.0, delta * 6.0)
 	if inside and Input.is_action_just_pressed("move_up"):
 		if ROOMS[current_room].get("goal", false):
@@ -222,8 +232,12 @@ func build_overlay() -> void:
 	exit_prompt.add_theme_constant_override("outline_size", 4)
 	exit_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	exit_prompt.size = Vector2(24, 24)
+	exit_prompt.position = Vector2(-12, 0)
 	exit_prompt.modulate.a = 0.0
-	hud_layer.add_child(exit_prompt)
+	exit_prompt_world = Node2D.new()
+	exit_prompt_world.z_index = 30
+	add_child(exit_prompt_world)
+	exit_prompt_world.add_child(exit_prompt)
 
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0)
@@ -280,7 +294,23 @@ func build_backgrounds() -> void:
 	black.size = Vector2(640, 360)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg_layer.add_child(black)
-	for room in ROOMS:
+	for i in ROOMS.size():
+		var room = ROOMS[i]
+		if room.get("world_bg", false):
+			# Picture placed in the level: it scrolls with the camera (this room is taller than the screen)
+			var picture = Sprite2D.new()
+			picture.texture = room["texture"]
+			picture.centered = false
+			picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			picture.scale = Vector2.ONE * ROOM_WIDTH / float(room["texture"].get_width())
+			picture.position = Vector2(room_start(i), 0)
+			picture.modulate = Color(0.85, 0.85, 0.92)
+			picture.z_index = -50
+			add_child(picture)
+			bg_rects.append(TextureRect.new())     # nothing on the screen layer for this room
+			bg_layer.add_child(bg_rects[-1])
+			train_tracks.append(null)
+			continue
 		var rect = TextureRect.new()
 		rect.texture = room["texture"]
 		rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
