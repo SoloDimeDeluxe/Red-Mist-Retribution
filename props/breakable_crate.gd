@@ -1,6 +1,6 @@
 extends StaticBody2D
 
-# Wooden crate: solid (you can stand on it), breaks after a couple of hits and drops Ahn.
+# Wooden crate: solid (you can stand on it), breaks with one hit and drops Ahn.
 # Gebura can also hide behind it (down next to it): see "Hiding behind crates" in player.gd.
 # Sprites: "Caja de Madera" sheet by Valentin Reyes (9 looks, picked at random, and the break frames).
 
@@ -27,7 +27,7 @@ const BREAK_FRAMES = [
 ]
 const BREAK_FRAME_CRATE_WIDTH = 146.0   # width of the whole crate in the break frames (to keep their scale)
 
-@export var hits_to_break: int = 2
+@export var hits_to_break: int = 1
 @export var ahn_drop_min: int = 10
 @export var ahn_drop_max: int = 20
 @export var width: float = 32.0
