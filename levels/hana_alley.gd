@@ -255,8 +255,9 @@ func run() -> void:
 		"...Demasiado tarde. Ya salieron. No puedo pelear contra esas cosas con este pedazo de hierro oxidado... ¡A correr!",
 		"...Too late. They're out. I can't fight those things with this hunk of rusted iron... Move!")])
 
-	# Hard cut to the gameplay
+	# Hard cut to the gameplay (from the first street)
 	get_tree().paused = false
+	load("res://levels/mission_1.gd").checkpoint_room = 0
 	get_tree().change_scene_to_file(NEXT_SCENE)
 
 
