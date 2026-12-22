@@ -258,6 +258,7 @@ const FIXER_ANIMS = {
 	"staggered": {"texture": preload("res://assets/sprites/kali_hd/kali_staggered.png"), "frames": 6},
 	"death": {"texture": preload("res://assets/sprites/kali_hd/kali_death.png"), "frames": 8},
 	"climb": {"texture": preload("res://assets/sprites/kali_hd/kali_climb.png"), "frames": 9},
+	"hide": {"texture": preload("res://assets/sprites/kali_hd/kali_hide.png"), "frames": 6},
 }
 # "ladderclimb3.wav" - freesound.org/s/478053 (CC0): one hand/foot on a rung
 const LADDER_STEP_SOUND = preload("res://assets/audio/sfx/ladder_climb.ogg")
@@ -3356,7 +3357,7 @@ func update_visuals() -> void:
 	# The art faces left, so flip the whole Visual node when facing right
 	visual.scale.x = -facing_direction
 	# Crouched in the shadow of a crate: darker
-	sprite.self_modulate = Color(0.55, 0.55, 0.65) if is_hidden else Color.WHITE
+	sprite.self_modulate = Color(0.7, 0.7, 0.8) if is_hidden else Color.WHITE
 	# Tilt the thrust pose down along the plunge
 	if is_attacking and current_attack.get("is_dive", false) and attack_timer >= current_attack["active_start"]:
 		visual.rotation_degrees = dive_angle_degrees * 0.8 * facing_direction
@@ -3521,7 +3522,19 @@ func update_fixer_animation(delta: float) -> void:
 		"dash":
 			show_fixer_frame("dash_move", 1 + min(int(t * 22.0), 3))         # frames 2-5
 		"hidden":
-			show_fixer_frame("jump", 9)       # crouched (the landing pose) until there's a hiding sprite
+			# Crouches (1-2), covers (3, eyes shut), then now and then peeks (4-5) and keeps watch (6)
+			if t < 0.21:
+				show_fixer_frame("hide", int(t / 0.07))
+			else:
+				var cycle = fmod(t - 0.21, 3.2)
+				if cycle < 1.4:
+					show_fixer_frame("hide", 2)
+				elif cycle < 1.55:
+					show_fixer_frame("hide", 3)
+				elif cycle < 1.7:
+					show_fixer_frame("hide", 4)
+				else:
+					show_fixer_frame("hide", 5)
 		"climb":
 			# Seen from behind; the frame follows how far she has climbed (stops when she stops)
 			show_fixer_frame("climb", int(abs(global_position.y) / 5.0) % 9)
