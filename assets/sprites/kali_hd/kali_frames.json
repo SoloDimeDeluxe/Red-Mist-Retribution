@@ -1,0 +1,26 @@
+{
+ "frame_w": 215,
+ "frame_h": 321,
+ "anchor_x": 109,
+ "feet_y": 249,
+ "faces": "right",
+ "scale": "3x",
+ "frames": {
+  "idle": 6,
+  "run": 8,
+  "jump": 10,
+  "fall": 3,
+  "block": 4,
+  "parry": 6,
+  "aura": 8,
+  "attack": 6,
+  "up_attack": 10,
+  "air_attack": 10,
+  "dash": 8,
+  "dash_move": 8,
+  "onrush": 10,
+  "hit": 3,
+  "staggered": 6,
+  "death": 8
+ }
+}

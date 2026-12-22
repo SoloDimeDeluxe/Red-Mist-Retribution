@@ -389,7 +389,6 @@ func build_footer() -> void:
 
 
 func start_music() -> void:
-	# A constant can't be changed, so the loop is set on a variable holding the same stream
 	var stream: AudioStream = MENU_MUSIC
 	if "loop" in stream:
 		stream.loop = true

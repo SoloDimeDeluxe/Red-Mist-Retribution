@@ -235,32 +235,34 @@ const APPEARANCES = {
 # Level Slash: 3-hit ground combo. Times are seconds from the start of each hit.
 # windup_pose is shown before active_start (empty = use the main pose from the start).
 # Kali as a plain Fixer uses animated sprite sheets instead of single poses.
-# Each sheet is one row of frames, all 129x77, at 1x size, drawn facing RIGHT,
-# with the feet at FIXER_ANCHOR (see assets/sprites/kali/kali_frames.json).
-const FIXER_FRAME_SIZE = Vector2(129, 77)
-const FIXER_ANCHOR = Vector2(66, 57)
+# Each sheet is one row of frames, all 215x321, drawn at 3x and facing RIGHT,
+# with the feet at FIXER_ANCHOR (see assets/sprites/kali_hd/kali_frames.json).
+const FIXER_FRAME_SIZE = Vector2(215, 321)
+const FIXER_ANCHOR = Vector2(109, 249)
 const FIXER_ANIMS = {
-	"idle": {"texture": preload("res://assets/sprites/kali/kali_idle.png"), "frames": 5, "fps": 6.0, "loop": true},
-	"run": {"texture": preload("res://assets/sprites/kali/kali_run.png"), "frames": 7, "fps": 13.0, "loop": true},
-	"jump": {"texture": preload("res://assets/sprites/kali/kali_jump.png"), "frames": 5, "fps": 14.0, "loop": false},
-	"fall": {"texture": preload("res://assets/sprites/kali/kali_fall.png"), "frames": 3, "fps": 10.0, "loop": false},
-	"block": {"texture": preload("res://assets/sprites/kali/kali_block.png"), "frames": 4, "fps": 16.0, "loop": false, "hold": 2},
-	"parry": {"texture": preload("res://assets/sprites/kali/kali_parry.png"), "frames": 6, "fps": 24.0, "loop": false},
-	"aura": {"texture": preload("res://assets/sprites/kali/kali_aura.png"), "frames": 7, "fps": 12.0, "loop": true},
-	"attack": {"texture": preload("res://assets/sprites/kali/kali_attack.png"), "frames": 6},
-	"air_attack": {"texture": preload("res://assets/sprites/kali/kali_air_attack.png"), "frames": 6},
-	"dash": {"texture": preload("res://assets/sprites/kali/kali_dash.png"), "frames": 8},
-	"onrush": {"texture": preload("res://assets/sprites/kali/kali_onrush.png"), "frames": 8},
-	"hit": {"texture": preload("res://assets/sprites/kali/kali_hit.png"), "frames": 4, "fps": 14.0, "loop": false},
-	"staggered": {"texture": preload("res://assets/sprites/kali/kali_staggered.png"), "frames": 6, "fps": 7.0, "loop": true, "loop_from": 1, "loop_to": 4},
-	"death": {"texture": preload("res://assets/sprites/kali/kali_death.png"), "frames": 10, "fps": 9.0, "loop": false},
+	"idle": {"texture": preload("res://assets/sprites/kali_hd/kali_idle.png"), "frames": 6},
+	"run": {"texture": preload("res://assets/sprites/kali_hd/kali_run.png"), "frames": 8},
+	"jump": {"texture": preload("res://assets/sprites/kali_hd/kali_jump.png"), "frames": 10},
+	"fall": {"texture": preload("res://assets/sprites/kali_hd/kali_fall.png"), "frames": 3},
+	"block": {"texture": preload("res://assets/sprites/kali_hd/kali_block.png"), "frames": 4},
+	"parry": {"texture": preload("res://assets/sprites/kali_hd/kali_parry.png"), "frames": 6},
+	"aura": {"texture": preload("res://assets/sprites/kali_hd/kali_aura.png"), "frames": 8},
+	"attack": {"texture": preload("res://assets/sprites/kali_hd/kali_attack.png"), "frames": 6},
+	"up_attack": {"texture": preload("res://assets/sprites/kali_hd/kali_up_attack.png"), "frames": 10},
+	"air_attack": {"texture": preload("res://assets/sprites/kali_hd/kali_air_attack.png"), "frames": 10},
+	"dash": {"texture": preload("res://assets/sprites/kali_hd/kali_dash.png"), "frames": 8},
+	"dash_move": {"texture": preload("res://assets/sprites/kali_hd/kali_dash_move.png"), "frames": 8},
+	"onrush": {"texture": preload("res://assets/sprites/kali_hd/kali_onrush.png"), "frames": 10},
+	"hit": {"texture": preload("res://assets/sprites/kali_hd/kali_hit.png"), "frames": 3},
+	"staggered": {"texture": preload("res://assets/sprites/kali_hd/kali_staggered.png"), "frames": 6},
+	"death": {"texture": preload("res://assets/sprites/kali_hd/kali_death.png"), "frames": 8},
 }
 # Static frame for each old pose name (the clash sequence still asks for poses by name)
 const FIXER_POSE_FRAMES = {
-	"idle": ["idle", 0], "move": ["run", 2], "slash": ["attack", 2], "pierce": ["dash", 3], "blunt": ["onrush", 3],
-	"block": ["block", 2], "evade": ["parry", 3], "damaged": ["hit", 3],
+	"idle": ["idle", 0], "move": ["run", 2], "slash": ["attack", 3], "pierce": ["dash", 4], "blunt": ["onrush", 4],
+	"block": ["block", 1], "evade": ["parry", 2], "damaged": ["hit", 1],
 }
-const DEATH_ANIMATION_TIME = 1.4
+const DEATH_ANIMATION_TIME = 1.6
 
 # hitbox_offset is for facing right; it gets mirrored when facing left.
 const GROUND_COMBO = [
@@ -435,6 +437,13 @@ var drop_through_timer: float = 0.0
 var fixer_anim: String = ""
 var fixer_anim_time: float = 0.0
 var is_dying: bool = false
+var fixer_state: String = ""          # what Kali is doing, to know when it changed
+var fixer_state_time: float = 0.0     # how long she has been doing it
+var fixer_was_on_floor: bool = true
+var fixer_landing_timer: float = 0.0  # short landing pose after touching the ground
+var fixer_after_timer: float = 0.0    # short "after" poses: lowering the guard, parry recovery, dash brake
+var fixer_after_kind: String = ""
+var fixer_block_hit_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -1045,6 +1054,9 @@ func update_attack(delta: float) -> void:
 		is_active = update_spear_jabs()
 
 	# Show the swing effect the moment the hit comes out
+	# (Kali's Fixer sheets already draw their own red slash, so the code one is skipped)
+	if appearance == "fixer" and current_attack.get("frame_prefix", "") == "":
+		attack_effect_spawned = true
 	if not attack_effect_spawned and attack_timer >= current_attack["active_start"]:
 		if combo_step > 0:
 			attack_effect_spawned = true
@@ -2771,6 +2783,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 		# Blocked: no HP damage, everything goes to the Stagger bar
 		count_action("block")
 		play_block_sound()
+		fixer_block_hit_timer = 0.18
 		add_stagger(damage)
 		add_emotion(emotion_gain_block)
 		velocity.x = from_direction * block_pushback
@@ -2901,6 +2914,7 @@ func heal_fully() -> void:
 func reset_for_retry(respawn_position: Vector2) -> void:
 	is_dying = false
 	fixer_anim = ""
+	fixer_state = ""
 	hp = max_hp
 	stagger = 0.0
 	vulnerable_timer = 0.0
@@ -3181,84 +3195,164 @@ func set_pose(pose_name: String) -> void:
 # ---------- Fixer animations ----------
 
 # Picks the animation for what Kali is doing right now and the frame inside it.
+# Frame numbers below are 0-based (frame 1 of the sheet = 0).
 func update_fixer_animation(delta: float) -> void:
 	current_pose = ""   # so a later set_pose() always applies
-	var anim := "idle"
-	var progress := -1.0   # 0..1 when the frame follows an action's own timer instead of the clock
+	fixer_landing_timer = max(fixer_landing_timer - delta, 0.0)
+	fixer_after_timer = max(fixer_after_timer - delta, 0.0)
+	fixer_block_hit_timer = max(fixer_block_hit_timer - delta, 0.0)
 
-	if is_dying:
-		anim = "death"
-	elif is_staggered:
-		anim = "staggered"
-	elif is_hurt:
-		anim = "hit"
-	elif parry_pose_timer > 0:
-		anim = "parry"
-	elif is_blocking:
-		anim = "block"
-	elif is_focusing:
-		anim = "aura"
-	elif is_onrushing:
-		anim = "onrush"
-		# drift = wind-up frames, strike = the rush, recovery = the brake
-		match onrush_phase:
-			OnrushPhase.DRIFT:
-				progress = 0.12
-			OnrushPhase.STRIKE:
-				progress = 0.3 + 0.3 * fmod(fixer_anim_time * 4.0, 1.0)
-			_:
-				progress = 0.65 + 0.35 * clamp(fixer_anim_time / 0.35, 0.0, 1.0)
-	elif is_attacking:
-		if current_attack.get("damage_type", "slash") == "pierce":
-			anim = "dash"            # the thrust (Ataque dash / dive)
-		elif not is_on_floor() and not current_attack.get("is_up_attack", false):
-			anim = "air_attack"
-		else:
-			anim = "attack"
-		progress = clamp(attack_timer / max(current_attack.get("duration", 0.3), 0.01), 0.0, 0.999)
-	elif is_dashing:
-		anim = "dash"
-		progress = 0.15            # leaning forward, without the thrust effect
-	elif not is_on_floor():
-		anim = "jump" if velocity.y < 0 else "fall"
-	elif idle_grace_timer > 0:
-		anim = "run"
+	var on_floor := is_on_floor()
+	if on_floor and not fixer_was_on_floor and not is_attacking and not is_dashing:
+		fixer_landing_timer = 0.16
+	fixer_was_on_floor = on_floor
 
-	if anim != fixer_anim:
-		fixer_anim = anim
-		fixer_anim_time = 0.0
+	var state := get_fixer_state(on_floor)
+	if state != fixer_state:
+		# Remember the little "after" poses when an action ends
+		if fixer_state == "block":
+			fixer_after_kind = "unblock"
+			fixer_after_timer = 0.1
+		elif fixer_state == "parry":
+			fixer_after_kind = "parry_end"
+			fixer_after_timer = 0.16
+		elif fixer_state == "dash":
+			fixer_after_kind = "dash_brake"
+			fixer_after_timer = 0.14
+		fixer_state = state
+		fixer_state_time = 0.0
 	else:
-		fixer_anim_time += delta
+		fixer_state_time += delta
+	var t := fixer_state_time
 
-	var data: Dictionary = FIXER_ANIMS[anim]
-	var frames: int = data["frames"]
-	var index := 0
-	if progress >= 0.0:
-		index = int(progress * frames)
-	else:
-		var step := int(fixer_anim_time * data.get("fps", 10.0))
-		if data.get("loop", false):
-			var first: int = data.get("loop_from", 0)
-			var last: int = data.get("loop_to", frames - 1)
-			if step <= last:
-				index = step
+	match state:
+		"death":
+			show_fixer_frame("death", frame_by_time(t, 8, 11.0, false))
+		"staggered":
+			# frame 1 when it hits, then 2-6 wobbling
+			if t < 0.18:
+				show_fixer_frame("staggered", 0)
 			else:
-				index = first + (step - first) % (last - first + 1)
-		else:
-			index = min(step, data.get("hold", frames - 1))
-	show_fixer_frame(anim, clamp(index, 0, frames - 1))
+				show_fixer_frame("staggered", 1 + int((t - 0.18) * 6.0) % 5)
+		"hit":
+			show_fixer_frame("hit", min(int(t * 14.0), 2))
+		"parry":
+			show_fixer_frame("parry", 1 + min(int(t / 0.2 * 3.0), 2))       # frames 2-4 in the parry window
+		"block":
+			if fixer_block_hit_timer > 0:
+				show_fixer_frame("block", 2)                                  # spark: a hit was blocked
+			elif t < 0.07:
+				show_fixer_frame("block", 0)                                  # raising the sword
+			else:
+				show_fixer_frame("block", 1)                                  # holding the guard
+		"aura":
+			show_fixer_frame("aura", int(t * 12.0) % 8)
+		"onrush":
+			match onrush_phase:
+				OnrushPhase.DRIFT:
+					show_fixer_frame("onrush", min(int(t * 14.0), 3))         # run-up, frames 1-4
+				OnrushPhase.STRIKE:
+					show_fixer_frame("onrush", 4 + int(t * 10.0) % 2)         # the charge, frames 5-6
+				_:
+					show_fixer_frame("onrush", 6 + min(int(t * 12.0), 3))     # impact and brake, frames 7-10
+		"attack":
+			show_fixer_frame("attack", attack_frame(6, [1, 3, 5]))
+		"up_attack":
+			show_fixer_frame("up_attack", attack_frame(10, [1, 4, 9]))
+		"air_attack":
+			show_fixer_frame("air_attack", attack_frame(10, [1, 4, 6]))
+		"dash_attack":
+			show_fixer_frame("dash", attack_frame(8, [0, 4, 7]))
+		"dash":
+			show_fixer_frame("dash_move", 1 + min(int(t * 22.0), 3))         # frames 2-5
+		"air":
+			if velocity.y < -120.0:
+				show_fixer_frame("jump", 1 + min(int(t * 14.0), 2))          # take-off, frames 2-4
+			elif velocity.y < 60.0:
+				show_fixer_frame("jump", 4 + int(t * 8.0) % 2)               # top of the jump, frames 5-6
+			else:
+				show_fixer_frame("fall", min(int(t * 9.0), 2))               # falling, holds frame 3
+		_:
+			# On the ground and free: short "after" poses first, then run or idle
+			if fixer_landing_timer > 0:
+				show_fixer_frame("jump", 8 if fixer_landing_timer > 0.08 else 9)
+			elif fixer_after_timer > 0 and idle_grace_timer <= 0:
+				match fixer_after_kind:
+					"unblock":
+						show_fixer_frame("block", 3)
+					"parry_end":
+						show_fixer_frame("parry", 4 if fixer_after_timer > 0.08 else 5)
+					_:
+						show_fixer_frame("dash_move", 5 + min(int((0.14 - fixer_after_timer) * 21.0), 2))
+			elif idle_grace_timer > 0:
+				show_fixer_frame("run", int(t * 13.0) % 8)
+			else:
+				show_fixer_frame("idle", int(t * 6.0) % 6)
+
+
+func get_fixer_state(on_floor: bool) -> String:
+	if is_dying:
+		return "death"
+	if is_staggered:
+		return "staggered"
+	if is_hurt:
+		return "hit"
+	if parry_pose_timer > 0:
+		return "parry"
+	if is_blocking:
+		return "block"
+	if is_focusing:
+		return "aura"
+	if is_onrushing:
+		return "onrush"
+	if is_attacking:
+		if current_attack.get("damage_type", "slash") == "pierce":
+			return "dash_attack"
+		if current_attack.get("is_up_attack", false) and on_floor:
+			return "up_attack"
+		if not on_floor:
+			return "air_attack"
+		return "attack"
+	if is_dashing:
+		return "dash"
+	if not on_floor:
+		return "air"
+	return "ground"
+
+
+# Frame of an attack that follows the attack's own timer:
+# keys = [first frame of the swing, first frame of the hit, last frame]. The hit frames line up
+# with the moment the hitbox is active, so what you see is what hurts.
+func attack_frame(frames: int, keys: Array) -> int:
+	var start: float = current_attack.get("active_start", 0.08)
+	var end: float = current_attack.get("active_end", 0.2)
+	var duration: float = max(current_attack.get("duration", 0.3), end + 0.01)
+	var t := attack_timer
+	var a: float
+	if t < start:
+		a = lerp(float(keys[0]), float(keys[1]), t / max(start, 0.001))
+	elif t < end:
+		a = lerp(float(keys[1]), float(keys[1]) + 2.0, (t - start) / max(end - start, 0.001))
+	else:
+		a = lerp(float(keys[1]) + 2.0, float(keys[2]) + 0.99, (t - end) / max(duration - end, 0.001))
+	return clamp(int(a), 0, frames - 1)
+
+
+func frame_by_time(t: float, frames: int, fps: float, loop: bool) -> int:
+	var step := int(t * fps)
+	return step % frames if loop else min(step, frames - 1)
 
 
 func show_fixer_frame(anim: String, index: int) -> void:
 	var data: Dictionary = FIXER_ANIMS[anim]
 	sprite.texture = data["texture"]
 	sprite.hframes = data["frames"]
-	sprite.frame = index
+	sprite.frame = clamp(index, 0, data["frames"] - 1)
 	# The sheets face right but the rest of the code expects art facing left (Visual flips it)
 	sprite.flip_h = true
-	sprite.scale = Vector2.ONE
+	sprite.scale = Vector2(1.0 / 3.0, 1.0 / 3.0)
 	sprite.offset = Vector2(-(FIXER_FRAME_SIZE.x - 1.0 - FIXER_ANCHOR.x), -FIXER_ANCHOR.y)
-	set_outline_width(0.0)    # these sheets already have their own thin outline
+	set_outline_width(4.0)    # dark outline, so she reads on any background
 	sync_aura_sprite()
 
 
