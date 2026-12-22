@@ -10,6 +10,7 @@ extends CanvasLayer
 #     {"speaker": "Kali", "title_es": "...", "title_en": "...",
 #      "portrait": "res://assets/portraits/gebura/gebura_tired.png", "side": "right",
 #      "es": "Texto en español", "en": "English text"}
+# Optional: "portrait_scale": 0.7 to show a portrait smaller (e.g. someone drawn very big).
 # Speakers who aren't talking stay on screen but get darker.
 
 signal finished
@@ -48,6 +49,7 @@ var visible_chars: float = 0.0
 var is_typing: bool = false
 var portraits: Dictionary = {}       # side -> TextureRect
 var portrait_paths: Dictionary = {}  # side -> texture path currently shown
+var portrait_base_y: Dictionary = {} # side -> resting height of that portrait
 var was_paused: bool = false
 
 var root: Control
@@ -225,14 +227,14 @@ func next_line() -> void:
 
 	var side: String = line.get("side", "right")
 	if line.has("portrait"):
-		show_portrait(side, line["portrait"])
+		show_portrait(side, line["portrait"], line.get("portrait_scale", 1.0))
 	# The one talking is lit, the rest are darker
 	for other_side in portraits:
 		var portrait: TextureRect = portraits[other_side]
 		portrait.modulate = Color(1, 1, 1) if other_side == side else Color(0.4, 0.4, 0.45)
 
 
-func show_portrait(side: String, path: String) -> void:
+func show_portrait(side: String, path: String, scale: float = 1.0) -> void:
 	var portrait: TextureRect = portraits[side]
 	var texture: Texture2D = load(path)
 	if texture == null:
@@ -241,10 +243,14 @@ func show_portrait(side: String, path: String) -> void:
 	var same_picture = portrait_paths.get(side, "") == path
 	portrait.texture = texture
 	portrait_paths[side] = path
-	var width = PORTRAIT_HEIGHT * texture.get_width() / float(texture.get_height())
-	portrait.size = Vector2(width, PORTRAIT_HEIGHT)
+	var height = PORTRAIT_HEIGHT * scale
+	var width = height * texture.get_width() / float(texture.get_height())
+	portrait.size = Vector2(width, height)
 	var target_x = 640.0 - width - 40.0 if side == "right" else 40.0
-	portrait.position = Vector2(target_x, 12)
+	# Smaller portraits sit a bit lower, so they don't float at the top of the screen
+	var base_y = 12.0 + PORTRAIT_HEIGHT * (1.0 - scale) * 0.4
+	portrait_base_y[side] = base_y
+	portrait.position = Vector2(target_x, base_y)
 	portrait.visible = true
 	if is_new:
 		# Slide in from the side
@@ -256,8 +262,8 @@ func show_portrait(side: String, path: String) -> void:
 	elif not same_picture:
 		# New expression: a tiny hop
 		var tween = portrait.create_tween()
-		tween.tween_property(portrait, "position:y", 8.0, 0.06)
-		tween.tween_property(portrait, "position:y", 12.0, 0.08)
+		tween.tween_property(portrait, "position:y", base_y - 4.0, 0.06)
+		tween.tween_property(portrait, "position:y", base_y, 0.08)
 
 
 func _process(delta: float) -> void:

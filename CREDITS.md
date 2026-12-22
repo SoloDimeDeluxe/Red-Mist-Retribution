@@ -37,6 +37,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Teclado: "Keyboard typing 1 sentence" - luutoo, freesound.org/people/luutoo/sounds/567920/ (CC BY 3.0).
 - Impresora: "Printing page (SoundAction 258)" - alexarje, freesound.org/people/alexarje/sounds/863236/ (CC BY 4.0).
 - Suspiro de Kali: "Sigh2" - topschool, freesound.org/people/topschool/sounds/443496/ (CC0).
+- Altavoz (pitido al empezar y terminar de hablar): "Walkie Talkie Beep" - SoundBiterSFX, freesound.org/people/SoundBiterSFX/sounds/732209/ (CC0).
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).

@@ -20,6 +20,8 @@ const TYPING = preload("res://assets/audio/sfx/keyboard_typing.ogg")
 const PRINTING = preload("res://assets/audio/sfx/printing_page.ogg")
 # "Sigh2" - topschool (freesound.org, CC0)
 const SIGH = preload("res://assets/audio/sfx/kali_sigh.ogg")
+# Loudspeaker on/off: "Walkie Talkie Beep" - SoundBiterSFX (freesound.org, CC0)
+const SPEAKER_BEEP = preload("res://assets/audio/sfx/speaker_beep.ogg")
 const NEXT_SCENE = "res://ui/main_menu.tscn"
 
 const KALI_NEUTRAL = "res://assets/portraits/kali/kali_fixer_base.png"
@@ -27,6 +29,7 @@ const KALI_ANNOYED = "res://assets/portraits/kali/kali_fixer_annoyed.png"
 const KALI_SIGH = "res://assets/portraits/kali/kali_fixer_sigh.png"
 # The Hana examiner at his desk: announces the results and later throws everyone out
 const CLERK = "res://assets/portraits/hana_clerk.png"
+const CLERK_SCALE = 0.72    # he's drawn much bigger than Kali
 
 var root: Control
 var background: TextureRect
@@ -230,20 +233,18 @@ func run() -> void:
 	await intro.finished
 
 	# Part 1: the announcement
-	await say([
-		npc("Evaluador de Hana", "Hana Examiner",
-			"Atención a todos los aspirantes aprobados. Su examen práctico ha sido registrado como satisfactorio.",
+	await announce([
+		speaker_line("Atención a todos los aspirantes aprobados. Su examen práctico ha sido registrado como satisfactorio.",
 			"Attention all passing applicants. Your practical exam has been logged as satisfactory."),
-		npc("Evaluador de Hana", "Hana Examiner",
-			"Sin embargo, su credencial provisional aún no tiene validez legal. Formarán fila en la ventanilla 4 para el sellado oficial y el alta en la red de contratos.",
+		speaker_line("Sin embargo, su credencial provisional aún no tiene validez legal. Formarán fila en la ventanilla 4 para el sellado oficial y el alta en la red de contratos.",
 			"However, your provisional credential holds no legal validity yet. Form a line at Counter 4 for official stamping and registration into the contract network."),
-		kali(KALI_ANNOYED,
-			"¿Otra fila más? Ya rompí sus muñecos y me entregaron el plástico. ¿Qué diferencia hace un maldito sello?",
-			"Another line? I already smashed your dummies and got the card. What difference does a damn stamp make?"),
-		npc("Evaluador de Hana", "Hana Examiner",
-			"Sin el sello de validación, cualquier contrato que acepte será considerado actividad ilegal de Sindicato. Siguiente.",
-			"Without the validation stamp, any contract you accept will be classified as illegal Syndicate activity. Next."),
 	])
+	await say([kali(KALI_ANNOYED,
+		"¿Otra fila más? Ya rompí sus muñecos y me entregaron el plástico. ¿Qué diferencia hace un maldito sello?",
+		"Another line? I already smashed your dummies and got the card. What difference does a damn stamp make?")])
+	await announce([speaker_line(
+		"Sin el sello de validación, cualquier contrato que acepte será considerado actividad ilegal de Sindicato. Siguiente.",
+		"Without the validation stamp, any contract you accept will be classified as illegal Syndicate activity. Next.")])
 
 	# Part 2: hours in line
 	create_tween().tween_property(clock_label, "modulate:a", 1.0, 0.3)
@@ -337,6 +338,15 @@ func play_office(stream: AudioStream, volume_db: float, seconds: float) -> void:
 	tween.tween_callback(office_player.stop)
 
 
+# Loudspeaker announcement: beep when the voice starts and when it stops
+func announce(lines: Array) -> void:
+	play_sfx(SPEAKER_BEEP, -6.0)
+	await get_tree().create_timer(0.45).timeout
+	await say(lines)
+	play_sfx(SPEAKER_BEEP, -6.0)
+	await get_tree().create_timer(0.5).timeout
+
+
 func say(lines: Array) -> void:
 	await DialogueBox.play(get_tree(), lines)
 	get_tree().paused = false
@@ -348,10 +358,16 @@ func play_sfx(stream: AudioStream, volume_db: float) -> void:
 	sfx_player.play()
 
 
-# Hana staff talk from the left; Kali stays on the right, darkened, while they talk
+# The loudspeaker voice has no face: Kali stays on screen, darkened, while it talks
+func speaker_line(text_es: String, text_en: String) -> Dictionary:
+	return {"speaker": "Altavoz" if spanish() else "Loudspeaker", "title_es": "Asociación Hana", "title_en": "Hana Association",
+		"side": "left", "es": text_es, "en": text_en}
+
+
+# The Hana examiner talks from the left; Kali stays on the right, darkened, while he talks
 func npc(name_es: String, name_en: String, text_es: String, text_en: String) -> Dictionary:
 	return {"speaker": name_es if spanish() else name_en, "title_es": "Asociación Hana", "title_en": "Hana Association",
-		"portrait": CLERK, "side": "left", "es": text_es, "en": text_en}
+		"portrait": CLERK, "portrait_scale": CLERK_SCALE, "side": "left", "es": text_es, "en": text_en}
 
 
 func kali(portrait: String, text_es: String, text_en: String, licensed: bool = false) -> Dictionary:
