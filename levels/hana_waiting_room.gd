@@ -22,7 +22,7 @@ const PRINTING = preload("res://assets/audio/sfx/printing_page.ogg")
 const SIGH = preload("res://assets/audio/sfx/kali_sigh.ogg")
 # Loudspeaker on/off: "Walkie Talkie Beep" - SoundBiterSFX (freesound.org, CC0)
 const SPEAKER_BEEP = preload("res://assets/audio/sfx/speaker_beep.ogg")
-const NEXT_SCENE = "res://ui/main_menu.tscn"
+const NEXT_SCENE = "res://levels/hana_alley.tscn"
 
 const KALI_NEUTRAL = "res://assets/portraits/kali/kali_fixer_base.png"
 const KALI_ANNOYED = "res://assets/portraits/kali/kali_fixer_annoyed.png"
@@ -297,31 +297,16 @@ func run() -> void:
 			true),
 	])
 
-	# Black, armored door closing, distant 3:13 siren
+	# Black: the next scene starts with the armored door closing behind her
 	tick_interval = 0.0
 	var out = create_tween().set_parallel(true)
 	out.tween_property(fade, "modulate:a", 1.0, 0.6)
 	out.tween_property(location_label, "modulate:a", 0.0, 0.6)
 	out.tween_property(clock_label, "modulate:a", 0.0, 0.6)
 	out.tween_property(murmur_player, "volume_db", -60.0, 0.6)
+	out.tween_property(rain_player, "volume_db", -60.0, 0.6)
 	await out.finished
-	play_sfx(DOOR, -2.0)
-	await get_tree().create_timer(1.4).timeout
-	create_tween().tween_property(rain_player, "volume_db", -8.0, 1.0)    # now she's outside
-	siren_player.volume_db = -10.0
-	siren_player.play()
-	await get_tree().create_timer(2.0).timeout
-
-	# Mission 1 isn't made yet: end of the demo
-	end_label.text = "MISIÓN 1 — PRÓXIMAMENTE\n\nGracias por jugar la demo" if spanish() \
-		else "MISSION 1 — COMING SOON\n\nThanks for playing the demo"
-	var card = create_tween()
-	card.tween_property(end_label, "modulate:a", 1.0, 1.0)
-	card.tween_interval(3.0)
-	card.tween_property(end_label, "modulate:a", 0.0, 1.0)
-	card.parallel().tween_property(rain_player, "volume_db", -60.0, 1.0)
-	card.parallel().tween_property(siren_player, "volume_db", -60.0, 1.0)
-	await card.finished
+	await get_tree().create_timer(0.3).timeout
 	get_tree().paused = false
 	get_tree().change_scene_to_file(NEXT_SCENE)
 

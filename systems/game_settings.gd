@@ -320,6 +320,7 @@ const TEXTS = {
 	"CREDITS_ART_MENU": ["Arte del menú principal: Valentin Reyes, con Gebura y Mimicry de Library of Ruina (Project Moon)", "Main menu art: Valentin Reyes, featuring Gebura and Mimicry from Library of Ruina (Project Moon)"],
 	"CREDITS_FONT_CINZEL": ["Fuente Cinzel - Natanael Gama (SIL Open Font License)", "Cinzel font - Natanael Gama (SIL Open Font License)"],
 	"CREDITS_ART_CLERK": ["Evaluador de la Asociación Hana: Valentin Reyes", "Hana Association examiner: Valentin Reyes"],
+	"CREDITS_ART_STREETS": ["Calles de la Misión 1: Valentin Reyes", "Mission 1 streets: Valentin Reyes"],
 	"CREDITS_ART_SWEEPER": ["Sweepers (Barrenderos): Valentin Reyes", "Sweepers: Valentin Reyes"],
 	"CREDITS_MUSIC": ["Música", "Music"],
 	"CREDITS_SFX": ["Efectos de sonido", "Sound effects"],

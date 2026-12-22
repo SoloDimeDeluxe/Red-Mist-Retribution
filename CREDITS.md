@@ -13,6 +13,8 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Ícono de Stagger: Limbus Company, Project Moon.
 - Evaluador de la Asociación Hana (retrato): Valentin Reyes.
 - Sweepers / Barrenderos (sprites): Valentin Reyes.
+- Calles de la Misión 1 (fondos): Valentin Reyes.
+- Tren de W Corp (sprite): hecho por código para el juego, basado en el diseño de los trenes de W Corp (Project Moon).
 - Arte del menú principal: Valentin Reyes, con Gebura y Mimicry de Library of Ruina (Project Moon).
 - Fuente Cinzel: Natanael Gama, SIL Open Font License (ver assets/fonts/Cinzel_OFL.txt).
 - Retrato de Kali como Fixer: Valentin Reyes, basado en el diseño de Kali de Library of Ruina (Project Moon).
@@ -22,6 +24,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 ## Música / Music
 - Menú principal: "Town - Urban Knights" - Mandraw (Lobotomy Corporation OST, Project Moon).
 - "Backstreets" - Limbus Company OST, Project Moon.
+- Misión 1: "Intervallo V-2 Boss Battle Theme 1" - Limbus Company OST, Project Moon.
 - "Little Apprentice" - Tim Beek (versión gratuita con atribución / free version with attribution).
 
 ## Efectos de sonido / Sound effects
@@ -40,6 +43,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Suspiro de Kali: "Sigh2" - topschool, freesound.org/people/topschool/sounds/443496/ (CC0).
 - Altavoz (pitido al empezar y terminar de hablar): "Walkie Talkie Beep" - SoundBiterSFX, freesound.org/people/SoundBiterSFX/sounds/732209/ (CC0).
 - Alerta de los Sweepers ("!"): "Alert signal" - paulnorthyorks, freesound.org/people/paulnorthyorks/sounds/517312/ (CC BY 4.0).
+- Paso del tren de W Corp (Misión 1): "Sci-Fi Whoosh.wav" - sonicboom_sfx, freesound.org/people/SonicBoom_SFX/sounds/223783/ (CC BY 3.0).
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).
