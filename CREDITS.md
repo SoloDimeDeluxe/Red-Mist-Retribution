@@ -48,6 +48,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Paso del tren de W Corp (Misión 1): "Sci-Fi Whoosh.wav" - sonicboom_sfx, freesound.org/people/SonicBoom_SFX/sounds/223783/ (CC BY 3.0).
 - Golpe de llave inglesa de las ratas callejeras: "Single Iron hit hard" - Mrthenoronha, freesound.org/people/MrTheNoronha/sounds/371922/ (CC BY-NC 4.0: solo uso no comercial).
 - "¿Eh?" de las ratas callejeras: "HUH 003" - frenkfurth, freesound.org/people/frenkfurth/sounds/650917/ (CC0), cortado en 15 tomas.
+- Subir escaleras: "ladderclimb3.wav" - freesound.org/s/478053 (CC0; el autor borró su cuenta).
 - Bloqueos: "Swords Clash - High Quality #3" - Christopherderp, freesound.org/people/christopherderp/sounds/364531/ (CC0).
 - Parry: "tanjiro or hf inspired silverware sword hits and ringouts sounds final 01202026" - Artninja, freesound.org/people/artninja/sounds/842618/ (licencia a confirmar en la página; el autor pide crédito).
 - Dados del clash: "Dice Roll Single Die" - miaopolus, freesound.org/people/miaopolus/sounds/656284/ (CC BY-NC 4.0: solo uso no comercial).

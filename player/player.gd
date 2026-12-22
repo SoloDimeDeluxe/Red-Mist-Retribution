@@ -257,7 +257,11 @@ const FIXER_ANIMS = {
 	"hit": {"texture": preload("res://assets/sprites/kali_hd/kali_hit.png"), "frames": 3},
 	"staggered": {"texture": preload("res://assets/sprites/kali_hd/kali_staggered.png"), "frames": 6},
 	"death": {"texture": preload("res://assets/sprites/kali_hd/kali_death.png"), "frames": 8},
+	"climb": {"texture": preload("res://assets/sprites/kali_hd/kali_climb.png"), "frames": 9},
 }
+# "ladderclimb3.wav" - freesound.org/s/478053 (CC0): one hand/foot on a rung
+const LADDER_STEP_SOUND = preload("res://assets/audio/sfx/ladder_climb.ogg")
+const LADDER_STEP_DISTANCE = 14.0     # pixels climbed between rung sounds
 # Static frame for each old pose name (the clash sequence still asks for poses by name)
 const FIXER_POSE_FRAMES = {
 	"idle": ["idle", 0], "move": ["run", 2], "slash": ["attack", 3], "pierce": ["dash", 4], "blunt": ["onrush", 4],
@@ -435,6 +439,8 @@ var clash_from_focus: bool = false
 var drop_through_timer: float = 0.0
 var is_climbing: bool = false
 var climb_ladder: Node2D = null
+var climb_distance: float = 0.0
+var ladder_sound_player: AudioStreamPlayer
 var is_hidden: bool = false          # crouched behind a crate: enemies that aren't right on top of her lose her
 var hide_spot: Node2D = null
 var hide_return_x: float = 0.0
@@ -1954,6 +1960,17 @@ func start_climb(ladder: Node2D) -> void:
 	set_collision_mask_value(2, false)   # goes through the one-way platforms the ladder crosses
 
 
+func play_ladder_step() -> void:
+	if ladder_sound_player == null:
+		ladder_sound_player = AudioStreamPlayer.new()
+		ladder_sound_player.bus = "SFX"
+		ladder_sound_player.stream = LADDER_STEP_SOUND
+		add_child(ladder_sound_player)
+	ladder_sound_player.volume_db = -8.0
+	ladder_sound_player.pitch_scale = randf_range(0.9, 1.1)
+	ladder_sound_player.play()
+
+
 func stop_climb() -> void:
 	is_climbing = false
 	climb_ladder = null
@@ -1977,6 +1994,11 @@ func update_climb(delta: float) -> void:
 		return
 	var direction = Input.get_axis("move_up", "move_down")
 	velocity = Vector2(0.0, direction * climb_speed)
+	# A rung sound every few pixels while she moves
+	climb_distance += abs(velocity.y) * delta
+	if climb_distance >= LADDER_STEP_DISTANCE:
+		climb_distance = 0.0
+		play_ladder_step()
 	global_position.x = move_toward(global_position.x, climb_ladder.global_position.x, 200.0 * delta)
 	var top = climb_ladder.get_top_y()
 	if direction < 0 and global_position.y <= top:
@@ -3501,8 +3523,8 @@ func update_fixer_animation(delta: float) -> void:
 		"hidden":
 			show_fixer_frame("jump", 9)       # crouched (the landing pose) until there's a hiding sprite
 		"climb":
-			# No climbing sprites yet: the top of the jump (arms up), switching frames as she moves
-			show_fixer_frame("jump", 4 + int(abs(global_position.y) / 9.0) % 2)
+			# Seen from behind; the frame follows how far she has climbed (stops when she stops)
+			show_fixer_frame("climb", int(abs(global_position.y) / 5.0) % 9)
 		"air":
 			if velocity.y < -120.0:
 				show_fixer_frame("jump", 1 + min(int(t * 14.0), 2))          # take-off, frames 2-4
