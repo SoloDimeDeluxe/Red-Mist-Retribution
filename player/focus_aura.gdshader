@@ -18,11 +18,15 @@ uniform sampler2D noise_tex : repeat_enable, filter_linear;
 // Part of the texture that holds the current frame (sprite sheets have many frames side by side)
 uniform vec2 region_min = vec2(0.0, 0.0);
 uniform vec2 region_max = vec2(1.0, 1.0);
+// -1 when the sprite is drawn mirrored with flip_h (then its vertices go the other way)
+uniform float flip_sign = 1.0;
 
 void vertex() {
 	// Make the quad bigger than the texture so the flames can go outside her outline
-	vec2 grow = (UV * 2.0 - 1.0) * expand;
-	VERTEX += grow;
+	// (corner is 0..1 inside the current frame, also when the texture is a sprite sheet)
+	vec2 corner = (UV - region_min) / max(region_max - region_min, vec2(0.0001));
+	vec2 grow = (corner * 2.0 - 1.0) * expand;
+	VERTEX += vec2(grow.x * flip_sign, grow.y);
 	UV += grow * TEXTURE_PIXEL_SIZE;
 }
 
@@ -35,7 +39,7 @@ void fragment() {
 	vec2 px = TEXTURE_PIXEL_SIZE;
 
 	// Flames rise: sample the silhouette a bit lower, wobbling sideways with the noise
-	float shape_noise = texture(noise_tex, UV * noise_scale + vec2(0.0, TIME * flame_speed)).r;
+	float shape_noise = texture(noise_tex, UV / TEXTURE_PIXEL_SIZE / 250.0 * noise_scale + vec2(0.0, TIME * flame_speed)).r;
 	vec2 sample_uv = UV + vec2((shape_noise - 0.5) * 0.7, 0.25 + shape_noise * 0.75) * flame_height * px;
 
 	// Distance-like field: 1 on her body, fading out the further away from her outline
@@ -52,7 +56,7 @@ void fragment() {
 	}
 
 	// Break the field up into blotchy flame shapes
-	float detail_noise = texture(noise_tex, UV * noise_scale * 1.8 + vec2(0.37, TIME * flame_speed * 1.4)).r;
+	float detail_noise = texture(noise_tex, UV / TEXTURE_PIXEL_SIZE / 250.0 * noise_scale * 1.8 + vec2(0.37, TIME * flame_speed * 1.4)).r;
 	float value = field * (0.55 + 0.9 * detail_noise);
 
 	// Two flat tones with slightly soft edges (like the LoR art)

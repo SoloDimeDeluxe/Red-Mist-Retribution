@@ -2140,6 +2140,7 @@ func sync_aura_sprite() -> void:
 		var frame_width: float = 1.0 / float(max(sprite.hframes, 1))
 		focus_aura_material.set_shader_parameter("region_min", Vector2(sprite.frame * frame_width, 0.0))
 		focus_aura_material.set_shader_parameter("region_max", Vector2((sprite.frame + 1) * frame_width, 1.0))
+		focus_aura_material.set_shader_parameter("flip_sign", -1.0 if sprite.flip_h else 1.0)
 		focus_aura_sprite.flip_h = sprite.flip_h
 		focus_aura_sprite.scale = sprite.scale
 		focus_aura_sprite.offset = sprite.offset
