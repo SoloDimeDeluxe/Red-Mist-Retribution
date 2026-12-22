@@ -159,8 +159,9 @@ func _process(delta: float) -> void:
 	if office_active:
 		office_timer -= delta
 		if office_timer <= 0:
-			office_timer = randf_range(5.0, 10.0)
-			play_office(TYPING if randf() < 0.7 else PRINTING, -20.0, randf_range(1.5, 3.5))
+			office_timer = randf_range(3.0, 7.0)
+			var typing = randf() < 0.7
+			play_office(TYPING if typing else PRINTING, -7.0 if typing else -12.0, randf_range(1.5, 3.5))
 	if tick_interval > 0:
 		tick_timer -= delta
 		if tick_timer <= 0:
@@ -219,7 +220,7 @@ func run() -> void:
 	murmur_player.play()
 	var sounds_in = create_tween().set_parallel(true)
 	sounds_in.tween_property(rain_player, "volume_db", -18.0, 2.0)     # rain on the windows, muffled
-	sounds_in.tween_property(murmur_player, "volume_db", -22.0, 2.0)   # people waiting
+	sounds_in.tween_property(murmur_player, "volume_db", -9.0, 2.0)   # people waiting
 	fade.modulate.a = 1.0
 	var intro = create_tween().set_parallel(true)
 	intro.tween_property(fade, "modulate:a", 0.0, 1.2)
@@ -253,14 +254,14 @@ func run() -> void:
 		"This isn't moving at all... There are barely twenty of us and they've spent over two hours checking paperwork.")])
 
 	await time_skip(1 * 60 + 45, 2 * 60 + 30)
-	murmur_player.volume_db = -26.0          # fewer people left in line
+	murmur_player.volume_db = -12.0          # fewer people left in line
 	tick_volume_db = -12.0
 	await say([kali(KALI_NEUTRAL,
 		"Tch. Ya pasó la medianoche hace rato... Si no apuran el paso, me va a agarrar la madrugada en la calle.",
 		"Tch. It's well past midnight already... If they don't hurry up, I'm going to get caught outside in the early hours.")])
 
 	await time_skip(2 * 60 + 30, 2 * 60 + 56, true)
-	murmur_player.volume_db = -30.0
+	murmur_player.volume_db = -16.0
 	tick_volume_db = -6.0                 # the ticking gets louder
 	tick_interval = 0.75
 	await say([kali(KALI_ANNOYED,
@@ -270,7 +271,7 @@ func run() -> void:
 	# Part 3: the stamp and the eviction (03:04)
 	await time_skip(2 * 60 + 56, 3 * 60 + 4, true)
 	office_active = false
-	play_office(PRINTING, -10.0, 2.2)        # her registration gets printed...
+	play_office(PRINTING, -4.0, 2.2)        # her registration gets printed...
 	await get_tree().create_timer(2.4).timeout
 	play_sfx(STAMP, 0.0)                     # ...and stamped
 	await get_tree().create_timer(0.35).timeout
