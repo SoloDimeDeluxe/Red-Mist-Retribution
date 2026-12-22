@@ -30,6 +30,7 @@ signal player_spotted
 @export var sight_height: float = 70.0              # max height difference to notice her
 @export var lose_time: float = 2.5                  # gives up after this long without seeing her
 @export var alert_time: float = 0.65                # frozen with the "!" before the chase starts
+@export var leash_distance: float = 0.0              # > 0: guards its post, never strays further than this from where it starts
 @export var hidden_reveal_distance: float = 60.0    # hiding behind a crate this close to a chasing Sweeper doesn't fool it
 
 @export var attack_range: float = 36.0
@@ -85,6 +86,7 @@ var is_dead: bool = false                            # never dies, but Gebura's 
 var alert_label: Label
 var search_facing: int = 1
 var last_seen_x: float = 0.0
+var home_x: float = 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -94,6 +96,7 @@ var last_seen_x: float = 0.0
 func _ready() -> void:
 	add_to_group("enemies")
 	spawn_x = global_position.x
+	home_x = spawn_x
 	# Every Sweeper gets its own hitbox shape (it changes size between the slash and the charge)
 	attack_shape.shape = attack_shape.shape.duplicate()
 	patrol_target = spawn_x + patrol_distance
@@ -180,7 +183,7 @@ func update_search(player: Node2D) -> void:
 		return
 	facing = search_facing if fmod(state_time, 1.4) < 0.7 else -search_facing
 	if state_time >= 2.0:
-		spawn_x = global_position.x
+		spawn_x = home_x if leash_distance > 0.0 else global_position.x
 		patrol_target = spawn_x + patrol_distance * facing
 		change_state(State.PATROL)
 
@@ -213,6 +216,9 @@ func update_chase(delta: float, player: Node2D) -> void:
 
 	# Runs at her. It can't jump: if she's up somewhere it waits right under her
 	var target_speed = facing * chase_speed
+	# On guard duty: it doesn't leave its post
+	if leash_distance > 0.0 and abs(global_position.x + facing * 4.0 - home_x) > leash_distance and sign(global_position.x - home_x) == facing:
+		target_speed = 0.0
 	if abs(dx) < 10.0 or not has_floor_ahead(facing) or (not same_floor and abs(dx) < 24.0):
 		target_speed = 0.0
 	velocity.x = move_toward(velocity.x, target_speed, 900.0 * delta)

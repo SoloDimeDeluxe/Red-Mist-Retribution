@@ -8,6 +8,7 @@ extends Node2D
 const CLINK = preload("res://assets/audio/sfx/ahn_clink.ogg")
 const COIN_VALUE = 5
 
+@export var placed: bool = false     # placed in the level: floats in place until she touches it
 var value: int = COIN_VALUE
 var velocity: Vector2 = Vector2.ZERO
 var age: float = 0.0
@@ -32,6 +33,11 @@ func _process(delta: float) -> void:
 		return
 	age += delta
 	var player = get_tree().get_first_node_in_group("player") as Node2D
+	if placed:
+		if player and global_position.distance_to(player.global_position + Vector2(0, -20)) < 18.0:
+			collect()
+		queue_redraw()
+		return
 	if age < 0.45 or player == null:
 		# First it bounces out
 		velocity.y += 600.0 * delta
@@ -62,7 +68,9 @@ func collect() -> void:
 
 func _draw() -> void:
 	# Spinning coin: gets thinner and wider
-	var squash = abs(cos(age * 9.0)) * 0.7 + 0.3
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2(squash, 1.0))
-	draw_circle(Vector2.ZERO, 3.0, Color(0.95, 0.75, 0.25))
-	draw_circle(Vector2.ZERO, 1.6, Color(1.0, 0.92, 0.55))
+	var squash = abs(cos(age * (4.0 if placed else 9.0))) * 0.7 + 0.3
+	var bob = Vector2(0, sin(age * 3.0) * 2.0) if placed else Vector2.ZERO
+	draw_set_transform(bob, 0.0, Vector2(squash, 1.0))
+	var radius = 4.5 if placed else 3.0
+	draw_circle(Vector2.ZERO, radius, Color(0.95, 0.75, 0.25))
+	draw_circle(Vector2.ZERO, radius * 0.55, Color(1.0, 0.92, 0.55))

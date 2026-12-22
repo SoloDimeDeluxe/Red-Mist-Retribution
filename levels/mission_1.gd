@@ -27,6 +27,12 @@ const ROOMS = [
 	# ("world_bg") instead of on the screen. The only way left is over the pillar; the exit is the alley on the left.
 	{"texture": preload("res://assets/backgrounds/m1_start_plaza.png"), "world_bg": true, "width": 1152.0,
 		"spawn_x": 505.8, "exit": Vector2(157, 257), "floor_y": 569.5, "height": 768.0},
+	# Section 2 (Valentin's design): the alley of the fire escapes. Starts on the street on the left, with
+	# five Sweepers guarding the doors; the way is up: pipes, footbridges, fire escapes, the rope bridge,
+	# and the exit is on the rooftop on the right. "foreground": the railings and fences, drawn over Kali.
+	{"texture": preload("res://assets/backgrounds/m1_fire_escapes.png"), "world_bg": true, "width": 1119.8,
+		"foreground": preload("res://assets/backgrounds/m1_fire_escapes_rails.png"),
+		"spawn_x": 93.9, "exit": Vector2(1045, 1120), "exit_y": 133.0, "floor_y": 440.0, "height": 480.0},
 	# Under the elevated railway: she comes out on the left, the exit is the street going on under the bridge
 	{"texture": preload("res://assets/backgrounds/m1_elevated.png"), "spawn_x": 40.0, "exit": Vector2(470, 560),
 		"track": {"near": Vector2(0, 80), "far": Vector2(1165, 305), "height": 185.0, "depth": 3.5, "clip_max_x": 1165.0, "speed": 2600.0}},
@@ -145,12 +151,17 @@ func room_floor(index: int) -> float:
 	return ROOMS[index].get("floor_y", 340.0)
 
 
+# Height of the ground at the exit (the street, unless the exit is up on a rooftop)
+func room_exit_y(index: int) -> float:
+	return ROOMS[index].get("exit_y", room_floor(index))
+
+
 func player_in_exit() -> bool:
 	var exit: Vector2 = ROOMS[current_room]["exit"]
 	var local_x = player.global_position.x - room_start(current_room)
 	# On the street itself (not on a platform above the exit)
-	var on_street = player.global_position.y >= room_floor(current_room) - 6.0
-	return local_x >= exit.x and local_x <= exit.y and on_street and player.is_on_floor() \
+	var on_level = abs(player.global_position.y - room_exit_y(current_room)) <= 8.0
+	return local_x >= exit.x and local_x <= exit.y and on_level and player.is_on_floor() \
 		and player.get("is_dying") != true and player.get("is_staggered") != true
 
 
@@ -160,7 +171,7 @@ func update_exit(delta: float) -> void:
 		var exit: Vector2 = ROOMS[current_room]["exit"]
 		# The prompt bobs above the exit, in the level
 		exit_prompt_world.global_position = Vector2(room_start(current_room) + (exit.x + exit.y) / 2.0,
-			room_floor(current_room) - 88.0 + sin(blink_time * 5.0) * 3.0)
+			room_exit_y(current_room) - 88.0 + sin(blink_time * 5.0) * 3.0)
 	exit_prompt.modulate.a = move_toward(exit_prompt.modulate.a, 1.0 if inside else 0.0, delta * 6.0)
 	if inside and Input.is_action_just_pressed("move_up"):
 		if ROOMS[current_room].get("goal", false):
@@ -312,6 +323,17 @@ func build_backgrounds() -> void:
 			picture.modulate = Color(0.85, 0.85, 0.92)
 			picture.z_index = -50
 			add_child(picture)
+			if room.has("foreground"):
+				# Railings and fences: same picture, only those parts, drawn in front of Kali
+				var front = Sprite2D.new()
+				front.texture = room["foreground"]
+				front.centered = false
+				front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+				front.scale = picture.scale
+				front.position = picture.position
+				front.modulate = picture.modulate
+				front.z_index = 20
+				add_child(front)
 			bg_rects.append(TextureRect.new())     # nothing on the screen layer for this room
 			bg_layer.add_child(bg_rects[-1])
 			train_tracks.append(null)
