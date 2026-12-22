@@ -1,8 +1,8 @@
 extends Node2D
 
 # Section 4 of Mission 1: where the two tracks come out of the tunnel, over the City (Valentin's design).
-# No doors and no Sweepers here, but the trains still run: every few seconds one comes down the curved
-# end of a track (from above, out of sight) and goes off into the tunnel (to the left).
+# No doors and no Sweepers here, but the trains still run: every few seconds one comes out of the tunnel
+# (from the left), runs along a track and goes up its curved end, off to the upper right.
 # Anyone on that track when it goes by dies. Before it comes, an alarm and a red light over the track.
 # The numbers are in the picture's own pixels (1493x640); setup() gets its place and scale.
 
@@ -17,11 +17,15 @@ const HIT_SOUNDS = [
 	preload("res://assets/audio/sfx/train_hit_5.ogg")]
 
 # top/bottom: the band where a body with its feet in it gets hit. train_top: where its roof is drawn.
-# end_x: where the track bends away (the train shows up and disappears there).
+# end_x: where the walkable track ends. bend_x: where its end starts curving up. clip_x: the mouth of the
+# track's end (past it the train is out of sight).
 const LANES = [
-	{"top": 84.0, "bottom": 192.0, "train_top": 120.0, "end_x": 615.0},
-	{"top": 330.0, "bottom": 440.0, "train_top": 350.0, "end_x": 600.0},
+	{"top": 84.0, "bottom": 192.0, "train_top": 120.0, "end_x": 615.0, "bend_x": 545.0, "clip_x": 648.0},
+	{"top": 330.0, "bottom": 440.0, "train_top": 350.0, "end_x": 600.0, "bend_x": 525.0, "clip_x": 642.0},
 ]
+const BEND_RADIUS = 90.0        # level px
+const BEND_ANGLE = 0.5          # radians it climbs at the end
+const SLICES = 48               # the train is drawn in slices so it can follow the curve
 
 enum Phase { WAIT, WARN, PASS }
 
@@ -39,9 +43,10 @@ var phase_time: float = 0.0
 var wait_time: float = 4.0
 var lane: int = 0
 var lane_lights: Array = []
-var trains: Array = []          # one sprite per track, each inside a window cut where the track ends
-var train_left: float = 0.0
+var trains: Array = []          # one drawing per track, each inside a window cut where the track ends
+var head: float = 0.0           # level px along the track from its bend to the train's front
 var train_length: float = 0.0
+var train_height: float = 0.0
 var alarm_player: AudioStreamPlayer
 var train_player: AudioStreamPlayer
 var hit_sound_player: AudioStreamPlayer
@@ -68,21 +73,17 @@ func setup(start: Vector2, scale_factor: float) -> void:
 		lane_lights.append(light)
 		# The train is only seen up to where its track bends away
 		var window = Polygon2D.new()
-		var a = to_level(Vector2(-20, lane_data["train_top"] - 10.0))
-		var b = to_level(Vector2(lane_data["end_x"], lane_data["bottom"] + 6.0))
+		var a = to_level(Vector2(-20, 0))
+		var b = to_level(Vector2(lane_data["clip_x"], lane_data["bottom"] + 6.0))
 		window.polygon = PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)])
 		window.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
 		window.z_index = 15
 		add_child(window)
-		var train = Sprite2D.new()
-		train.texture = TRAIN_TEXTURE
-		train.centered = false
-		train.flip_h = true
-		train.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		train.modulate = Color(0.8, 0.8, 0.88)
-		train.visible = false
-		window.add_child(train)
-		trains.append(train)
+		var drawing = Node2D.new()
+		drawing.visible = false
+		drawing.draw.connect(draw_train.bind(drawing, lane_data))
+		window.add_child(drawing)
+		trains.append(drawing)
 	alarm_player = make_player(ALARM_SOUND, -8.0)
 	train_player = make_player(TRAIN_SOUND, -2.0)
 	hit_sound_player = make_player(null, 0.0)
@@ -134,15 +135,11 @@ func start_train() -> void:
 	phase = Phase.PASS
 	phase_time = 0.0
 	var lane_data = LANES[lane]
-	var train: Sprite2D = trains[lane]
-	var height = (lane_data["bottom"] - lane_data["train_top"]) * picture_scale
-	var train_scale = height / float(TRAIN_TEXTURE.get_height())
-	train.scale = Vector2.ONE * train_scale
-	train_length = TRAIN_TEXTURE.get_width() * train_scale
-	train.position.y = to_level(Vector2(0, lane_data["train_top"])).y
-	train_left = to_level(Vector2(lane_data["end_x"], 0)).x      # its front comes out of the bend
-	train.position.x = train_left
-	train.visible = true
+	train_height = (lane_data["bottom"] - lane_data["train_top"]) * picture_scale
+	train_length = TRAIN_TEXTURE.get_width() * train_height / float(TRAIN_TEXTURE.get_height())
+	head = origin.x - bend_point(lane_data).x          # its front comes out of the tunnel on the left
+	trains[lane].visible = true
+	trains[lane].queue_redraw()
 	train_player.play()
 	lane_lights[lane].color = Color(0.3, 0.6, 1.0, 0.09)
 	var player = get_tree().get_first_node_in_group("player")
@@ -152,17 +149,52 @@ func start_train() -> void:
 
 func update_train(delta: float) -> void:
 	var lane_data = LANES[lane]
-	var train: Sprite2D = trains[lane]
-	train_left -= train_speed * delta
-	train.position.x = train_left
+	head += train_speed * delta
+	trains[lane].queue_redraw()
 	check_hit(lane_data)
-	if train_left + train_length < origin.x:
-		train.visible = false
+	# Gone once its last car is past the mouth of the track's end
+	if head - train_length > BEND_RADIUS * BEND_ANGLE + 60.0:
+		trains[lane].visible = false
 		lane_lights[lane].color.a = 0.0
 		lane = randi() % 2
 		phase = Phase.WAIT
 		phase_time = 0.0
 		wait_time = randf_range(wait_min, wait_max)
+
+
+func bend_point(lane_data: Dictionary) -> Vector2:
+	return to_level(Vector2(lane_data["bend_x"], lane_data["bottom"]))
+
+
+# Where the track is (and which way it points) at distance s from its bend: flat before, then a curve up
+func track_at(lane_data: Dictionary, s: float) -> Array:
+	var start = bend_point(lane_data)
+	if s <= 0.0:
+		return [start + Vector2(s, 0), 0.0]
+	var arc = BEND_RADIUS * BEND_ANGLE
+	var phi = min(s, arc) / BEND_RADIUS
+	var point = start + Vector2(BEND_RADIUS * sin(phi), -BEND_RADIUS * (1.0 - cos(phi)))
+	if s > arc:
+		point += Vector2(cos(BEND_ANGLE), -sin(BEND_ANGLE)) * (s - arc)
+	return [point, -phi]
+
+
+func draw_train(drawing: Node2D, lane_data: Dictionary) -> void:
+	if not drawing.visible:
+		return
+	var tex_w = float(TRAIN_TEXTURE.get_width())
+	var tex_h = float(TRAIN_TEXTURE.get_height())
+	var slice_tex = tex_w / SLICES
+	var slice_len = train_length / SLICES
+	var tint = Color(0.8, 0.8, 0.88)
+	for i in SLICES:
+		# Slice 0 is the front (the right end of the picture: the train goes to the right)
+		var center_s = head - (i + 0.5) * slice_len
+		var place = track_at(lane_data, center_s)
+		drawing.draw_set_transform(place[0] - drawing.global_position, place[1], Vector2.ONE)
+		var region = Rect2(tex_w - (i + 1) * slice_tex, 0, slice_tex, tex_h)
+		drawing.draw_texture_rect_region(TRAIN_TEXTURE, Rect2(-slice_len / 2.0 - 0.5, -train_height, slice_len + 1.0, train_height), region, tint)
+	drawing.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func check_hit(lane_data: Dictionary) -> void:
@@ -174,7 +206,9 @@ func check_hit(lane_data: Dictionary) -> void:
 	var band_top = to_level(Vector2(0, lane_data["top"])).y + 6.0
 	var band_bottom = to_level(Vector2(0, lane_data["bottom"])).y + 6.0
 	var end_x = to_level(Vector2(lane_data["end_x"], 0)).x
-	var train_right = min(train_left + train_length, end_x)
+	var bend_x = bend_point(lane_data).x
+	var train_left = bend_x + head - train_length
+	var train_right = min(bend_x + head, end_x)
 	if feet > band_top and feet <= band_bottom and x + 9.0 >= train_left and x - 9.0 <= train_right:
 		if player.get("is_hidden") == true:
 			player.stop_hide()
@@ -183,4 +217,4 @@ func check_hit(lane_data: Dictionary) -> void:
 		hit_sound_player.stream = HIT_SOUNDS.pick_random()
 		hit_sound_player.pitch_scale = randf_range(0.92, 1.05)
 		hit_sound_player.play()
-		player.die_from_instakill(-1, "blunt")
+		player.die_from_instakill(1, "blunt")
