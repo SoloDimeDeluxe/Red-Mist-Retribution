@@ -289,6 +289,15 @@ color = Color(0.38, 0.33, 0.26, 1)
 
 [node name="Player" parent="." instance=ExtResource("1_player")]
 position = Vector2(60, 330)
+appearance = "fixer"
+debug_ego_controls = false
+has_ego = false
+has_emotion_bar = false
+has_upstanding_slash = false
+has_ground_combo = false
+has_full_spear = false
+has_full_focus_spirit = false
+has_full_onrush = false
 
 [node name="Sweeper" parent="." instance=ExtResource("2_sweeper")]
 position = Vector2(460, 340)
