@@ -20,23 +20,25 @@ const ALARM_SOUND = preload("res://assets/audio/sfx/tunnel_alarm.wav")
 const SWEEPER_SCENE = preload("res://enemies/sweeper.tscn")
 const FuelTankPickup = preload("res://props/fuel_tank_pickup.gd")
 const PICTURE_WIDTH = 1493.0
+const PANEL_MARGIN = 7.0       # level px added on each side of a shut door's solid part
 # Where the Sweepers stand on each track (feet), in picture px: upper track, lower walkway
 const LANE_FEET = [187.0, 428.0]
 const TINT = Color(0.85, 0.85, 0.92)       # same night tint as the background picture
 
 # top/bottom: the band the train fills (a body with its feet in there gets hit).
+# train_top: where the train's roof is drawn (low enough for it to fit through the doorways).
 # door_top/door_bottom: the shut door, from its roof down to the track.
 # doors: [the door panel (the part that moves, as drawn), the frame's x range (its roof is always solid)]
 # The upper doors open upwards into the ceiling and the lower ones downwards into the floor, like FNAF's.
 # direction: which way that track's trains go (1 = to the right)
 const LANES = [
-	{"top": 84.0, "bottom": 192.0, "door_top": 80.0, "door_bottom": 187.0, "direction": 1, "opens_up": true, "doors": [
+	{"top": 84.0, "bottom": 192.0, "train_top": 126.0, "door_top": 80.0, "door_bottom": 187.0, "direction": 1, "opens_up": true, "doors": [
 		[[Vector2(387, 111), Vector2(421, 124), Vector2(422, 185), Vector2(387, 185)], Vector2(368, 432)],
 		[[Vector2(774, 135), Vector2(781, 100), Vector2(781, 185), Vector2(774, 185)], Vector2(766, 786)],
 		[[Vector2(893, 130), Vector2(906, 96), Vector2(906, 185), Vector2(893, 185)], Vector2(883, 925)],
 		[[Vector2(1011, 127), Vector2(1041, 97), Vector2(1041, 185), Vector2(1011, 185)], Vector2(1000, 1057)],
 		[[Vector2(1331, 138), Vector2(1397, 103), Vector2(1397, 186), Vector2(1331, 186)], Vector2(1320, 1425)]]},
-	{"top": 340.0, "bottom": 466.0, "door_top": 338.0, "door_bottom": 463.0, "direction": -1, "opens_up": false, "doors": [
+	{"top": 340.0, "bottom": 466.0, "train_top": 362.0, "door_top": 338.0, "door_bottom": 463.0, "direction": -1, "opens_up": false, "doors": [
 		[[Vector2(537, 352), Vector2(580, 352), Vector2(580, 444), Vector2(537, 444)], Vector2(505, 588)],
 		[[Vector2(912, 352), Vector2(955, 352), Vector2(955, 450), Vector2(912, 450)], Vector2(904, 985)],
 		[[Vector2(1303, 355), Vector2(1390, 355), Vector2(1390, 460), Vector2(1303, 460)], Vector2(1288, 1428)]]},
@@ -169,8 +171,10 @@ func make_door(panel: Array, frame_x: Vector2, lane_data: Dictionary) -> Diction
 	# The frame's roof: always solid (she can stand on top of a door)
 	add_box(Rect2(to_level(Vector2(frame_x.x, lane_data["door_top"])), Vector2(frame_x.y - frame_x.x, 6.0) * picture_scale))
 	# The panel: solid while shut, from the roof down to the track
-	var top_left = to_level(Vector2(low.x - 2.0, lane_data["door_top"] + 6.0))
-	var bottom_right = to_level(Vector2(high.x + 2.0, lane_data["door_bottom"]))
+	# A bit wider than the drawn panel: Kali's sprite (coat, arm) sticks out past her body, and without this
+	# margin she'd stop half inside the door
+	var top_left = to_level(Vector2(low.x - 2.0, lane_data["door_top"] + 6.0)) - Vector2(PANEL_MARGIN, 0)
+	var bottom_right = to_level(Vector2(high.x + 2.0, lane_data["door_bottom"])) + Vector2(PANEL_MARGIN, 0)
 	var solid = Rect2(top_left, bottom_right - top_left)
 	var shape = add_box(solid)
 	var slide = bounds.size.y * picture_scale * (-1.0 if lane_data["opens_up"] else 1.0)
@@ -261,12 +265,12 @@ func start_warning() -> void:
 func start_train() -> void:
 	set_phase(Phase.PASS)
 	var lane_data = LANES[lane]
-	var height = (lane_data["bottom"] - lane_data["top"]) * picture_scale
+	var height = (lane_data["bottom"] - lane_data["train_top"]) * picture_scale
 	var train_scale = height / float(TRAIN_TEXTURE.get_height())
 	train.scale = Vector2.ONE * train_scale
 	train_length = TRAIN_TEXTURE.get_width() * train_scale
 	train.flip_h = lane_data["direction"] < 0
-	train.position.y = to_level(Vector2(0, lane_data["top"])).y
+	train.position.y = to_level(Vector2(0, lane_data["train_top"])).y
 	# It comes in from the tunnel on one side
 	train_left = origin.x - train_length if lane_data["direction"] > 0 else origin.x + PICTURE_WIDTH * picture_scale
 	train.position.x = train_left
