@@ -321,6 +321,7 @@ const TEXTS = {
 	"CREDITS_FONT_CINZEL": ["Fuente Cinzel - Natanael Gama (SIL Open Font License)", "Cinzel font - Natanael Gama (SIL Open Font License)"],
 	"CREDITS_ART_CLERK": ["Evaluador de la Asociación Hana: Valentin Reyes", "Hana Association examiner: Valentin Reyes"],
 	"CREDITS_ART_STREETS": ["Calles de la Misión 1: Valentin Reyes", "Mission 1 streets: Valentin Reyes"],
+	"CREDITS_ART_CRATES": ["Cajas de madera: Valentin Reyes", "Wooden crates: Valentin Reyes"],
 	"CREDITS_ART_VAGRANT": ["Ratas callejeras: Valentin Reyes", "Back Alley Rats: Valentin Reyes"],
 	"CREDITS_ART_SWEEPER": ["Sweepers (Barrenderos): Valentin Reyes", "Sweepers: Valentin Reyes"],
 	"CREDITS_MUSIC": ["Música", "Music"],

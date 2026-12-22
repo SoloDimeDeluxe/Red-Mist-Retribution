@@ -14,6 +14,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Evaluador de la Asociación Hana (retrato): Valentin Reyes.
 - Sweepers / Barrenderos (sprites): Valentin Reyes.
 - Ratas callejeras (sprites): Valentin Reyes.
+- Cajas de madera (sprites y animación de rotura): Valentin Reyes.
 - Calles de la Misión 1 (fondos): Valentin Reyes.
 - Tren de W Corp (sprite): hecho por código para el juego, basado en el diseño de los trenes de W Corp (Project Moon).
 - Arte del menú principal: Valentin Reyes, con Gebura y Mimicry de Library of Ruina (Project Moon).
