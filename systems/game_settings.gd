@@ -315,6 +315,7 @@ const TEXTS = {
 	"CREDITS_ART_GEBURA": ["Sprites y retratos de Gebura: Library of Ruina, Project Moon", "Gebura's sprites and portraits: Library of Ruina, Project Moon"],
 	"CREDITS_ART_STAGGER": ["Ícono de Stagger: Limbus Company, Project Moon", "Stagger icon: Limbus Company, Project Moon"],
 	"CREDITS_ART_HANA_HALL": ["Sala de entrenamiento de la Hana (fondo del tutorial): Valentin Reyes, generada con IA (Gemini), inspirada en la Training Room de Mortal Kombat", "Hana training room (tutorial background): Valentin Reyes, AI-generated (Gemini), inspired by Mortal Kombat's Training Room"],
+	"CREDITS_ART_DUMMY": ["Muñeco de entrenamiento: Valentin Reyes, generado con IA (Gemini)", "Training dummy: Valentin Reyes, AI-generated (Gemini)"],
 	"CREDITS_MUSIC": ["Música", "Music"],
 	"CREDITS_SFX": ["Efectos de sonido", "Sound effects"],
 	"CREDITS_SFX_RAIN": ["Lluvia y pasos bajo la lluvia", "Rain and footsteps in the rain"],

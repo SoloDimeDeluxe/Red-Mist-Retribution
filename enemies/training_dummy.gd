@@ -64,6 +64,16 @@ var stagger_icon_tween: Tween
 const STAGGER_ICON_SCALE = 0.35
 
 @onready var body_rect: ColorRect = $Body
+
+# Drawing: a padded fencing dummy on a spring (Valentin Reyes, AI-generated with Gemini).
+# The old white rectangle (body_rect) is hidden but still holds the color and the push offset,
+# so all the color effects keep working: the drawing copies them every frame.
+const DUMMY_TEXTURE = preload("res://assets/sprites/dummy/training_dummy.png")
+const DUMMY_HEIGHT = 56.0
+var spring: Node2D            # pivot at the base: its skew bends the dummy on its spring
+var dummy_sprite: Sprite2D
+var spring_tween: Tween
+var tremble_tween: Tween
 @onready var info_label: Label = $InfoLabel
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_debug: ColorRect = $AttackHitbox/DebugRect
@@ -72,14 +82,7 @@ const STAGGER_ICON_SCALE = 0.35
 
 func _ready() -> void:
 	add_to_group("enemies")
-	# Black outline around the white body, so it reads on the white Hana walls
-	var outline = ColorRect.new()
-	outline.color = Color(0.05, 0.05, 0.06)
-	outline.position = body_rect.position - Vector2(2, 2)
-	outline.size = body_rect.size + Vector2(4, 4)
-	outline.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(outline)
-	move_child(outline, body_rect.get_index())
+	build_dummy_visual()
 	info_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	info_label.add_theme_constant_override("outline_size", 4)
 	if start_in_attack_mode:
@@ -148,6 +151,9 @@ func start_windup() -> void:
 		show_guard_break_warning()
 	else:
 		body_rect.color = Color(1.0, 0.85, 0.2)
+	# Lean back on the spring, away from Gebura (shooters only a little)
+	var lean = 0.12 if shoots_projectiles else 0.3
+	bend_spring(-attack_direction * lean, state_timer * 0.8)
 
 
 func start_active() -> void:
@@ -155,6 +161,8 @@ func start_active() -> void:
 
 	if shoots_projectiles:
 		fire_projectile()
+		# Small recoil back
+		spring_motion([[-attack_direction * 0.2, 0.05], [0.0, 0.25]])
 		end_attack()
 		return
 
@@ -169,6 +177,8 @@ func start_active() -> void:
 	has_hit_this_attack = false
 	attack_debug.visible = true
 	body_rect.color = Color(1.0, 0.4, 0.2)
+	# The spring snaps it forward: that's the hit
+	spring_motion([[attack_direction * 0.5, 0.05], [attack_direction * 0.15, 0.12], [0.0, 0.18]])
 
 
 func check_attack_hit() -> void:
@@ -346,6 +356,9 @@ func break_stagger() -> void:
 	attack_state = AttackState.WAITING
 	attack_debug.visible = false
 	body_rect.color = Color(0.55, 0.55, 0.6)
+	# Slumped over on its spring, trembling
+	bend_spring(0.32 * (1 if randf() > 0.5 else -1), 0.2)
+	start_tremble()
 	show_stagger_icon()
 	update_label()
 
@@ -355,6 +368,8 @@ func recover_from_stagger() -> void:
 	stagger = 0.0
 	state_timer = attack_interval
 	body_rect.color = Color.WHITE
+	stop_tremble()
+	spring_motion([[-spring.skew * 0.4, 0.15], [0.0, 0.2]])   # straightens up with a bounce
 	hide_stagger_icon()
 	update_label()
 
@@ -474,7 +489,69 @@ func flash() -> void:
 	tween.tween_property(body_rect, "color", return_color, 0.2)
 
 
+# ---------- Drawing and spring ----------
+
+func build_dummy_visual() -> void:
+	body_rect.visible = false
+	spring = Node2D.new()
+	add_child(spring)
+	move_child(spring, body_rect.get_index())
+	dummy_sprite = Sprite2D.new()
+	dummy_sprite.texture = DUMMY_TEXTURE
+	dummy_sprite.centered = false
+	dummy_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var sprite_scale = DUMMY_HEIGHT / DUMMY_TEXTURE.get_height()
+	dummy_sprite.scale = Vector2(sprite_scale, sprite_scale)
+	dummy_sprite.position = Vector2(-DUMMY_TEXTURE.get_width() * sprite_scale / 2.0, -DUMMY_HEIGHT)
+	spring.add_child(dummy_sprite)
+	info_label.position.y -= 10.0     # keep the text above the taller drawing
+
+
+func _process(_delta: float) -> void:
+	if dummy_sprite == null:
+		return
+	# Copy the color effects and the push offset from the hidden rectangle
+	dummy_sprite.modulate = body_rect.color
+	spring.position = body_rect.position - Vector2(-12.0, -48.0)
+
+
+# Bend to an angle and stay there (skew bends the top while the base stays on the floor)
+func bend_spring(angle: float, time: float) -> void:
+	if spring_tween:
+		spring_tween.kill()
+	spring_tween = create_tween()
+	spring_tween.tween_property(spring, "skew", angle, max(time, 0.01)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+# A sequence of [angle, time] steps, like a spring bouncing back
+func spring_motion(steps: Array) -> void:
+	if spring == null or is_staggered:
+		return
+	if spring_tween:
+		spring_tween.kill()
+	spring_tween = create_tween()
+	for step in steps:
+		spring_tween.tween_property(spring, "skew", step[0], step[1]).set_trans(Tween.TRANS_SINE)
+
+
+func start_tremble() -> void:
+	stop_tremble()
+	tremble_tween = create_tween().set_loops()
+	tremble_tween.tween_property(dummy_sprite, "position:x", dummy_sprite.position.x + 0.8, 0.05)
+	tremble_tween.tween_property(dummy_sprite, "position:x", dummy_sprite.position.x - 0.8, 0.05)
+
+
+func stop_tremble() -> void:
+	if tremble_tween:
+		tremble_tween.kill()
+		tremble_tween = null
+	if dummy_sprite:
+		dummy_sprite.position.x = -DUMMY_TEXTURE.get_width() * dummy_sprite.scale.x / 2.0
+
+
 func shake(from_direction: int) -> void:
+	# Hit: it bends away on its spring and wobbles back
+	spring_motion([[from_direction * 0.4, 0.05], [-from_direction * 0.22, 0.12], [from_direction * 0.1, 0.1], [0.0, 0.12]])
 	# Push the body a bit away from the hit and bring it back
 	var base_x = -12.0
 	var tween = create_tween()
