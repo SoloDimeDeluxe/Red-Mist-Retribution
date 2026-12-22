@@ -12,21 +12,21 @@ extends Node2D
 const RAIN = preload("res://assets/audio/sfx/rain_loop.ogg")
 const NEXT_SCENE = "res://ui/main_menu.tscn"
 const ROOM_WIDTH = 640.0
-const ROOM_SPACING = 800.0           # rooms sit side by side in the level, with walls between them
+const ROOM_SPACING = 1200.0          # rooms sit side by side in the level, with walls between them
 
 # The streets, in the order she goes through them (backgrounds by Valentin Reyes).
-# Room i covers x = i * 800 ... i * 800 + 640 in the level.
+# Room i covers x = i * 1200 ... i * 1200 + its width (640 unless it says otherwise) in the level.
 # spawn_x: where she shows up when she arrives (room pixels). exit: x range of the alley/door
 # she has to press up in. "goal": that exit ends the mission.
 # "track": where a W Corp train passes in that picture, in the picture's own pixels (1344x756):
 # near/far = the line the wheels run on, height = train height at the near end, depth = perspective
 # (how much further the far end is), clip = where the track goes behind a building, speed = px/s at the near end
 const ROOMS = [
-	# Start: the plaza with the big pillar (Valentin's full design). Taller than the screen, so the camera
-	# follows her up and down: its picture is placed in the level ("world_bg") instead of on the screen.
-	# The only way left is over the pillar; the exit is the alley on the left.
-	{"texture": preload("res://assets/backgrounds/m1_start_plaza.png"), "world_bg": true, "spawn_x": 281.0,
-		"exit": Vector2(87, 143), "floor_y": 316.4, "height": 427.0},
+	# Start: the plaza with the big pillar (Valentin's full design), drawn 1.6x bigger than the screen so
+	# Kali looks the right size: the camera follows her around, so its picture is placed in the level
+	# ("world_bg") instead of on the screen. The only way left is over the pillar; the exit is the alley on the left.
+	{"texture": preload("res://assets/backgrounds/m1_start_plaza.png"), "world_bg": true, "width": 1024.0,
+		"spawn_x": 449.6, "exit": Vector2(139, 229), "floor_y": 506.2, "height": 683.0},
 	# Under the elevated railway: she comes out on the left, the exit is the street going on under the bridge
 	{"texture": preload("res://assets/backgrounds/m1_elevated.png"), "spawn_x": 40.0, "exit": Vector2(470, 560),
 		"track": {"near": Vector2(0, 80), "far": Vector2(1165, 305), "height": 185.0, "depth": 3.5, "clip_max_x": 1165.0, "speed": 2600.0}},
@@ -125,15 +125,20 @@ func place_player_in_room(index: int) -> void:
 	player.global_position = Vector2(start + spawn_x, room_floor(index) - 10.0)
 	player.velocity = Vector2.ZERO
 	# Facing into the room
-	player.facing_direction = -1 if spawn_x > ROOM_WIDTH / 2 else 1
+	var width = room_width(index)
+	player.facing_direction = -1 if spawn_x > width / 2 else 1
 	player.camera.limit_left = int(start)
-	player.camera.limit_right = int(start + ROOM_WIDTH)
+	player.camera.limit_right = int(start + width)
 	player.camera.limit_top = 0
 	player.camera.limit_bottom = int(ROOMS[index].get("height", 360.0))
 	player.camera.reset_smoothing()
 	for i in bg_rects.size():
 		bg_rects[i].modulate.a = 1.0 if i == index else 0.0
 	train_timer = randf_range(3.0, 6.0)
+
+
+func room_width(index: int) -> float:
+	return ROOMS[index].get("width", ROOM_WIDTH)
 
 
 func room_floor(index: int) -> float:
@@ -302,7 +307,7 @@ func build_backgrounds() -> void:
 			picture.texture = room["texture"]
 			picture.centered = false
 			picture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-			picture.scale = Vector2.ONE * ROOM_WIDTH / float(room["texture"].get_width())
+			picture.scale = Vector2.ONE * room_width(i) / float(room["texture"].get_width())
 			picture.position = Vector2(room_start(i), 0)
 			picture.modulate = Color(0.85, 0.85, 0.92)
 			picture.z_index = -50
