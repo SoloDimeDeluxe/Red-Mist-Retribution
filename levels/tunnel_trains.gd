@@ -13,6 +13,7 @@ extends Node2D
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const DOORS_TEXTURE = preload("res://assets/backgrounds/m1_tunnel_doors.png")
 const LIGHTS_TEXTURE = preload("res://assets/backgrounds/m1_tunnel_lights.png")   # the frames' lights in red (shut)
+const FRAMES_TEXTURE = preload("res://assets/backgrounds/m1_tunnel_frames.png")   # the door frames alone, to draw over the train
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
 const ALARM_SOUND = preload("res://assets/audio/sfx/tunnel_alarm.wav")
@@ -145,6 +146,19 @@ func make_door(panel: Array, frame_x: Vector2, lane_data: Dictionary) -> Diction
 	lights.modulate = TINT
 	lights.z_index = -39
 	add_child(lights)
+	# While its train goes by, the frame is drawn in front of it: the train goes through the doorway
+	var front = Sprite2D.new()
+	front.texture = FRAMES_TEXTURE
+	front.centered = false
+	front.region_enabled = true
+	front.region_rect = frame_rect
+	front.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	front.position = lights.position
+	front.scale = lights.scale
+	front.modulate = TINT
+	front.z_index = 16
+	front.visible = false
+	add_child(front)
 	# The frame's roof: always solid (she can stand on top of a door)
 	add_box(Rect2(to_level(Vector2(frame_x.x, lane_data["door_top"])), Vector2(frame_x.y - frame_x.x, 6.0) * picture_scale))
 	# The panel: solid while shut, from the roof down to the track
@@ -153,7 +167,7 @@ func make_door(panel: Array, frame_x: Vector2, lane_data: Dictionary) -> Diction
 	var solid = Rect2(top_left, bottom_right - top_left)
 	var shape = add_box(solid)
 	var slide = bounds.size.y * picture_scale * (-1.0 if lane_data["opens_up"] else 1.0)
-	return {"sprite": sprite, "lights": lights, "shape": shape, "closed_y": sprite.position.y, "slide": slide, "solid": solid, "amount": 0.0, "target": 0.0}
+	return {"sprite": sprite, "lights": lights, "front": front, "shape": shape, "closed_y": sprite.position.y, "slide": slide, "solid": solid, "amount": 0.0, "target": 0.0}
 
 
 func add_box(rect: Rect2) -> CollisionShape2D:
@@ -177,6 +191,8 @@ func set_active(value: bool) -> void:
 	phase_time = wait_time - first_wait
 	lane = 1                    # the first train is on the lower track: she arrives up on the upper one
 	train.visible = false
+	for i in doors.size():
+		show_fronts(i, false)
 	alarm_player.stop()
 	train_player.stop()
 	for i in doors.size():
@@ -215,6 +231,11 @@ func _process(delta: float) -> void:
 				set_door_amount(door, move_toward(door["amount"], door["target"], delta / door_time))
 
 
+func show_fronts(lane_index: int, value: bool) -> void:
+	for door in doors[lane_index]:
+		door["front"].visible = value
+
+
 func set_phase(value: Phase) -> void:
 	phase = value
 	phase_time = 0.0
@@ -240,6 +261,7 @@ func start_train() -> void:
 	train_left = origin.x - train_length if lane_data["direction"] > 0 else origin.x + PICTURE_WIDTH * picture_scale
 	train.position.x = train_left
 	train.visible = true
+	show_fronts(lane, true)
 	train_player.play()
 	lane_lights[lane].color = Color(0.3, 0.6, 1.0, 0.09)
 	var player = get_tree().get_first_node_in_group("player")
@@ -257,6 +279,7 @@ func update_train(delta: float) -> void:
 	var gone = train_left > room_right if direction > 0 else train_left + train_length < origin.x
 	if gone:
 		train.visible = false
+		show_fronts(lane, false)
 		set_phase(Phase.HOLD)
 
 
