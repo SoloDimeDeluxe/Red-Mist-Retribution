@@ -181,6 +181,7 @@ var stagger_cap: float = -1.0
 
 # Drop-through platforms (one-way platforms live on physics layer 2)
 @export var drop_through_time: float = 0.2
+@export var climb_speed: float = 75.0              # going up and down ladders
 
 # Placeholder poses taken from Gebura's Library of Ruina sprites, one set per appearance:
 #   fixer   = Kali in her suit (start of the game)
@@ -432,6 +433,8 @@ var clash_from_focus: bool = false
 
 # Drop-through state
 var drop_through_timer: float = 0.0
+var is_climbing: bool = false
+var climb_ladder: Node2D = null
 
 # Fixer animations
 var fixer_anim: String = ""
@@ -481,8 +484,12 @@ func _physics_process(delta: float) -> void:
 
 	if is_staggered or is_hurt or is_dying:
 		# No control while stunned (or falling dead): just fall and slide to a stop
+		if is_climbing:
+			stop_climb()          # a hit knocks her off the ladder
 		apply_gravity(delta)
 		velocity.x = move_toward(velocity.x, 0, friction * 0.5 * delta)
+	elif is_climbing or try_start_climb():
+		update_climb(delta)
 	else:
 		handle_dash_input()
 		if is_dashing:
@@ -1840,6 +1847,84 @@ func is_on_one_way_platform() -> bool:
 		return false
 	var collider = collision.get_collider()
 	return collider is CollisionObject2D and collider.get_collision_layer_value(2)
+
+
+# ---------- Ladders ----------
+# Ladders are nodes in the "ladders" group (levels/ladder.gd) with get_top_y() / get_bottom_y().
+# Up next to one grabs it (also in the air); down while standing on its top climbs down.
+
+func find_ladder() -> Node2D:
+	for ladder in get_tree().get_nodes_in_group("ladders"):
+		if abs(global_position.x - ladder.global_position.x) > ladder.grab_half_width:
+			continue
+		if global_position.y < ladder.get_top_y() - 6.0 or global_position.y > ladder.get_bottom_y() + 2.0:
+			continue
+		return ladder
+	return null
+
+
+func try_start_climb() -> bool:
+	if is_attacking or is_dashing or is_onrushing or is_blocking or is_focusing or is_clashing:
+		return false
+	var wants_up = Input.is_action_pressed("move_up")
+	var wants_down = Input.is_action_pressed("move_down")
+	if not wants_up and not wants_down:
+		return false
+	var ladder = find_ladder()
+	if ladder == null:
+		return false
+	var top = ladder.get_top_y()
+	if wants_up and global_position.y > top + 2.0:
+		start_climb(ladder)
+		return true
+	# Standing on top of it: down climbs down through the platform
+	if wants_down and is_on_floor() and global_position.y <= top + 4.0:
+		start_climb(ladder)
+		global_position.y = top + 3.0
+		return true
+	return false
+
+
+func start_climb(ladder: Node2D) -> void:
+	is_climbing = true
+	climb_ladder = ladder
+	velocity = Vector2.ZERO
+	set_collision_mask_value(2, false)   # goes through the one-way platforms the ladder crosses
+
+
+func stop_climb() -> void:
+	is_climbing = false
+	climb_ladder = null
+	if drop_through_timer <= 0:
+		set_collision_mask_value(2, true)
+
+
+func update_climb(delta: float) -> void:
+	if climb_ladder == null or not is_instance_valid(climb_ladder):
+		stop_climb()
+		return
+	set_collision_mask_value(2, false)
+	# Jump lets go of the ladder (with a direction, she jumps off to that side)
+	if Input.is_action_just_pressed("jump"):
+		stop_climb()
+		var side = Input.get_axis("move_left", "move_right")
+		if side != 0:
+			facing_direction = int(sign(side))
+		velocity = Vector2(side * move_speed, jump_velocity * 0.7)
+		play_jump_sound()
+		return
+	var direction = Input.get_axis("move_up", "move_down")
+	velocity = Vector2(0.0, direction * climb_speed)
+	global_position.x = move_toward(global_position.x, climb_ladder.global_position.x, 200.0 * delta)
+	var top = climb_ladder.get_top_y()
+	if direction < 0 and global_position.y <= top:
+		# Got to the top: step onto the platform up there
+		global_position.y = top - 1.0
+		velocity = Vector2.ZERO
+		stop_climb()
+	elif direction > 0 and (global_position.y >= climb_ladder.get_bottom_y() or is_on_floor()) and global_position.y > top + 8.0:
+		# Down at the bottom: feet on the ground
+		stop_climb()
 
 
 func drop_through_platform() -> void:
@@ -3349,6 +3434,9 @@ func update_fixer_animation(delta: float) -> void:
 			show_fixer_frame("dash", attack_frame(8, [0, 4, 7]))
 		"dash":
 			show_fixer_frame("dash_move", 1 + min(int(t * 22.0), 3))         # frames 2-5
+		"climb":
+			# No climbing sprites yet: the top of the jump (arms up), switching frames as she moves
+			show_fixer_frame("jump", 4 + int(abs(global_position.y) / 9.0) % 2)
 		"air":
 			if velocity.y < -120.0:
 				show_fixer_frame("jump", 1 + min(int(t * 14.0), 2))          # take-off, frames 2-4
@@ -3389,6 +3477,8 @@ func get_fixer_state(on_floor: bool) -> String:
 		return "aura"
 	if is_onrushing:
 		return "onrush"
+	if is_climbing:
+		return "climb"
 	if is_attacking:
 		if current_attack.get("damage_type", "slash") == "pierce":
 			return "dash_attack"

@@ -1,0 +1,68 @@
+extends Node2D
+
+# A bit of Ahn dropped by a rat or a broken crate. It pops out, falls for a moment and then
+# flies to Gebura on its own (no need to chase it). Touching her adds it to Inventory.ahn.
+# Placeholder look: a small gold coin drawn in code.
+
+# Coin pick-up: generated for the game
+const CLINK = preload("res://assets/audio/sfx/ahn_clink.ogg")
+const COIN_VALUE = 5
+
+var value: int = COIN_VALUE
+var velocity: Vector2 = Vector2.ZERO
+var age: float = 0.0
+var collected: bool = false
+
+
+# Drops a handful of coins adding up to about "total" Ahn
+static func spawn(parent: Node, at: Vector2, total: int) -> void:
+	var script = load("res://props/ahn_coin.gd")
+	var count = max(1, int(round(total / float(COIN_VALUE))))
+	for i in count:
+		var coin = script.new()
+		coin.value = COIN_VALUE
+		coin.velocity = Vector2(randf_range(-70, 70), randf_range(-190, -120))
+		coin.z_index = 15
+		parent.add_child(coin)
+		coin.global_position = at
+
+
+func _process(delta: float) -> void:
+	if collected:
+		return
+	age += delta
+	var player = get_tree().get_first_node_in_group("player") as Node2D
+	if age < 0.45 or player == null:
+		# First it bounces out
+		velocity.y += 600.0 * delta
+		position += velocity * delta
+	else:
+		# Then it goes to her, faster and faster
+		var target = player.global_position + Vector2(0, -22)
+		var speed = 180.0 + (age - 0.45) * 700.0
+		global_position = global_position.move_toward(target, speed * delta)
+		if global_position.distance_to(target) < 8.0:
+			collect()
+	queue_redraw()
+
+
+func collect() -> void:
+	collected = true
+	Inventory.add_ahn(value)
+	var sound = AudioStreamPlayer.new()
+	sound.stream = CLINK
+	sound.bus = "SFX"
+	sound.volume_db = -10.0
+	sound.pitch_scale = randf_range(0.95, 1.15)
+	get_tree().current_scene.add_child(sound)
+	sound.play()
+	sound.finished.connect(sound.queue_free)
+	queue_free()
+
+
+func _draw() -> void:
+	# Spinning coin: gets thinner and wider
+	var squash = abs(cos(age * 9.0)) * 0.7 + 0.3
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(squash, 1.0))
+	draw_circle(Vector2.ZERO, 3.0, Color(0.95, 0.75, 0.25))
+	draw_circle(Vector2.ZERO, 1.6, Color(1.0, 0.92, 0.55))

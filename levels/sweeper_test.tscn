@@ -3,6 +3,9 @@
 [ext_resource type="PackedScene" uid="uid://bhcjymg8bx4t7" path="res://player/player.tscn" id="1_player"]
 [ext_resource type="PackedScene" path="res://enemies/sweeper.tscn" id="2_sweeper"]
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://levels/ladder.tscn" id="4_ladder"]
+[ext_resource type="PackedScene" path="res://enemies/rat.tscn" id="5_rat"]
+[ext_resource type="PackedScene" path="res://props/breakable_crate.tscn" id="6_crate"]
 
 [sub_resource type="RectangleShape2D" id="Shape_Street"]
 size = Vector2(1800, 20)
@@ -309,5 +312,22 @@ patrol_distance = 90.0
 [node name="Sweeper3" parent="." instance=ExtResource("2_sweeper")]
 position = Vector2(1650, 340)
 patrol_distance = 0.0
+
+[node name="Ladder" parent="." instance=ExtResource("4_ladder")]
+position = Vector2(420, 340)
+height = 90.0
+show_rungs = true
+
+[node name="Rat" parent="." instance=ExtResource("5_rat")]
+position = Vector2(520, 209)
+
+[node name="Rat2" parent="." instance=ExtResource("5_rat")]
+position = Vector2(700, 209)
+
+[node name="Crate" parent="." instance=ExtResource("6_crate")]
+position = Vector2(150, 340)
+
+[node name="Crate2" parent="." instance=ExtResource("6_crate")]
+position = Vector2(185, 340)
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]

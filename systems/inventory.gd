@@ -7,6 +7,13 @@ extends RefCounted
 
 static var items: Array = []
 
+# Ahn: the City's money. Dropped by rats and broken crates; later it pays for implants and items.
+static var ahn: int = 0
+
+
+static func add_ahn(amount: int) -> void:
+	ahn = max(ahn + amount, 0)
+
 
 static func add(item_id: String) -> void:
 	if not items.has(item_id):

@@ -23,6 +23,8 @@ var spear_label: Label
 var spear_pips: Array = []
 var spear_recharge_label: Label
 var abilities_label: Label
+var ahn_label: Label
+var shown_ahn: int = -1
 
 const EMOTION_COLOR = Color(0.75, 0.05, 0.1)
 const EMOTION_FULL_COLOR = Color(1.0, 0.2, 0.15)
@@ -64,6 +66,12 @@ func _ready() -> void:
 	spear_recharge_label = make_label(root, "", Vector2(LEFT + LABEL_WIDTH + 3 * 11.0 + 4.0, 42.0))
 
 	abilities_label = make_label(root, "", Vector2(LEFT, 56.0))
+
+	# Ahn, to the right of the bars (hidden until she picks up some)
+	ahn_label = make_label(root, "", Vector2(LEFT + LABEL_WIDTH + BAR_WIDTH + 60.0, 4.0))
+	ahn_label.add_theme_font_size_override("font_size", 11)
+	ahn_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	ahn_label.visible = false
 
 
 func make_label(parent: Control, text: String, label_position: Vector2) -> Label:
@@ -131,6 +139,22 @@ func _process(_delta: float) -> void:
 	update_emotion_bar()
 	update_spear_pips()
 	update_abilities()
+	update_ahn()
+
+
+func update_ahn() -> void:
+	if Inventory.ahn == shown_ahn:
+		return
+	var gained = shown_ahn >= 0 and Inventory.ahn > shown_ahn
+	shown_ahn = Inventory.ahn
+	ahn_label.visible = shown_ahn > 0
+	ahn_label.text = "Ahn: %d" % shown_ahn
+	if gained:
+		# Little pop when it goes up
+		ahn_label.pivot_offset = ahn_label.size / 2
+		var tween = create_tween()
+		tween.tween_property(ahn_label, "scale", Vector2(1.3, 1.3), 0.06)
+		tween.tween_property(ahn_label, "scale", Vector2.ONE, 0.12)
 
 
 func update_emotion_bar() -> void:
