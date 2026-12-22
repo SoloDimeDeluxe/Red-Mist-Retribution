@@ -1,11 +1,18 @@
 extends Control
 
-# Title screen: Start (goes to the tutorial), Settings, Language and Quit.
+# Title screen: Start (goes to the tutorial), Settings, Language, Credits and Quit.
+# Main art of Gebura on the right, gothic menu on the left.
 # Everything is built in code, like the HUD.
 
 const FIRST_LEVEL = "res://levels/tutorial.tscn"
-const GEBURA_SPRITE = "res://assets/sprites/gebura/mimicry/gebura_mimicry_idle.png"
+const BACKGROUND_ART = "res://assets/backgrounds/menu_red_mist.png"
+const TITLE_ART = "res://assets/ui/menu_title.png"
+const DIAMOND = preload("res://assets/ui/menu_diamond.png")
+const DIAMOND_ACTIVE = preload("res://assets/ui/menu_diamond_active.png")
+const MENU_FONT_PATH = "res://assets/fonts/Cinzel.ttf"
 const RED = Color(0.9, 0.16, 0.12)
+const TEXT_IDLE = Color(0.86, 0.82, 0.8)
+const TEXT_ACTIVE = Color(0.95, 0.2, 0.16)
 # Music: "Town - Urban Knights" by Mandraw (Lobotomy Corporation OST - Project Moon)
 const MENU_MUSIC = preload("res://assets/audio/music/town_urban_knights_lobcorp.ogg")
 const MUSIC_VOLUME_DB = -8.0
@@ -13,6 +20,7 @@ const MUSIC_VOLUME_DB = -8.0
 var music_player: AudioStreamPlayer
 
 var menu_box: VBoxContainer
+var menu_font: Font
 var start_button: Button
 var settings_button: Button
 var language_button: Button
@@ -41,61 +49,44 @@ func _ready() -> void:
 # ---------- Background ----------
 
 func build_background() -> void:
-	# Dark gradient, almost black at the top and a deep red at the bottom
-	var gradient = Gradient.new()
-	gradient.set_color(0, Color(0.05, 0.03, 0.03))
-	gradient.set_color(1, Color(0.22, 0.03, 0.03))
-	var gradient_texture = GradientTexture2D.new()
-	gradient_texture.gradient = gradient
-	gradient_texture.fill_from = Vector2(0, 0)
-	gradient_texture.fill_to = Vector2(0, 1)
-	var background = TextureRect.new()
-	background.texture = gradient_texture
-	background.stretch_mode = TextureRect.STRETCH_SCALE
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(background)
+	var back = ColorRect.new()
+	back.color = Color(0.03, 0.01, 0.01)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(back)
 
-	# Red glow behind Gebura
-	var glow_gradient = Gradient.new()
-	glow_gradient.set_color(0, Color(0.85, 0.1, 0.06, 0.55))
-	glow_gradient.set_color(1, Color(0.85, 0.1, 0.06, 0.0))
-	var glow_texture = GradientTexture2D.new()
-	glow_texture.gradient = glow_gradient
-	glow_texture.fill = GradientTexture2D.FILL_RADIAL
-	glow_texture.fill_from = Vector2(0.5, 0.5)
-	glow_texture.fill_to = Vector2(1.0, 0.5)
-	glow_texture.width = 256
-	glow_texture.height = 256
-	var glow = TextureRect.new()
-	glow.texture = glow_texture
-	glow.position = Vector2(300, 20)
-	glow.size = Vector2(360, 360)
-	glow.stretch_mode = TextureRect.STRETCH_SCALE
-	glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(glow)
-	# Breathe slowly
-	var breathe = glow.create_tween().set_loops()
-	breathe.tween_property(glow, "modulate:a", 0.6, 2.0)
-	breathe.tween_property(glow, "modulate:a", 1.0, 2.0)
-
-	# Gebura on the right
-	var texture = load(GEBURA_SPRITE)
+	# Main art: Gebura with Mimicry, with free space on the left for the menu
+	var texture = load(BACKGROUND_ART)
 	if texture:
-		var gebura = TextureRect.new()
-		gebura.texture = texture
-		gebura.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-		gebura.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		gebura.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		gebura.flip_h = true                      # looking towards the menu
-		gebura.size = Vector2(320, 320)
-		gebura.position = Vector2(320, 40)
-		gebura.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		add_child(gebura)
+		var art = TextureRect.new()
+		art.texture = texture
+		art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.size = Vector2(640, 360)
+		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(art)
+
+	# Darkness from the left so the title and the buttons read well
+	var shade_gradient = Gradient.new()
+	shade_gradient.set_color(0, Color(0, 0, 0, 0.78))
+	shade_gradient.add_point(0.32, Color(0, 0, 0, 0.55))
+	shade_gradient.set_color(shade_gradient.get_point_count() - 1, Color(0, 0, 0, 0.0))
+	var shade_texture = GradientTexture2D.new()
+	shade_texture.gradient = shade_gradient
+	shade_texture.fill_from = Vector2(0, 0)
+	shade_texture.fill_to = Vector2(1, 0)
+	var shade = TextureRect.new()
+	shade.texture = shade_texture
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.position = Vector2(0, 0)
+	shade.size = Vector2(400, 360)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
 
 	# Red mist rising from the floor
 	var mist = CPUParticles2D.new()
-	mist.amount = 60
+	mist.amount = 50
 	mist.lifetime = 5.0
 	mist.preprocess = 5.0
 	mist.position = Vector2(320, 380)
@@ -110,7 +101,7 @@ func build_background() -> void:
 	mist.scale_amount_max = 20.0
 	var mist_colors = Gradient.new()
 	mist_colors.set_color(0, Color(0.8, 0.08, 0.05, 0.0))
-	mist_colors.add_point(0.3, Color(0.8, 0.08, 0.05, 0.12))
+	mist_colors.add_point(0.3, Color(0.8, 0.08, 0.05, 0.1))
 	mist_colors.set_color(mist_colors.get_point_count() - 1, Color(0.5, 0.02, 0.02, 0.0))
 	mist.color_ramp = mist_colors
 	var dot = GradientTexture2D.new()
@@ -126,47 +117,40 @@ func build_background() -> void:
 	mist.texture = dot
 	add_child(mist)
 
-	# Dark band behind the menu so the text reads well
-	var band = ColorRect.new()
-	band.color = Color(0, 0, 0, 0.45)
-	band.position = Vector2(0, 0)
-	band.size = Vector2(270, 360)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(band)
-
 
 # ---------- Title ----------
 
 func build_title() -> void:
-	var title = Label.new()
-	title.text = "RED MIST"
-	title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	title.add_theme_font_size_override("font_size", 40)
-	title.add_theme_color_override("font_color", RED)
-	title.add_theme_color_override("font_outline_color", Color(0.1, 0.0, 0.0))
-	title.add_theme_constant_override("outline_size", 8)
-	title.position = Vector2(32, 40)
-	add_child(title)
+	# Serif font for the menu (Cinzel, SIL Open Font License)
+	var font_file = load(MENU_FONT_PATH)
+	if font_file:
+		var variation = FontVariation.new()
+		variation.base_font = font_file
+		variation.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600}
+		menu_font = variation
 
-	var subtitle = Label.new()
-	subtitle.text = "R E T R I B U T I O N"
-	subtitle.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	subtitle.add_theme_font_size_override("font_size", 13)
-	subtitle.add_theme_color_override("font_color", Color(0.92, 0.85, 0.8))
-	subtitle.position = Vector2(36, 92)
-	add_child(subtitle)
-
-	var line = ColorRect.new()
-	line.color = RED
-	line.position = Vector2(36, 114)
-	line.size = Vector2(180, 2)
-	add_child(line)
+	# Title drawn as an image: worn silver letters over a red brush ring
+	var title_texture = load(TITLE_ART)
+	if title_texture:
+		var title = TextureRect.new()
+		title.texture = title_texture
+		title.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		title.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		title.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		title.position = Vector2(4, 14)
+		title.size = Vector2(280, 120)
+		title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(title)
+		# The ring breathes slowly, like the mist
+		var breathe = title.create_tween().set_loops()
+		breathe.tween_property(title, "modulate", Color(1, 0.88, 0.88), 2.2)
+		breathe.tween_property(title, "modulate", Color(1, 1, 1), 2.2)
 
 	var tagline = Label.new()
 	tagline.text = "MENU_SUBTITLE"
-	tagline.add_theme_font_size_override("font_size", 9)
+	tagline.add_theme_font_size_override("font_size", 8)
 	tagline.add_theme_color_override("font_color", Color(0.7, 0.62, 0.6))
-	tagline.position = Vector2(36, 120)
+	tagline.position = Vector2(40, 134)
 	add_child(tagline)
 
 
@@ -174,8 +158,8 @@ func build_title() -> void:
 
 func build_buttons() -> void:
 	menu_box = VBoxContainer.new()
-	menu_box.position = Vector2(36, 170)
-	menu_box.add_theme_constant_override("separation", 4)
+	menu_box.position = Vector2(34, 180)
+	menu_box.add_theme_constant_override("separation", 3)
 	add_child(menu_box)
 
 	start_button = make_menu_button("MENU_START", start_game)
@@ -186,34 +170,78 @@ func build_buttons() -> void:
 
 
 func make_menu_button(text_key: String, on_press: Callable) -> Button:
+	# Each entry: a diamond, the text in capitals and a thin line under it.
+	# The selected one turns red and glows (like a gothic game menu).
 	var button = Button.new()
-	button.text = text_key
-	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	button.custom_minimum_size = Vector2(190, 24)
-	button.add_theme_font_size_override("font_size", 14)
-	button.add_theme_color_override("font_color", Color(0.85, 0.8, 0.78))
-	button.add_theme_color_override("font_hover_color", Color(1, 1, 1))
-	button.add_theme_color_override("font_focus_color", Color(1, 1, 1))
-	button.add_theme_color_override("font_pressed_color", RED)
-
-	# Flat look: nothing normally, a red bar on the left when hovered / selected
+	button.custom_minimum_size = Vector2(170, 24)
 	var empty = StyleBoxEmpty.new()
-	empty.content_margin_left = 10
-	var highlighted = StyleBoxFlat.new()
-	highlighted.bg_color = Color(0.6, 0.05, 0.04, 0.35)
-	highlighted.border_color = RED
-	highlighted.border_width_left = 3
-	highlighted.content_margin_left = 10
-	button.add_theme_stylebox_override("normal", empty)
-	button.add_theme_stylebox_override("hover", highlighted)
-	button.add_theme_stylebox_override("focus", highlighted)
-	button.add_theme_stylebox_override("pressed", highlighted)
+	for style_name in ["normal", "hover", "focus", "pressed", "disabled"]:
+		button.add_theme_stylebox_override(style_name, empty)
 
+	var diamond = TextureRect.new()
+	diamond.texture = DIAMOND
+	diamond.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	diamond.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	diamond.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	diamond.size = Vector2(14, 14)
+	diamond.position = Vector2(0, 4)
+	diamond.pivot_offset = Vector2(7, 7)
+	diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(diamond)
+
+	var label = Label.new()
+	label.text = text_key
+	label.uppercase = true
+	if menu_font:
+		label.add_theme_font_override("font", menu_font)
+	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_color_override("font_color", TEXT_IDLE)
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	label.add_theme_constant_override("outline_size", 3)
+	label.position = Vector2(22, 2)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(label)
+
+	# Thin line under the text, fading to the right
+	var line_gradient = Gradient.new()
+	line_gradient.set_color(0, Color(1, 1, 1, 0.55))
+	line_gradient.set_color(1, Color(1, 1, 1, 0.0))
+	var line_texture = GradientTexture2D.new()
+	line_texture.gradient = line_gradient
+	line_texture.width = 64
+	line_texture.height = 1
+	var line = TextureRect.new()
+	line.texture = line_texture
+	line.stretch_mode = TextureRect.STRETCH_SCALE
+	line.position = Vector2(20, 21)
+	line.size = Vector2(115, 1)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(line)
+
+	button.set_meta("diamond", diamond)
+	button.set_meta("label", label)
+	button.set_meta("line", line)
+	button.focus_entered.connect(func(): set_button_active(button, true))
+	button.focus_exited.connect(func(): set_button_active(button, false))
 	# The mouse moves the selection too, so keyboard / controller and mouse never disagree
 	button.mouse_entered.connect(button.grab_focus)
 	button.pressed.connect(on_press)
 	menu_box.add_child(button)
 	return button
+
+
+func set_button_active(button: Button, active: bool) -> void:
+	var diamond: TextureRect = button.get_meta("diamond")
+	var label: Label = button.get_meta("label")
+	var line: TextureRect = button.get_meta("line")
+	diamond.texture = DIAMOND_ACTIVE if active else DIAMOND
+	label.add_theme_color_override("font_color", TEXT_ACTIVE if active else TEXT_IDLE)
+	line.modulate = Color(1.0, 0.25, 0.2, 1.0) if active else Color(1, 1, 1, 1)
+	line.size.y = 2 if active else 1
+	# The selected entry slides a little to the right
+	var tween = button.create_tween().set_parallel(true)
+	tween.tween_property(label, "position:x", 26.0 if active else 22.0, 0.12)
+	tween.tween_property(diamond, "scale", Vector2(1.15, 1.15) if active else Vector2.ONE, 0.12)
 
 
 func build_footer() -> void:

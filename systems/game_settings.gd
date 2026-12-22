@@ -317,6 +317,8 @@ const TEXTS = {
 	"CREDITS_ART_HANA_HALL": ["Sala de entrenamiento de la Hana (fondo del tutorial): Valentin Reyes, generada con IA (Gemini), inspirada en la Training Room de Mortal Kombat", "Hana training room (tutorial background): Valentin Reyes, AI-generated (Gemini), inspired by Mortal Kombat's Training Room"],
 	"CREDITS_ART_DUMMY": ["Muñeco de entrenamiento: Valentin Reyes, generado con IA (Gemini)", "Training dummy: Valentin Reyes, AI-generated (Gemini)"],
 	"CREDITS_ART_KALI": ["Retrato de Kali como Fixer: Valentin Reyes, basado en el diseño de Library of Ruina (Project Moon)", "Kali's Fixer portrait: Valentin Reyes, based on the Library of Ruina design (Project Moon)"],
+	"CREDITS_ART_MENU": ["Arte del menú principal: Valentin Reyes, con Gebura y Mimicry de Library of Ruina (Project Moon)", "Main menu art: Valentin Reyes, featuring Gebura and Mimicry from Library of Ruina (Project Moon)"],
+	"CREDITS_FONT_CINZEL": ["Fuente Cinzel - Natanael Gama (SIL Open Font License)", "Cinzel font - Natanael Gama (SIL Open Font License)"],
 	"CREDITS_MUSIC": ["Música", "Music"],
 	"CREDITS_SFX": ["Efectos de sonido", "Sound effects"],
 	"CREDITS_SFX_RAIN": ["Lluvia y pasos bajo la lluvia", "Rain and footsteps in the rain"],
