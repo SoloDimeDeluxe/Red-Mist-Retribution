@@ -48,6 +48,7 @@ signal player_spotted
 @export var crate_check_distance: float = 70.0      # crates this close to where it lost her get checked
 
 @export var attack_range: float = 36.0
+@export var attack_reach_up: float = 44.0           # its hooks also get her on something low (a step, a low ledge)
 @export var attack_damage: int = 30                 # irrelevant against Gebura (instakill)
 @export var rat_damage: int = 14                    # against a rat: a fight takes a few blows
 @export var attack_cooldown: float = 0.5
@@ -321,7 +322,8 @@ func update_chase(delta: float, player: Node2D) -> void:
 	var dy = (feet_of(target) if sees else last_seen.y) - global_position.y
 	face_towards(target_x)
 	var same_floor = abs(dy) < 20.0
-	if sees and same_floor and abs(dx) <= attack_range and attack_timer <= 0.0:
+	var within_reach = dy > -attack_reach_up and dy < 20.0
+	if sees and within_reach and abs(dx) <= attack_range and attack_timer <= 0.0:
 		start_attack()
 		return
 	if hunting_player and same_floor and sees and trash_timer <= 0.0 and abs(dx) >= trash_min_range and abs(dx) <= trash_max_range:
@@ -329,8 +331,8 @@ func update_chase(delta: float, player: Node2D) -> void:
 		return
 
 	var target_speed = facing * chase_speed
-	if dy < -20.0:
-		# She's up somewhere: find a ladder or pipe that goes up and climb it
+	if dy <= -attack_reach_up:
+		# She's up somewhere out of reach: find a ladder or pipe that goes up and climb it
 		var ladder = ladder_towards(target_x)
 		if ladder:
 			var to_ladder = ladder.global_position.x - global_position.x
@@ -426,8 +428,8 @@ func start_attack() -> void:
 	change_state(State.ATTACK)
 	velocity.x = 0.0
 	has_hit_this_attack = false
-	attack_shape.shape.size = Vector2(46, 36)
-	attack_hitbox.position = Vector2(facing * 24, -22)
+	attack_shape.shape.size = Vector2(46, 52)            # tall enough to catch her on a low ledge
+	attack_hitbox.position = Vector2(facing * 24, -30)
 	play_anim("attack")
 
 
@@ -544,7 +546,11 @@ func can_see(who: Node2D, chasing: bool = false) -> bool:
 		return false
 	# Walls and floors block the view
 	var query = PhysicsRayQueryParameters2D.create(global_position + Vector2(0, -40), Vector2(who.global_position.x, feet_of(who) - 24.0), 1)
-	query.exclude = [get_rid()]
+	# (its own body and the one it's looking at don't count as something in the way)
+	var ignored: Array[RID] = [get_rid()]
+	if who is CollisionObject2D:
+		ignored.append(who.get_rid())
+	query.exclude = ignored
 	return get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
