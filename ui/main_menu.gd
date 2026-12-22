@@ -10,6 +10,11 @@ const TITLE_ART = "res://assets/ui/menu_title.png"
 const DIAMOND = preload("res://assets/ui/menu_diamond.png")
 const DIAMOND_ACTIVE = preload("res://assets/ui/menu_diamond_active.png")
 const MENU_FONT_PATH = "res://assets/fonts/Cinzel.ttf"
+# Blink frames (full-size overlays that line up exactly with the background art)
+const GEBURA_BLINK = ["res://assets/ui/menu_gebura_blink_half.png", "res://assets/ui/menu_gebura_blink_closed.png"]
+const MIMICRY_BIG_BLINK = ["res://assets/ui/menu_mimicry_big_half.png", "res://assets/ui/menu_mimicry_big_closed.png"]
+const MIMICRY_SMALL_BLINK = ["res://assets/ui/menu_mimicry_small_half.png", "res://assets/ui/menu_mimicry_small_closed.png"]
+const CIGARETTE_TIP = Vector2(455.5, 138.5)   # where the cigarette ember is, in screen pixels
 const RED = Color(0.9, 0.16, 0.12)
 const TEXT_IDLE = Color(0.86, 0.82, 0.8)
 const TEXT_ACTIVE = Color(0.95, 0.2, 0.16)
@@ -66,6 +71,7 @@ func build_background() -> void:
 		art.size = Vector2(640, 360)
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(art)
+		build_art_life()
 
 	# Darkness from the left so the title and the buttons read well
 	var shade_gradient = Gradient.new()
@@ -118,6 +124,127 @@ func build_background() -> void:
 	add_child(mist)
 
 
+# ---------- Little animations on the art ----------
+
+func build_art_life() -> void:
+	# Blinking: Gebura and each eye of the Mimicry, every one on its own random clock
+	start_blinking(make_blink_frames(GEBURA_BLINK), 2.5, 6.0)
+	start_blinking(make_blink_frames(MIMICRY_BIG_BLINK), 3.0, 8.0)
+	start_blinking(make_blink_frames(MIMICRY_SMALL_BLINK), 2.0, 7.0)
+
+	# Cigarette: the ember breathes and a thin smoke rises
+	var ember_gradient = Gradient.new()
+	ember_gradient.set_color(0, Color(1.0, 0.55, 0.25, 0.9))
+	ember_gradient.set_color(1, Color(1.0, 0.2, 0.05, 0.0))
+	var ember_texture = GradientTexture2D.new()
+	ember_texture.gradient = ember_gradient
+	ember_texture.fill = GradientTexture2D.FILL_RADIAL
+	ember_texture.fill_from = Vector2(0.5, 0.5)
+	ember_texture.fill_to = Vector2(1.0, 0.5)
+	ember_texture.width = 32
+	ember_texture.height = 32
+	var ember = TextureRect.new()
+	ember.texture = ember_texture
+	ember.stretch_mode = TextureRect.STRETCH_SCALE
+	ember.size = Vector2(10, 10)
+	ember.position = CIGARETTE_TIP - Vector2(5, 5)
+	ember.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var additive = CanvasItemMaterial.new()
+	additive.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	ember.material = additive
+	add_child(ember)
+	var glow = ember.create_tween().set_loops()
+	glow.tween_property(ember, "modulate:a", 0.35, 1.3).set_trans(Tween.TRANS_SINE)
+	glow.tween_property(ember, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+
+	var smoke = CPUParticles2D.new()
+	smoke.position = CIGARETTE_TIP + Vector2(0, -1)
+	smoke.amount = 16
+	smoke.lifetime = 3.2
+	smoke.preprocess = 3.0
+	smoke.direction = Vector2(0, -1)
+	smoke.spread = 12.0
+	smoke.gravity = Vector2(1.5, -2.0)            # rises slowly and drifts a little to the right
+	smoke.initial_velocity_min = 4.0
+	smoke.initial_velocity_max = 8.0
+	smoke.tangential_accel_min = -2.5             # small wobble, like real smoke
+	smoke.tangential_accel_max = 2.5
+	smoke.angular_velocity_min = -20.0
+	smoke.angular_velocity_max = 20.0
+	smoke.scale_amount_min = 0.25
+	smoke.scale_amount_max = 0.4
+	var grow = Curve.new()
+	grow.add_point(Vector2(0, 0.4))
+	grow.add_point(Vector2(1, 2.2))
+	smoke.scale_amount_curve = grow
+	var smoke_colors = Gradient.new()
+	smoke_colors.set_color(0, Color(0.85, 0.82, 0.82, 0.0))
+	smoke_colors.add_point(0.15, Color(0.85, 0.82, 0.82, 0.32))
+	smoke_colors.set_color(smoke_colors.get_point_count() - 1, Color(0.6, 0.55, 0.55, 0.0))
+	smoke.color_ramp = smoke_colors
+	var puff = GradientTexture2D.new()
+	var puff_gradient = Gradient.new()
+	puff_gradient.set_color(0, Color(1, 1, 1, 1))
+	puff_gradient.set_color(1, Color(1, 1, 1, 0))
+	puff.gradient = puff_gradient
+	puff.fill = GradientTexture2D.FILL_RADIAL
+	puff.fill_from = Vector2(0.5, 0.5)
+	puff.fill_to = Vector2(1.0, 0.5)
+	puff.width = 32
+	puff.height = 32
+	smoke.texture = puff
+	add_child(smoke)
+
+
+func make_blink_frames(paths: Array) -> Array:
+	var frames = []
+	for path in paths:
+		var texture = load(path)
+		if texture == null:
+			continue
+		var frame = TextureRect.new()
+		frame.texture = texture
+		frame.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		frame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		frame.size = Vector2(640, 360)
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.visible = false
+		add_child(frame)
+		frames.append(frame)
+	return frames
+
+
+# frames = [half closed, closed]. A blink goes half -> closed -> half -> open.
+# Timers and tweens belong to the menu, so they stop by themselves when the menu goes away.
+func start_blinking(frames: Array, min_wait: float, max_wait: float) -> void:
+	if frames.size() < 2:
+		return
+	var timer = Timer.new()
+	timer.one_shot = true
+	add_child(timer)
+	timer.timeout.connect(func():
+		var tween = create_tween()
+		var times = 2 if randf() < 0.2 else 1      # sometimes a double blink
+		for i in times:
+			tween.tween_callback(show_blink_frame.bind(frames, 0))
+			tween.tween_interval(0.04)
+			tween.tween_callback(show_blink_frame.bind(frames, 1))
+			tween.tween_interval(0.08)
+			tween.tween_callback(show_blink_frame.bind(frames, 0))
+			tween.tween_interval(0.05)
+			tween.tween_callback(show_blink_frame.bind(frames, -1))
+			tween.tween_interval(0.12)
+		tween.tween_callback(func(): timer.start(randf_range(min_wait, max_wait)))
+	)
+	timer.start(randf_range(1.0, max_wait))
+
+
+func show_blink_frame(frames: Array, index: int) -> void:
+	for i in frames.size():
+		frames[i].visible = (i == index)
+
+
 # ---------- Title ----------
 
 func build_title() -> void:
@@ -158,8 +285,8 @@ func build_title() -> void:
 
 func build_buttons() -> void:
 	menu_box = VBoxContainer.new()
-	menu_box.position = Vector2(34, 180)
-	menu_box.add_theme_constant_override("separation", 3)
+	menu_box.position = Vector2(34, 214)          # under the Mimicry pommel
+	menu_box.add_theme_constant_override("separation", 2)
 	add_child(menu_box)
 
 	start_button = make_menu_button("MENU_START", start_game)
@@ -249,7 +376,7 @@ func build_footer() -> void:
 	hint.text = "MENU_HINT"
 	hint.add_theme_font_size_override("font_size", 8)
 	hint.add_theme_color_override("font_color", Color(0.55, 0.5, 0.5))
-	hint.position = Vector2(36, 340)
+	hint.position = Vector2(36, 347)
 	add_child(hint)
 
 	var version = Label.new()
@@ -257,7 +384,7 @@ func build_footer() -> void:
 	version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	version.add_theme_font_size_override("font_size", 8)
 	version.add_theme_color_override("font_color", Color(0.55, 0.5, 0.5))
-	version.position = Vector2(590, 340)
+	version.position = Vector2(590, 347)
 	add_child(version)
 
 
