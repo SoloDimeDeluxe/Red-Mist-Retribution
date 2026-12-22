@@ -75,7 +75,7 @@ size = Vector2(20, 320)
 [node name="Tutorial" type="Node2D"]
 script = ExtResource("1_level")
 level_width = 13700.0
-intro_lines = [{"speaker": "Kali", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/kali/kali_fixer_cel_base.png", "side": "right", "es": "Ush... Al fin la Hana aceptó darme la prueba regular para recibir mi licencia de Fixer. Qué fastidio... ¿Por qué me hacen venir desde tan lejos solo para hacerme romper algunos muñecos?", "en": "Tch... Hana finally agreed to give me the standard exam for my Fixer license. What a pain... Why make me come all this way just to smash a few training dummies?"}]
+intro_lines = [{"speaker": "Kali", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/kali/kali_fixer_base.png", "side": "right", "es": "Ush... Al fin la Hana aceptó darme la prueba regular para recibir mi licencia de Fixer. Qué fastidio... ¿Por qué me hacen venir desde tan lejos solo para hacerme romper algunos muñecos?", "en": "Tch... Hana finally agreed to give me the standard exam for my Fixer license. What a pain... Why make me come all this way just to smash a few training dummies?"}, {"speaker": "Kali", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/kali/kali_fixer_base.png", "side": "right", "es": "Por lo menos me bañé, me peiné como pude y me puse la ropa menos destrozada que tenía. Si voy a pedirle laburo a la Hana, mejor no parecer una rata de los Backstreets.", "en": "At least I showered, combed my hair as best I could and put on the least wrecked clothes I own. If I'm asking Hana for work, I'd better not look like some Backstreets rat."}]
 
 [node name="Background" type="ColorRect" parent="."]
 offset_right = 13700.0
@@ -1351,11 +1351,11 @@ respawn_position = Vector2(12520, 300)
 position = Vector2(12425, 260)
 script = ExtResource("8_dialogue")
 area_size = Vector2(30, 200)
-lines = [{"speaker": "Kali", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/kali/kali_fixer_normal.png", "side": "right", "es": "¿Una ronda final contra varios objetivos a la vez? Bien, terminemos con este trámite de una vez.", "en": "A final round against multiple targets at once? Fine, let's get this paperwork over with."}]
+lines = [{"speaker": "Kali", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/kali/kali_fixer_base.png", "side": "right", "es": "¿Una ronda final contra varios objetivos a la vez? Bien, terminemos con este trámite de una vez.", "en": "A final round against multiple targets at once? Fine, let's get this paperwork over with."}]
 
 [node name="EndDialogue" type="Area2D" parent="."]
 position = Vector2(13520, 260)
 script = ExtResource("8_dialogue")
 area_size = Vector2(40, 200)
-lines = [{"speaker": "Kali", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/kali/kali_fixer_normal.png", "side": "right", "es": "Licencia de Grado 9 aprobada. Ahora sí puedo empezar a aceptar contratos de verdad en los Backstreets.", "en": "Grade 9 License approved. Now I can finally start taking real contracts in the Backstreets."}]
+lines = [{"speaker": "Kali", "title_es": "Aspirante a Fixer", "title_en": "Fixer applicant", "portrait": "res://assets/portraits/kali/kali_fixer_base.png", "side": "right", "es": "Licencia de Grado 9 aprobada. Ahora sí puedo empezar a aceptar contratos de verdad en los Backstreets.", "en": "Grade 9 License approved. Now I can finally start taking real contracts in the Backstreets."}]
 item = {"id": "fixer_license_grade9", "image": "res://assets/items/fixer_license_grade9.png", "image_en": "res://assets/items/fixer_license_grade9_en.png", "name_es": "Licencia de Fixer (Grado 9)", "name_en": "Fixer License (Grade 9)", "desc_es": "Licencia oficial de la Asociación Hana. Te permite aceptar contratos en los Backstreets.", "desc_en": "Official Hana Association license. Lets you take contracts in the Backstreets."}

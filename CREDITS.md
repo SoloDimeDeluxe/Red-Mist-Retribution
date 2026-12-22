@@ -11,7 +11,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 ## Arte / Art
 - Sprites y retratos de Gebura: Library of Ruina, Project Moon.
 - Ícono de Stagger: Limbus Company, Project Moon.
-- Retrato de Kali como Fixer: arte de Library of Ruina (Project Moon), editado para cambiar a Mimicry por una espada común.
+- Retrato de Kali como Fixer: Valentin Reyes, basado en el diseño de Kali de Library of Ruina (Project Moon).
 - Muñeco de entrenamiento: Valentin Reyes, generado con IA (Gemini).
 - Sala de entrenamiento de la Hana (fondo del tutorial): Valentin Reyes, generada con IA (Gemini), inspirada en la Training Room de Mortal Kombat.
 

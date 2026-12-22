@@ -26,6 +26,8 @@ var skip_walk: bool = false
 var music_player: AudioStreamPlayer
 var rain_player: AudioStreamPlayer
 var steps_player: AudioStreamPlayer
+var location_layer: CanvasLayer
+var location_label: Label
 
 
 # Added right away (no waiting a frame), so the level is never seen before the cutscene's black screen
@@ -67,15 +69,21 @@ func build() -> void:
 
 	root.add_child(make_rain())
 
-	# Location, like the corner label in Library of Ruina
+	# Location, like the corner label in Library of Ruina.
+	# It lives on its own layer above everything (dialogue box and portraits included)
+	location_layer = CanvasLayer.new()
+	location_layer.layer = 99
+	add_child(location_layer)
 	var location = Label.new()
+	location_label = location
 	location.text = "INTRO_LOCATION"
 	location.add_theme_font_size_override("font_size", 9)
 	location.add_theme_color_override("font_color", Color(0.92, 0.88, 0.85))
 	location.add_theme_color_override("font_outline_color", Color(0, 0, 0))
 	location.add_theme_constant_override("outline_size", 3)
 	location.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	root.add_child(location)
+	location.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	location_layer.add_child(location)
 	# Pinned to the top right corner and growing to the left, so long names never get cut
 	location.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	location.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -106,6 +114,12 @@ func build() -> void:
 	music_player = make_player(MUSIC, "Music", true)
 	rain_player = make_player(RAIN, "SFX", true)
 	steps_player = make_player(FOOTSTEPS, "SFX", false)
+
+
+# The label sits above the black fade, so it follows the fade by hand
+func _process(_delta: float) -> void:
+	if location_label and fade:
+		location_label.modulate.a = 1.0 - fade.modulate.a
 
 
 func make_player(path: String, bus: String, loop: bool) -> AudioStreamPlayer:
@@ -187,6 +201,7 @@ func run() -> void:
 	finished.emit()
 
 	# Fade the black away over the tutorial
+	location_layer.visible = false
 	background.visible = false
 	black.visible = false
 	var reveal = create_tween()
