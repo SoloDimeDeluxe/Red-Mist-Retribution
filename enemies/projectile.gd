@@ -2,6 +2,7 @@ extends Area2D
 
 # Simple enemy projectile: flies in a straight line, can't be blocked.
 # The dash goes through it (Gebura is invulnerable while dashing); walls stop it.
+# A parry (block pressed right on time) knocks it down into the floor (it can't be sent back).
 
 var direction: int = 1
 var speed: float = 200.0
@@ -10,7 +11,8 @@ var max_distance: float = 700.0
 
 var travelled: float = 0.0
 var dodged_by_dash: bool = false
-var reflected: bool = false        # parried: now it flies back and hits enemies
+var deflected: bool = false        # parried: falling to the floor, harmless
+var fall_velocity: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -46,6 +48,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if deflected:
+		fall_velocity.y += 900.0 * delta
+		position += fall_velocity * delta
+		return
 	position.x += direction * speed * delta
 	travelled += speed * delta
 	if travelled >= max_distance:
@@ -62,12 +68,7 @@ func _on_area_entered(area: Area2D) -> void:
 
 func handle_area(area: Area2D) -> void:
 	var target = area.get_parent()
-	# Sent back by a parry: it hits enemies (not Gebura)
-	if reflected:
-		if target.is_in_group("player") or not target.has_method("take_hit"):
-			return
-		target.take_hit(damage, direction, "pierce")
-		queue_free()
+	if deflected:
 		return
 	if not target.is_in_group("player"):
 		return
@@ -83,22 +84,26 @@ func handle_area(area: Area2D) -> void:
 			target.spawn_floating_text("¡Esquivado!", Color(0.6, 0.9, 1.0))
 			target.play_dodge_sound()
 		return
-	# Parry: it bounces back the way it came (a normal block still doesn't stop it)
+	# Parry: Gebura slaps it down into the floor (a normal block still doesn't stop it)
 	if target.has_method("try_parry_projectile") and target.try_parry_projectile(damage, direction):
-		reflect()
+		deflect()
 		return
 	target.take_hit(damage, direction, null, false, true, "pierce")   # projectiles are pierce damage
 	queue_free()
 
 
-func reflect() -> void:
-	reflected = true
-	direction = -direction
-	speed *= 1.3
-	travelled = 0.0
-	collision_mask = 1 | 8           # walls and floors + enemy hurtboxes
-	scale.x = -scale.x               # the tail now trails the other way
-	modulate = Color(1.0, 0.35, 0.3) # red: it's Gebura's now
+func deflect() -> void:
+	deflected = true
+	collision_mask = 1               # only walls and floors now: it can't hurt anyone
+	# Knocked down and a bit back, spinning, until it hits the floor
+	fall_velocity = Vector2(-direction * 60.0, 260.0)
+	var spin = create_tween()
+	spin.tween_property(self, "rotation", direction * 2.5, 0.35)
+	# Fades out anyway, in case there's no floor below
+	var fade = create_tween()
+	fade.tween_interval(0.5)
+	fade.tween_property(self, "modulate:a", 0.0, 0.2)
+	fade.tween_callback(queue_free)
 
 
 func _on_body_entered(body: Node2D) -> void:

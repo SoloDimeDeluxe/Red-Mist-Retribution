@@ -2137,7 +2137,7 @@ func sync_aura_sprite() -> void:
 		focus_aura_sprite.hframes = sprite.hframes
 		focus_aura_sprite.frame = sprite.frame
 		# The aura shader must only look at the current frame, not the ones next to it
-		var frame_width := 1.0 / max(sprite.hframes, 1)
+		var frame_width: float = 1.0 / float(max(sprite.hframes, 1))
 		focus_aura_material.set_shader_parameter("region_min", Vector2(sprite.frame * frame_width, 0.0))
 		focus_aura_material.set_shader_parameter("region_max", Vector2((sprite.frame + 1) * frame_width, 1.0))
 		focus_aura_sprite.flip_h = sprite.flip_h
@@ -2825,7 +2825,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	check_death()
 
 
-# Projectiles can't be blocked, but a parry (block pressed right on time) sends them back.
+# Projectiles can't be blocked, but a parry (block pressed right on time) knocks them into the floor.
 # Returns true if the projectile was parried.
 func try_parry_projectile(damage: int, from_direction: int) -> bool:
 	if not has_parry or not is_blocking or is_clashing or is_dying:
