@@ -698,6 +698,35 @@ func play_dodge_sound() -> void:
 	dodge_sound_player.play()
 
 
+# Ricochet: a hit that does nothing (Gebura mid-charge, an immune or resistant enemy, 0 damage).
+# Not used for parries, they have their own sound.
+# Sounds: "Metal Bullet Ricochets" - mikiko850 (freesound.org, CC BY 4.0), 4 cut from it
+const RICOCHET_SOUNDS = [
+	preload("res://assets/audio/sfx/ricochet_1.ogg"),
+	preload("res://assets/audio/sfx/ricochet_2.ogg"),
+	preload("res://assets/audio/sfx/ricochet_3.ogg"),
+	preload("res://assets/audio/sfx/ricochet_4.ogg"),
+]
+
+
+static func play_ricochet_sound(owner_node: Node, volume_db: float = -8.0) -> void:
+	var player = AudioStreamPlayer.new()
+	player.bus = "SFX"
+	player.stream = RICOCHET_SOUNDS[randi() % RICOCHET_SOUNDS.size()]
+	player.pitch_scale = randf_range(0.95, 1.1)
+	player.volume_db = volume_db
+	owner_node.add_child(player)
+	player.play()
+	player.finished.connect(player.queue_free)
+
+
+# Normal hit sound, unless the target shrugs off this damage type (then the target plays the ricochet)
+func play_hit_or_ricochet(target: Node, damage_type: String) -> void:
+	if target.has_method("resists") and target.resists(damage_type):
+		return
+	play_hit_sound(1.0, damage_type)
+
+
 # Block sound: steel against steel when an attack is blocked.
 # Sound: "Swords Clash - High Quality #3" - Christopherderp (freesound.org, CC0)
 const BLOCK_SOUND = preload("res://assets/audio/sfx/block_swords_clash.ogg")
@@ -1033,7 +1062,7 @@ func check_hits() -> void:
 				base_damage = current_attack["jab_damage"][spear_jab_index]
 			var damage = int(round(base_damage * get_damage_multiplier()))
 			target.take_hit(damage, facing_direction, current_attack.get("damage_type", "slash"))
-			play_hit_sound(1.0, current_attack.get("damage_type", "slash"))
+			play_hit_or_ricochet(target, current_attack.get("damage_type", "slash"))
 			attack_connected = true
 			spawn_hit_impact(target.global_position + Vector2(0, -24))
 			count_action("hit")
@@ -2163,7 +2192,7 @@ func start_onrush_strike(overlapping: Array) -> void:
 		var target = area.get_parent()
 		if target.has_method("take_hit"):
 			target.take_hit(int(round(damage)), facing_direction, "blunt")   # Onrush is blunt damage
-			play_hit_sound(1.0, "blunt")
+			play_hit_or_ricochet(target, "blunt")
 			mark_in_combat()
 			add_emotion(emotion_gain_strong_hit)
 			if target.has_method("knock_up"):
@@ -2474,7 +2503,7 @@ func gebura_clash_hit(enemy: Node2D, roll: int, pair_number: int) -> void:
 	set_pose("slash" if pair_number % 2 == 0 else "pierce")
 	var damage = int(round(roll * get_damage_multiplier()))
 	enemy.take_hit(damage, facing_direction, clash_damage_type)
-	play_hit_sound(1.0, clash_damage_type)
+	play_hit_or_ricochet(enemy, clash_damage_type)
 	spawn_hit_impact(enemy.global_position + Vector2(0, -24))
 
 
@@ -2692,7 +2721,7 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	# (the full Onrush already dodged everything above)
 	if is_onrushing:
 		count_action("onrush_absorb")
-		play_hit_sound(1.0, damage_type)
+		play_ricochet_sound(self)       # bounces off her: no HP damage
 		flash_visual(Color(1.0, 0.85, 0.4))
 		spawn_floating_text("Stagger +%d" % damage, Color(1.0, 0.85, 0.3))
 		add_stagger(damage)
@@ -2713,7 +2742,10 @@ func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_bre
 	hp = max(hp - hp_damage, 0)
 	time_without_damage = 0.0
 	invulnerable_timer = invulnerability_time
-	play_hit_sound(1.0, damage_type)
+	if hp_damage <= 0:
+		play_ricochet_sound(self)       # the hit did nothing (for example, fully cut by the aura)
+	else:
+		play_hit_sound(1.0, damage_type)
 	# Show how much HP the hit took (handy to see the aura and the vulnerability at work)
 	if GameSettings.damage_numbers:
 		spawn_floating_text("-%d" % hp_damage, Color(1.0, 0.35, 0.3))

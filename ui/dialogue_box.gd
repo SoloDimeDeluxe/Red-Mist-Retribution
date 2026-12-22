@@ -7,7 +7,7 @@ extends CanvasLayer
 # How to use it from any script:
 #     await DialogueBox.play(get_tree(), lines)
 # Each line is a Dictionary:
-#     {"speaker": "Gebura", "title_es": "...", "title_en": "...",
+#     {"speaker": "Kali", "title_es": "...", "title_en": "...",
 #      "portrait": "res://assets/portraits/gebura/gebura_tired.png", "side": "right",
 #      "es": "Texto en español", "en": "English text"}
 # Speakers who aren't talking stay on screen but get darker.

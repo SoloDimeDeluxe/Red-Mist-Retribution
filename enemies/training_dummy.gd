@@ -260,6 +260,11 @@ func add_clash_stagger(amount: float) -> void:
 		update_label()
 
 
+# True if this damage type does less than normal to it (Gebura then skips her hit sound)
+func resists(damage_type: String) -> bool:
+	return float(damage_multipliers.get(damage_type, 1.0)) < 1.0
+
+
 # Normal swings are slash, guard-breaking blows are blunt
 func get_damage_type() -> String:
 	return "blunt" if guard_break_attacks else "slash"
@@ -440,11 +445,17 @@ func take_hit(damage: int, from_direction: int, damage_type: String = "") -> voi
 		return
 	# Damage type: some enemies shrug off certain types completely
 	var type_multiplier = float(damage_multipliers.get(damage_type, 1.0))
+	var gebura = get_tree().get_first_node_in_group("player")
 	if type_multiplier <= 0.0:
 		shake(from_direction)
 		spawn_floating_label("INMUNE", Color(0.7, 0.7, 0.75))
+		if gebura:
+			gebura.play_ricochet_sound(self)
 		return
 	damage = int(round(damage * type_multiplier))
+	# Resisted (or it ended up doing nothing): the blade glances off
+	if (type_multiplier < 1.0 or damage <= 0) and gebura:
+		gebura.play_ricochet_sound(self)
 	# Staggered enemies take extra damage, and it lasts a while after they recover
 	var is_vulnerable = is_staggered or vulnerable_timer > 0
 	if is_vulnerable:
