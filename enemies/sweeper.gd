@@ -30,6 +30,7 @@ signal player_spotted
 @export var sight_height: float = 70.0              # max height difference to notice her
 @export var lose_time: float = 2.5                  # gives up after this long without seeing her
 @export var alert_time: float = 0.65                # frozen with the "!" before the chase starts
+@export var hidden_reveal_distance: float = 60.0    # hiding behind a crate this close to a chasing Sweeper doesn't fool it
 
 @export var attack_range: float = 36.0
 @export var attack_damage: int = 30                 # irrelevant against Gebura (instakill), kept for other targets
@@ -83,6 +84,7 @@ var anim_time: float = 0.0
 var is_dead: bool = false                            # never dies, but Gebura's clash code reads it
 var alert_label: Label
 var search_facing: int = 1
+var last_seen_x: float = 0.0
 
 @onready var sprite: Sprite2D = $Sprite
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -187,18 +189,22 @@ func update_chase(delta: float, player: Node2D) -> void:
 	if player == null or player.get("is_dying") == true:
 		velocity.x = move_toward(velocity.x, 0.0, 600.0 * delta)
 		return
-	var dx = player.global_position.x - global_position.x
-	var dy = player.global_position.y - global_position.y
 	var sees = can_see(player, true)
 	time_unseen = 0.0 if sees else time_unseen + delta
+	if sees:
+		last_seen_x = player.global_position.x
 	if time_unseen >= lose_time:
 		search_facing = facing
 		change_state(State.SEARCH)
 		return
 
-	face_towards(player.global_position.x)
+	# Without seeing her (she hid, or went out of view) it runs to where it last saw her
+	var target_x = player.global_position.x if sees else last_seen_x
+	var dx = target_x - global_position.x
+	var dy = player.global_position.y - global_position.y
+	face_towards(target_x)
 	var same_floor = abs(dy) < 30.0
-	if same_floor and abs(dx) <= attack_range and attack_timer <= 0.0:
+	if sees and same_floor and abs(dx) <= attack_range and attack_timer <= 0.0:
 		start_attack()
 		return
 	if same_floor and sees and trash_timer <= 0.0 and abs(dx) >= trash_min_range and abs(dx) <= trash_max_range:
@@ -303,6 +309,9 @@ func can_see(player: Node2D, chasing: bool = false) -> bool:
 		return false
 	var dx = player.global_position.x - global_position.x
 	var dy = player.global_position.y - global_position.y
+	# Hidden behind a crate: invisible, unless it was chasing her and is right on top of her
+	if player.get("is_hidden") == true and not (chasing and abs(dx) <= hidden_reveal_distance and abs(dy) < 30.0):
+		return false
 	var reach = sight_range * (1.3 if chasing else 1.0)
 	var in_front = sign(dx) == facing or abs(dx) < 4.0
 	if abs(dy) > sight_height * (1.4 if chasing else 1.0):
@@ -321,6 +330,7 @@ func can_see(player: Node2D, chasing: bool = false) -> bool:
 func spot_player(player: Node2D, show_mark: bool = true) -> void:
 	face_towards(player.global_position.x)
 	time_unseen = 0.0
+	last_seen_x = player.global_position.x
 	player_spotted.emit()
 	if show_mark:
 		show_alert()

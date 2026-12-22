@@ -1,6 +1,7 @@
 extends StaticBody2D
 
 # Wooden crate: solid (you can stand on it), breaks after a couple of hits and drops Ahn.
+# Gebura can also hide behind it (down next to it): see "Hiding behind crates" in player.gd.
 # Drawn with the crate taken from Valentin's background art (or a simple drawn box if there's no texture). The Sweepers ignore it (it only takes
 # Gebura's hits: its hurtbox is on the enemies' hurtbox layer, which their attacks don't target).
 
@@ -10,7 +11,7 @@ const BREAK_SOUND = preload("res://assets/audio/sfx/crate_break.ogg")
 @export var hits_to_break: int = 2
 @export var ahn_drop_min: int = 10
 @export var ahn_drop_max: int = 20
-@export var size: Vector2 = Vector2(20, 16)
+@export var size: Vector2 = Vector2(32, 26)
 @export var texture: Texture2D = preload("res://assets/sprites/props/crate.png")
 
 var hits: int = 0
@@ -19,6 +20,7 @@ var broken: bool = false
 
 
 func _ready() -> void:
+	add_to_group("hide_spots")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var body_shape = RectangleShape2D.new()
 	body_shape.size = size
@@ -34,6 +36,12 @@ func _process(delta: float) -> void:
 	if shake > 0:
 		shake = max(shake - delta, 0.0)
 		queue_redraw()
+
+
+# Gebura crouches behind it: its body steps aside so she fits, and it's drawn in front of her
+func set_hiding(hiding: bool) -> void:
+	$CollisionShape2D.set_deferred("disabled", hiding)
+	z_index = 10 if hiding else 0
 
 
 func take_hit(_damage: int, _from_direction: int, _damage_type: String = "") -> void:

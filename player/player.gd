@@ -150,8 +150,8 @@ const FOCUS_SPIRIT_DICE = [[8, 12, "block"], [5, 7]]
 var stagger_cap: float = -1.0
 
 # Testing helpers for the Stagger bar
-@export var starting_stagger: float = 50.0         # Stagger at the start (and after recovering from a stagger)
-@export var stagger_passive_recovery: bool = false # if off, the bar only goes down with parries
+@export var starting_stagger: float = 0.0          # Stagger at the start (and after recovering from a stagger)
+@export var stagger_passive_recovery: bool = true  # the bar drains by itself after a moment without hits (off = only parries lower it)
 
 # Emotion Bar: fills while fighting well; when full, R manifests the E.G.O.
 @export var max_emotion: float = 100.0
@@ -435,6 +435,9 @@ var clash_from_focus: bool = false
 var drop_through_timer: float = 0.0
 var is_climbing: bool = false
 var climb_ladder: Node2D = null
+var is_hidden: bool = false          # crouched behind a crate: enemies that aren't right on top of her lose her
+var hide_spot: Node2D = null
+var hide_return_x: float = 0.0
 
 # Fixer animations
 var fixer_anim: String = ""
@@ -486,8 +489,14 @@ func _physics_process(delta: float) -> void:
 		# No control while stunned (or falling dead): just fall and slide to a stop
 		if is_climbing:
 			stop_climb()          # a hit knocks her off the ladder
+		if is_hidden:
+			stop_hide()
 		apply_gravity(delta)
 		velocity.x = move_toward(velocity.x, 0, friction * 0.5 * delta)
+	elif is_hidden:
+		update_hidden()
+	elif try_start_hide():
+		pass
 	elif is_climbing or try_start_climb():
 		update_climb(delta)
 	else:
@@ -1847,6 +1856,59 @@ func is_on_one_way_platform() -> bool:
 		return false
 	var collider = collision.get_collider()
 	return collider is CollisionObject2D and collider.get_collision_layer_value(2)
+
+
+# ---------- Hiding behind crates ----------
+# Crates are in the "hide_spots" group (props/breakable_crate.gd). Down next to one, standing still
+# on the ground, crouches behind it. Moving, jumping, attacking or up gets her out.
+
+func find_hide_spot() -> Node2D:
+	for spot in get_tree().get_nodes_in_group("hide_spots"):
+		if abs(spot.global_position.y - global_position.y) > 6.0:
+			continue
+		if abs(spot.global_position.x - global_position.x) <= spot.size.x / 2.0 + 16.0:
+			return spot
+	return null
+
+
+func try_start_hide() -> bool:
+	if not Input.is_action_just_pressed("move_down") or not is_on_floor():
+		return false
+	if is_attacking or is_dashing or is_onrushing or is_blocking or is_focusing or is_clashing or is_climbing:
+		return false
+	var spot = find_hide_spot()
+	if spot == null:
+		return false
+	is_hidden = true
+	hide_spot = spot
+	hide_return_x = global_position.x
+	velocity = Vector2.ZERO
+	# Behind the crate: its body is turned off while she's there, and it's drawn in front of her
+	global_position.x = spot.global_position.x
+	spot.set_hiding(true)
+	return true
+
+
+func update_hidden() -> void:
+	velocity = Vector2.ZERO
+	if hide_spot == null or not is_instance_valid(hide_spot):
+		stop_hide()
+		return
+	var leave = Input.get_axis("move_left", "move_right") != 0 or Input.is_action_just_pressed("jump") \
+		or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("move_up") \
+		or Input.is_action_just_pressed("dash")
+	if leave:
+		stop_hide()
+
+
+func stop_hide() -> void:
+	if not is_hidden:
+		return
+	is_hidden = false
+	if hide_spot != null and is_instance_valid(hide_spot):
+		global_position.x = hide_return_x
+		hide_spot.set_hiding(false)
+	hide_spot = null
 
 
 # ---------- Ladders ----------
@@ -3271,6 +3333,8 @@ func update_visuals() -> void:
 
 	# The art faces left, so flip the whole Visual node when facing right
 	visual.scale.x = -facing_direction
+	# Crouched in the shadow of a crate: darker
+	sprite.self_modulate = Color(0.55, 0.55, 0.65) if is_hidden else Color.WHITE
 	# Tilt the thrust pose down along the plunge
 	if is_attacking and current_attack.get("is_dive", false) and attack_timer >= current_attack["active_start"]:
 		visual.rotation_degrees = dive_angle_degrees * 0.8 * facing_direction
@@ -3434,6 +3498,8 @@ func update_fixer_animation(delta: float) -> void:
 			show_fixer_frame("dash", attack_frame(8, [0, 4, 7]))
 		"dash":
 			show_fixer_frame("dash_move", 1 + min(int(t * 22.0), 3))         # frames 2-5
+		"hidden":
+			show_fixer_frame("jump", 9)       # crouched (the landing pose) until there's a hiding sprite
 		"climb":
 			# No climbing sprites yet: the top of the jump (arms up), switching frames as she moves
 			show_fixer_frame("jump", 4 + int(abs(global_position.y) / 9.0) % 2)
@@ -3479,6 +3545,8 @@ func get_fixer_state(on_floor: bool) -> String:
 		return "onrush"
 	if is_climbing:
 		return "climb"
+	if is_hidden:
+		return "hidden"
 	if is_attacking:
 		if current_attack.get("damage_type", "slash") == "pierce":
 			return "dash_attack"

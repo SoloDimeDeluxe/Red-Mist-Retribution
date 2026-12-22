@@ -40,6 +40,7 @@ const HUH_COUNT = 15
 @export var ahn_drop_max: int = 15
 @export var gravity: float = 900.0
 @export var huh_volume_db: float = -4.0
+@export var hidden_reveal_distance: float = 40.0    # hiding behind a crate right in front of it doesn't work
 
 enum State { IDLE, WALK, NOTICE, CHASE, ATTACK, HURT, DEAD }
 
@@ -139,6 +140,9 @@ func notices(player: Node2D, range_multiplier: float = 1.0) -> bool:
 	if player.get("is_dying") == true:
 		return false
 	var offset = player.global_position - global_position
+	# Hidden behind a crate: it only finds her if it was already after her and is right there
+	if player.get("is_hidden") == true and not (state == State.CHASE and abs(offset.x) <= hidden_reveal_distance):
+		return false
 	return abs(offset.x) <= notice_range * range_multiplier and abs(offset.y) <= 30.0
 
 
