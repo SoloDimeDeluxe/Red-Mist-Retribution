@@ -17,7 +17,11 @@ const FRAMES_TEXTURE = preload("res://assets/backgrounds/m1_tunnel_frames.png") 
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
 const ALARM_SOUND = preload("res://assets/audio/sfx/tunnel_alarm.wav")
+const SWEEPER_SCENE = preload("res://enemies/sweeper.tscn")
+const FuelTankPickup = preload("res://props/fuel_tank_pickup.gd")
 const PICTURE_WIDTH = 1493.0
+# Where the Sweepers stand on each track (feet), in picture px: upper track, lower walkway
+const LANE_FEET = [187.0, 428.0]
 const TINT = Color(0.85, 0.85, 0.92)       # same night tint as the background picture
 
 # top/bottom: the band the train fills (a body with its feet in there gets hit).
@@ -46,6 +50,7 @@ enum Phase { WAIT, WARN, PASS, HOLD }
 @export var hold_time: float = 2.5        # the doors stay open this long after the train is gone
 @export var door_time: float = 0.45       # how long a door takes to open or shut
 @export var train_speed: float = 1500.0   # level px per second
+@export var tank_drop_chance: float = 0.05  # a Sweeper killed here drops its fuel tank (E.G.O. Gift)
 
 var active: bool = false
 var origin: Vector2 = Vector2.ZERO
@@ -58,6 +63,8 @@ var lane_lights: Array = []    # per lane: a red/blue wash over the track
 var train: Sprite2D
 var train_left: float = 0.0    # level x of the train's left end
 var train_length: float = 0.0
+var pending_spawns: Array = []  # [lane, left x, right x] (level) waiting for an off-screen spot
+var tank_on_floor: bool = false
 var alarm_player: AudioStreamPlayer
 var train_player: AudioStreamPlayer
 
@@ -167,7 +174,8 @@ func make_door(panel: Array, frame_x: Vector2, lane_data: Dictionary) -> Diction
 	var solid = Rect2(top_left, bottom_right - top_left)
 	var shape = add_box(solid)
 	var slide = bounds.size.y * picture_scale * (-1.0 if lane_data["opens_up"] else 1.0)
-	return {"sprite": sprite, "lights": lights, "front": front, "shape": shape, "closed_y": sprite.position.y, "slide": slide, "solid": solid, "amount": 0.0, "target": 0.0}
+	return {"center_x": to_level(Vector2((frame_x.x + frame_x.y) / 2.0, 0)).x, "frame": Vector2(to_level(Vector2(frame_x.x, 0)).x, to_level(Vector2(frame_x.y, 0)).x),
+		"side": 0, "passed": false, "sprite": sprite, "lights": lights, "front": front, "shape": shape, "closed_y": sprite.position.y, "slide": slide, "solid": solid, "amount": 0.0, "target": 0.0}
 
 
 func add_box(rect: Rect2) -> CollisionShape2D:
@@ -205,6 +213,8 @@ func set_active(value: bool) -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
+	check_doors_passed()
+	try_pending_spawns()
 	phase_time += delta
 	match phase:
 		Phase.WAIT:
@@ -293,12 +303,15 @@ func check_hits(lane_data: Dictionary, direction: int) -> void:
 		var x = player.global_position.x
 		if feet > band_top and feet <= band_bottom and x + 9.0 >= train_left and x - 9.0 <= train_left + train_length:
 			hit_player(player, direction)
+	# Sweepers: only the ones she can see (the ones off screen get out of the way)
 	for sweeper in get_tree().get_nodes_in_group("sweepers"):
+		if not on_screen(sweeper.global_position + Vector2(0, -25)):
+			continue
 		var feet_y = sweeper.global_position.y
 		var sx = sweeper.global_position.x
 		if feet_y > band_top and feet_y <= band_bottom and sx >= train_left and sx <= train_left + train_length:
-			if sweeper.has_method("hit_by_train"):
-				sweeper.hit_by_train()
+			if sweeper.has_method("hit_by_train") and sweeper.hit_by_train():
+				maybe_drop_tank(sweeper.global_position)
 
 
 func hit_player(player: Node, direction: int) -> void:
@@ -335,3 +348,105 @@ func push_out(door: Dictionary) -> void:
 		player.global_position.x = solid.position.x - 10.0
 	else:
 		player.global_position.x = solid.end.x + 10.0
+
+
+# ---------- More Sweepers: going through a door wakes up another one in the stretch she reached ----------
+
+# Each door counts once: the first time she gets through it, on its own track
+func check_doors_passed() -> void:
+	var player = get_tree().get_first_node_in_group("player")
+	if player == null or player.get("is_dying") == true:
+		return
+	var x = player.global_position.x
+	var feet = player.get_feet_y()
+	for lane_index in doors.size():
+		var lane_data = LANES[lane_index]
+		var on_track = feet > to_level(Vector2(0, lane_data["top"] - 6.0)).y and feet <= to_level(Vector2(0, lane_data["bottom"] + 6.0)).y
+		for door in doors[lane_index]:
+			var side = -1 if x < door["center_x"] else 1
+			if door["side"] != 0 and side != door["side"] and on_track and not door["passed"]:
+				door["passed"] = true
+				queue_spawn(lane_index, x)
+			door["side"] = side
+
+
+# The stretch of track between the doors around x
+func queue_spawn(lane_index: int, x: float) -> void:
+	var left = origin.x
+	var right = origin.x + PICTURE_WIDTH * picture_scale
+	for door in doors[lane_index]:
+		var frame: Vector2 = door["frame"]
+		if frame.y <= x:
+			left = max(left, frame.y)
+		elif frame.x >= x:
+			right = min(right, frame.x)
+	pending_spawns.append([lane_index, left + 10.0, right - 10.0])
+
+
+# The design: one Sweeper per stretch of track (so she only ever sees one per track)
+func stretch_has_sweeper(lane_index: int, left: float, right: float) -> bool:
+	var feet_y = to_level(Vector2(0, LANE_FEET[lane_index])).y
+	for sweeper in get_tree().get_nodes_in_group("sweepers"):
+		var pos: Vector2 = sweeper.global_position
+		if pos.x >= left - 12.0 and pos.x <= right + 12.0 and abs(pos.y - feet_y) < 30.0:
+			return true
+	return false
+
+
+# It shows up out of sight: if the whole stretch is on screen, it waits until a part of it isn't
+func try_pending_spawns() -> void:
+	if pending_spawns.is_empty():
+		return
+	var camera = get_viewport().get_camera_2d()
+	if camera == null:
+		return
+	var half = get_viewport_rect().size / camera.zoom / 2.0
+	var center = camera.get_screen_center_position()
+	var player = get_tree().get_first_node_in_group("player")
+	for pending in pending_spawns.duplicate():
+		var lane_index: int = pending[0]
+		if stretch_has_sweeper(lane_index, pending[1], pending[2]):
+			pending_spawns.erase(pending)
+			continue
+		var feet_y = to_level(Vector2(0, LANE_FEET[lane_index])).y
+		var best_x = NAN
+		var best_distance = -1.0
+		var x: float = pending[1]
+		while x <= pending[2]:
+			var hidden = abs(x - center.x) > half.x + 24.0 or abs(feet_y - 30.0 - center.y) > half.y + 40.0
+			var distance = abs(x - player.global_position.x) if player else 0.0
+			if hidden and distance > best_distance:
+				best_distance = distance
+				best_x = x
+			x += 8.0
+		if is_nan(best_x):
+			continue
+		pending_spawns.erase(pending)
+		spawn_sweeper(Vector2(best_x, feet_y))
+
+
+func spawn_sweeper(at: Vector2) -> void:
+	var sweeper = SWEEPER_SCENE.instantiate()
+	sweeper.position = at
+	sweeper.patrol_distance = 20.0
+	sweeper.leash_distance = 60.0
+	sweeper.stay_on_level = true
+	get_parent().add_child(sweeper)
+
+
+# ---------- The fuel tank ----------
+
+func maybe_drop_tank(at: Vector2) -> void:
+	if tank_on_floor or Inventory.has(FuelTankPickup.ITEM_ID) or randf() >= tank_drop_chance:
+		return
+	tank_on_floor = true
+	FuelTankPickup.spawn(get_parent(), at)
+
+
+func on_screen(point: Vector2) -> bool:
+	var camera = get_viewport().get_camera_2d()
+	if camera == null:
+		return true
+	var half = get_viewport_rect().size / camera.zoom / 2.0
+	var center = camera.get_screen_center_position()
+	return abs(point.x - center.x) <= half.x and abs(point.y - center.y) <= half.y

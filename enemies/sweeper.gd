@@ -768,7 +768,7 @@ func hide_question() -> void:
 
 # Her hits don't hurt it: at most it flinches, and that wakes it up if it was patrolling.
 # A rat hitting it (attacker = the rat) starts a fight with that rat.
-# A W Corp train went over it (Mission 1 tunnel). It disappears under the train.
+# A W Corp train went over it (Mission 1 tunnel): it falls (death animation) behind the train.
 func hit_by_train() -> bool:
 	if is_dead:
 		return false
@@ -778,6 +778,8 @@ func hit_by_train() -> bool:
 	remove_from_group("noise_listeners")
 	visible = false
 	process_mode = Node.PROCESS_MODE_DISABLED     # out of the physics too: nothing can touch it now
+	# What's left of it: the death animation, behind the train
+	load("res://props/sweeper_corpse.gd").spawn(get_parent(), global_position, facing)
 	return true
 
 

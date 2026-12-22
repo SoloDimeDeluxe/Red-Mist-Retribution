@@ -12,7 +12,9 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Sprites y retratos de Gebura: Library of Ruina, Project Moon.
 - Ícono de Stagger: Limbus Company, Project Moon.
 - Evaluador de la Asociación Hana (retrato): Valentin Reyes.
-- Sweepers / Barrenderos (sprites): Valentin Reyes.
+- Sweepers / Barrenderos (sprites, incluida la animación de muerte): Valentin Reyes.
+- Regalo E.G.O. "Tanque de combustible" (sprite): arte de Limbus Company, Project Moon. Obtenido de Dante's Planner: https://dante-planner.com/ego-gift/9794
+- Túnel de W Corp (Misión 1, sección 3): fondo de Valentin Reyes; puertas reacomodadas y versión abierta/cerrada editadas para el juego.
 - Ratas callejeras (sprites): Valentin Reyes.
 - Cajas de madera (sprites y animación de rotura): Valentin Reyes.
 - Calles de la Misión 1 (fondos): Valentin Reyes.

@@ -35,7 +35,7 @@ const ROOMS = [
 		"spawn_x": 93.9, "exit": Vector2(985, 1045), "exit_y": 133.0, "floor_y": 440.0, "height": 480.0},
 	# Section 3 (Valentin's design): the W Corp tunnel. Two tracks with security doors, trains taking turns
 	# on them (see tunnel_trains.gd). She comes out of the tunnel on the left, up on the upper track; the exit is
-	# the tunnel going on at the right end of the lower walkway. No rats here: crates and 5 Sweepers.
+	# the tunnel going on at the right end of the lower walkway. No rats here: crates, and Sweepers that keep coming.
 	{"texture": preload("res://assets/backgrounds/m1_tunnel.png"), "world_bg": true, "width": 1119.8, "tunnel": true,
 		"spawn_x": 30.0, "spawn_y": 140.4, "exit": Vector2(1074, 1116), "exit_y": 321.4, "floor_y": 347.8, "height": 480.0},
 	# The alley with the footbridge: the exit is the alley going deep in the middle
@@ -87,9 +87,10 @@ var tunnels: Dictionary = {}         # room index -> its tunnel trains (section 
 func _ready() -> void:
 	GameSettings.ensure_loaded(get_tree())
 	build_overlay()
-	# Section 3: Sweepers in only some of the spots Valentin marked, different every time (3 up, 2 down)
-	keep_random(get_tree().get_nodes_in_group("tunnel_upper_spot"), 3)
-	keep_random(get_tree().get_nodes_in_group("tunnel_lower_spot"), 2)
+	# Section 3: one Sweeper up and one down, in one of the spots Valentin marked (different every time).
+	# More show up as she gets through the doors (tunnel_trains.gd)
+	keep_random(get_tree().get_nodes_in_group("tunnel_upper_spot"), 1)
+	keep_random(get_tree().get_nodes_in_group("tunnel_lower_spot"), 1)
 	place_player_in_room(clamp(checkpoint_room, 0, ROOMS.size() - 1))
 
 	rain_player = AudioStreamPlayer.new()
