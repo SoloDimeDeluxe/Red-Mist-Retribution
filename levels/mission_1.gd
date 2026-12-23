@@ -59,7 +59,9 @@ const ROOMS = [
 	# gate, a big horde of Sweepers shows up, and that's the end of the mission.
 	{"texture": preload("res://assets/backgrounds/m1_barrio.png"), "world_bg": true, "width": 1119.8,
 		"spawn_x": 40.0, "spawn_y": 420.0, "floor_y": 420.0, "height": 480.0, "spawns": {"fall": Vector2(60.0, -30.0)},
-		"fall_damage": 20, "limp": 0.4, "horde_x": 790.0},
+		# stampede_x: the stampede starts being heard (louder as she goes on). horde_x: the horde shows up,
+		# from the left, right as she reaches the neighbourhood's gate.
+		"fall_damage": 20, "limp": 0.4, "stampede_x": 200.0, "horde_x": 870.0},
 ]
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
@@ -109,7 +111,10 @@ var train_running: bool = false
 var tunnels: Dictionary = {}
 var base_move_speed: float = -1.0     # Kali's own walking speed (some streets slow her down)
 var hurt_on_landing: int = 0          # damage still to take when she lands from a fall
-var horde_started: bool = false         # room index -> its tunnel trains (section 3)
+var horde_started: bool = false
+var stampede: AudioStreamPlayer = null
+var horde: Array = []
+var horde_seen: bool = false         # room index -> its tunnel trains (section 3)
 
 @onready var player: CharacterBody2D = $Player
 
@@ -283,56 +288,69 @@ func update_landing_hurt() -> void:
 	create_tween().tween_property(player.sprite, "modulate", Color.WHITE, 0.4)
 
 
-# Section 5's ending: right as she reaches the neighbourhood, a horde of Sweepers comes for her
+# Section 5's ending. As she limps on, a stampede is heard behind her, louder and louder; right as she
+# reaches the neighbourhood's gate, the horde of Sweepers comes into sight from the left, running at her.
+# They never get to her: when they're about to, the mission ends.
 func update_horde() -> void:
 	var room: Dictionary = ROOMS[current_room]
-	if horde_started or finished or changing_room or not room.has("horde_x") or player.get("is_dying") == true:
+	if finished or changing_room or not room.has("horde_x") or player.get("is_dying") == true:
 		return
-	if player.global_position.x - room_start(current_room) < room["horde_x"]:
+	var x = player.global_position.x - room_start(current_room)
+	# The stampede (looping, louder the closer she gets to the gate), until the horde is seen
+	if stampede == null and x >= room["stampede_x"]:
+		stampede = AudioStreamPlayer.new()
+		stampede.stream = STAMPEDE.duplicate()
+		stampede.stream.loop = true
+		stampede.bus = "SFX"
+		add_child(stampede)
+		stampede.play()
+	if stampede and not horde_seen:
+		var progress = clamp((x - room["stampede_x"]) / (room["horde_x"] - room["stampede_x"]), 0.0, 1.0)
+		stampede.volume_db = lerp(-8.0, 6.0, progress)
+	# The horde: from off screen on the left
+	if not horde_started and x >= room["horde_x"]:
+		horde_started = true
+		player.story_safe = true
+		var sweeper_scene = load("res://enemies/sweeper.tscn")
+		var left_edge = screen_left_edge()
+		for i in 10:
+			var sweeper = sweeper_scene.instantiate()
+			var spawn_x = max(room_start(current_room) + 15.0, left_edge - 50.0 - i * 34.0 + randf_range(-8.0, 8.0))
+			sweeper.position = Vector2(spawn_x, room["floor_y"])
+			sweeper.patrol_distance = 0.0
+			sweeper.chase_speed = 200.0          # a horde in full run: much faster than her limping
+			sweeper.investigate_speed = 200.0
+			add_child(sweeper)
+			sweeper.hear_alarm(player.global_position)
+			horde.append(sweeper)
+	if not horde_started:
 		return
-	horde_started = true
-	finished = true
-	player.move_speed = 0.0
-	player.velocity.x = 0.0
-	player.invulnerable_timer = 999.0              # nothing can kill her now: it's the end
-	# First only the sound: something big is coming from behind her...
-	var stampede = AudioStreamPlayer.new()
-	stampede.stream = STAMPEDE
-	stampede.bus = "SFX"
-	stampede.volume_db = -3.0
-	add_child(stampede)
-	stampede.play()
-	await get_tree().create_timer(2.2).timeout
-	# ...then the horde, all of them from the left (off screen), running at her
-	var sweeper_scene = load("res://enemies/sweeper.tscn")
-	var floor_y: float = room["floor_y"]
-	var start = room_start(current_room)
-	var horde: Array = []
-	for i in 10:
-		var sweeper = sweeper_scene.instantiate()
-		sweeper.position = Vector2(start + 15.0 + i * 36.0 + randf_range(-8.0, 8.0), floor_y)
-		sweeper.patrol_distance = 0.0
-		add_child(sweeper)
-		sweeper.hear_alarm(player.global_position)
-		horde.append(sweeper)
-	# The sound stops the moment the first one comes into sight
+	# The sound cuts the moment the first one comes into sight
+	var left_edge = screen_left_edge()
+	var closest = INF
+	for sweeper in horde:
+		if not is_instance_valid(sweeper):
+			continue
+		if not horde_seen and sweeper.global_position.x > left_edge + 6.0:
+			horde_seen = true
+			if stampede:
+				stampede.stop()
+		closest = min(closest, abs(sweeper.global_position.x - player.global_position.x))
+	# About to catch her (or she made it to the end of the street): the end
+	if closest < 130.0 or x > room["width"] - 30.0:
+		finished = true
+		player.move_speed = 0.0
+		player.velocity.x = 0.0
+		if stampede:
+			stampede.stop()
+		finish_demo()
+
+
+func screen_left_edge() -> float:
 	var camera = get_viewport().get_camera_2d()
-	var left_edge = player.global_position.x - 330.0
-	if camera:
-		left_edge = camera.get_screen_center_position().x - get_viewport_rect().size.x / camera.zoom.x / 2.0
-	var waited = 0.0
-	while waited < 6.0:
-		var seen = false
-		for sweeper in horde:
-			if is_instance_valid(sweeper) and sweeper.global_position.x > left_edge + 6.0:
-				seen = true
-		if seen:
-			break
-		await get_tree().process_frame
-		waited += get_process_delta_time()
-	stampede.stop()
-	await get_tree().create_timer(1.6).timeout
-	finish_demo()
+	if camera == null:
+		return player.global_position.x - 330.0
+	return camera.get_screen_center_position().x - get_viewport_rect().size.x / camera.zoom.x / 2.0
 
 
 # Streets where the way on is a drop (falling into it takes her to the next street) or that have a deadly

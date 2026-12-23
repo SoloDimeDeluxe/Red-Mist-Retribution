@@ -27,6 +27,7 @@ signal died
 # Movement tuning (exported so they can be tweaked from the Inspector while testing)
 @export var move_speed: float = 140.0
 var is_limping: bool = false                          # hurt: walks with the limping animation (set by the level)
+var story_safe: bool = false                          # a scripted moment: nothing can hurt or kill her (no blinking either)
 @export var acceleration: float = 1200.0
 @export var friction: float = 1400.0
 
@@ -2953,6 +2954,8 @@ func update_defense(delta: float) -> void:
 # unblockable: projectiles and the like (no block, no parry)
 # damage_type: slash, pierce or blunt (picks the hit sound; later also Gebura's resistances)
 func take_hit(damage: int, from_direction: int, attacker: Node = null, guard_break: bool = false, unblockable: bool = false, damage_type: String = "slash") -> void:
+	if story_safe:
+		return
 	# The dash and Onrush dodge everything (and nothing hits during a clash)
 	# (the basic Onrush is not invulnerable)
 	if is_dashing:
@@ -3162,6 +3165,8 @@ func is_instakill_enemy(enemy: Node) -> bool:
 
 # A hit from an enemy way above her level: no HP math, she just goes down
 func die_from_instakill(from_direction: int, damage_type: String) -> void:
+	if story_safe:
+		return
 	hp = 0
 	play_hit_sound(0.85, damage_type)
 	flash_visual(Color(1.0, 0.3, 0.3))
@@ -3176,7 +3181,7 @@ func die_from_instakill(from_direction: int, damage_type: String) -> void:
 # Death: if a level listens to "died" (the horde arena) it handles the retry.
 # If not, the generic death: she falls, the screen goes black and the level starts again.
 func die() -> void:
-	if is_dying:
+	if is_dying or story_safe:
 		return
 	if died.get_connections().size() > 0:
 		died.emit()
