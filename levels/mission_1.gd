@@ -51,6 +51,7 @@ const ROOMS = [
 		"spawn_x": 30.0, "spawn_y": 322.5, "floor_y": 620.0, "height": 480.0,
 		"spawns": {"upper": Vector2(30.0, 138.0), "lower": Vector2(30.0, 322.5)},
 		"foreground": preload("res://assets/backgrounds/m1_city_edge_rails.png"),     # the terrace's railing and boxes
+		"drop_hint": Vector2(773.0, 384.0),        # chevrons over the gap: the way on is down
 		# The way on: dropping into the gap between the building and the wall on the right. Falling anywhere else: death.
 		"fall_exit": Rect2(684.0, 430.0, 178.5, 400.0), "death_zone": Rect2(-40.0, 430.0, 724.0, 400.0)},
 	# The alley with the footbridge: the exit is the alley going deep in the middle
@@ -64,6 +65,7 @@ const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
 const TunnelTrains = preload("res://levels/tunnel_trains.gd")
 const EdgeTrains = preload("res://levels/edge_trains.gd")
+const DropHint = preload("res://levels/drop_hint.gd")
 const ReadabilityMarks = preload("res://levels/readability_marks.gd")
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
@@ -410,6 +412,10 @@ func build_backgrounds() -> void:
 				add_child(tunnel)
 				tunnel.setup(picture.position, picture.scale.x)
 				tunnels[i] = tunnel
+			if room.has("drop_hint"):
+				var hint = DropHint.new()
+				hint.position = Vector2(room_start(i), 0.0) + room["drop_hint"]
+				add_child(hint)
 			if room.get("edge_trains", false):
 				var edge = EdgeTrains.new()
 				add_child(edge)
