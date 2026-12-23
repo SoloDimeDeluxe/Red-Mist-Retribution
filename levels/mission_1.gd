@@ -66,6 +66,11 @@ const TrainTrack = preload("res://levels/train_track.gd")
 const TunnelTrains = preload("res://levels/tunnel_trains.gd")
 const EdgeTrains = preload("res://levels/edge_trains.gd")
 const DropHint = preload("res://levels/drop_hint.gd")
+# Kali landing hurt after the fall into section 5:
+# "dying female" - AmeAngelofSin (freesound.org, CC BY 4.0), one groan cut from it
+const FALL_GROAN = preload("res://assets/audio/sfx/kali_fall_groan.ogg")
+# "Fall debris (crash)" - xkeril (freesound.org, CC0)
+const FALL_CRASH = preload("res://assets/audio/sfx/kali_fall_crash.ogg")
 const ReadabilityMarks = preload("res://levels/readability_marks.gd")
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
@@ -253,11 +258,23 @@ func update_exit(delta: float) -> void:
 	update_horde()
 
 
+func play_sound(stream: AudioStream, volume: float) -> void:
+	var sound = AudioStreamPlayer.new()
+	sound.stream = stream
+	sound.bus = "SFX"
+	sound.volume_db = volume
+	add_child(sound)
+	sound.play()
+	sound.finished.connect(sound.queue_free)
+
+
 func update_landing_hurt() -> void:
 	if hurt_on_landing <= 0 or not player.is_on_floor():
 		return
 	player.hp = max(1, player.hp - hurt_on_landing)
 	hurt_on_landing = 0
+	play_sound(FALL_CRASH, -4.0)
+	get_tree().create_timer(0.12).timeout.connect(play_sound.bind(FALL_GROAN, -2.0))
 	if player.has_method("shake_camera"):
 		player.shake_camera(4.0, 0.3)
 	player.sprite.modulate = Color(1.0, 0.45, 0.45)
