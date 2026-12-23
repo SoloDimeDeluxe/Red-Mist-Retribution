@@ -40,13 +40,15 @@ const ROOMS = [
 		"spawn_x": 30.0, "spawn_y": 140.4, "floor_y": 347.8, "height": 480.0,
 		# Two ways out, one per track: she comes out on that same track in the next street
 		"exits": [{"x": Vector2(1074, 1116), "y": 321.4, "to": "lower"}, {"x": Vector2(1072, 1116), "y": 140.4, "to": "upper"}]},
-	# Section 4 (Valentin's design): the tracks come out of the tunnel over the City. No Sweepers, but trains
-	# still come down the tracks (edge_trains.gd). The way on is down the gap on the right; the chasm on the
-	# left is death. She shows up on the track she left the tunnel by.
-	{"texture": preload("res://assets/backgrounds/m1_city_edge.png"), "world_bg": true, "width": 1119.8, "edge_trains": true,
+	# Section 4 (Valentin's design): the tracks come out of the tunnel over the City and curve up into the sky.
+	# No Sweepers, but trains still run on them (edge_trains.gd). The way on is jumping into the gap between
+	# the building and the wall on the right before the train catches her; any other fall is death.
+	# She shows up on the track she left the tunnel by.
+	{"texture": preload("res://assets/backgrounds/m1_city_edge.png"), "world_bg": true, "width": 1136.3, "edge_trains": true,
 		"spawn_x": 30.0, "spawn_y": 322.5, "floor_y": 620.0, "height": 480.0,
-		"spawns": {"upper": Vector2(30.0, 138.75), "lower": Vector2(30.0, 322.5)},
-		"fall_exit": Rect2(679.0, 450.0, 100.0, 300.0), "death_zone": Rect2(262.0, 440.0, 154.0, 300.0)},
+		"spawns": {"upper": Vector2(30.0, 138.0), "lower": Vector2(30.0, 322.5)},
+		# The way on: dropping into the gap between the building and the wall on the right. Falling anywhere else: death.
+		"fall_exit": Rect2(684.0, 430.0, 178.5, 400.0), "death_zone": Rect2(-40.0, 430.0, 724.0, 400.0)},
 	# The alley with the footbridge: the exit is the alley going deep in the middle
 	{"texture": preload("res://assets/backgrounds/m1_alley.png"), "spawn_x": 600.0, "exit": Vector2(280, 360),
 		"track": {"near": Vector2(0, 688), "far": Vector2(1344, 688), "height": 280.0, "speed": 2900.0}},
