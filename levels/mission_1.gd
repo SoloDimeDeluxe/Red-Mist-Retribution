@@ -71,6 +71,8 @@ const DropHint = preload("res://levels/drop_hint.gd")
 const FALL_GROAN = preload("res://assets/audio/sfx/kali_fall_groan.ogg")
 # "Fall debris (crash)" - xkeril (freesound.org, CC0)
 const FALL_CRASH = preload("res://assets/audio/sfx/kali_fall_crash.ogg")
+# "Stampede" - bevibeldesign (freesound.org, CC0): the horde coming, before it's seen
+const STAMPEDE = preload("res://assets/audio/sfx/horde_stampede.ogg")
 const ReadabilityMarks = preload("res://levels/readability_marks.gd")
 # "Sci-Fi Whoosh.wav" - sonicboom_sfx (freesound.org, CC BY 3.0)
 const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
@@ -293,19 +295,43 @@ func update_horde() -> void:
 	player.move_speed = 0.0
 	player.velocity.x = 0.0
 	player.invulnerable_timer = 999.0              # nothing can kill her now: it's the end
+	# First only the sound: something big is coming from behind her...
+	var stampede = AudioStreamPlayer.new()
+	stampede.stream = STAMPEDE
+	stampede.bus = "SFX"
+	stampede.volume_db = -3.0
+	add_child(stampede)
+	stampede.play()
+	await get_tree().create_timer(2.2).timeout
+	# ...then the horde, all of them from the left (off screen), running at her
 	var sweeper_scene = load("res://enemies/sweeper.tscn")
 	var floor_y: float = room["floor_y"]
 	var start = room_start(current_room)
-	# Most of them out of the neighbourhood's gate and from the right, a few cutting her off from behind
-	var spots = [930.0, 965.0, 1000.0, 1035.0, 1070.0, 1100.0, 1125.0, 560.0, 520.0, 480.0]
-	for i in spots.size():
-		await get_tree().create_timer(0.12).timeout
+	var horde: Array = []
+	for i in 10:
 		var sweeper = sweeper_scene.instantiate()
-		sweeper.position = Vector2(start + spots[i], floor_y)
+		sweeper.position = Vector2(start + 15.0 + i * 36.0 + randf_range(-8.0, 8.0), floor_y)
 		sweeper.patrol_distance = 0.0
 		add_child(sweeper)
 		sweeper.hear_alarm(player.global_position)
-	await get_tree().create_timer(1.4).timeout
+		horde.append(sweeper)
+	# The sound stops the moment the first one comes into sight
+	var camera = get_viewport().get_camera_2d()
+	var left_edge = player.global_position.x - 330.0
+	if camera:
+		left_edge = camera.get_screen_center_position().x - get_viewport_rect().size.x / camera.zoom.x / 2.0
+	var waited = 0.0
+	while waited < 6.0:
+		var seen = false
+		for sweeper in horde:
+			if is_instance_valid(sweeper) and sweeper.global_position.x > left_edge + 6.0:
+				seen = true
+		if seen:
+			break
+		await get_tree().process_frame
+		waited += get_process_delta_time()
+	stampede.stop()
+	await get_tree().create_timer(1.6).timeout
 	finish_demo()
 
 
