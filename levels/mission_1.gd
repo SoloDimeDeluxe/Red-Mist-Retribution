@@ -119,6 +119,7 @@ var train_player: AudioStreamPlayer
 var train_timer: float = 4.0
 var train_running: bool = false
 var tunnels: Dictionary = {}
+var rumble_timer: float = 0.0            # the stampede's shaking moves the camera this often
 var base_stagger_recovery = null         # whether her stagger bar drained by itself before a street locked it
 var base_has_dash = null                 # whether she could dash before a street took it away
 var base_move_speed: float = -1.0     # Kali's own walking speed (some streets slow her down)
@@ -333,8 +334,8 @@ func update_horde() -> void:
 		stampede.bus = "SFX"
 		add_child(stampede)
 		stampede.play()
+	var progress = clamp((x - room["stampede_x"]) / (room["horde_x"] - room["stampede_x"]), 0.0, 1.0)
 	if stampede and not horde_seen:
-		var progress = clamp((x - room["stampede_x"]) / (room["horde_x"] - room["stampede_x"]), 0.0, 1.0)
 		stampede.volume_db = lerp(-8.0, 6.0, progress)
 	# The horde: from off screen on the left
 	if not horde_started and x >= room["horde_x"]:
@@ -357,6 +358,8 @@ func update_horde() -> void:
 			sweeper.hear_alarm(player.global_position)
 			horde.append(sweeper)
 	if not horde_started:
+		if stampede:
+			rumble(lerp(0.4, 2.0, progress))       # the ground shakes more the closer they get
 		return
 	# The sound cuts the moment the first one comes into sight
 	var left_edge = screen_left_edge()
@@ -369,6 +372,8 @@ func update_horde() -> void:
 			if stampede:
 				stampede.stop()
 		closest = min(closest, abs(sweeper.global_position.x - player.global_position.x))
+	# Ten of them in full run: the shaking keeps growing as they close in
+	rumble(lerp(4.0, 2.0, clamp((closest - 130.0) / 500.0, 0.0, 1.0)))
 	# About to catch her (or she made it to the end of the street): the end
 	if closest < 130.0:
 		finished = true
@@ -376,6 +381,7 @@ func update_horde() -> void:
 		player.velocity.x = 0.0
 		if stampede:
 			stampede.stop()
+		player.camera.offset = Vector2.ZERO
 		finish_demo()
 
 
@@ -678,3 +684,12 @@ func finish_demo() -> void:
 	await card.finished
 	get_tree().change_scene_to_file(NEXT_SCENE)
 
+
+# The stampede shaking the street: small, constant jolts of the camera (scaled by the screen shake option)
+func rumble(strength: float) -> void:
+	rumble_timer -= get_process_delta_time()
+	if rumble_timer > 0.0:
+		return
+	rumble_timer = 0.05
+	strength *= GameSettings.screen_shake
+	player.camera.offset = Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0) * 0.7) * strength
