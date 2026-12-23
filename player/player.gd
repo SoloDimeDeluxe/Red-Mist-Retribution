@@ -261,6 +261,7 @@ const FIXER_ANIMS = {
 	"death": {"texture": preload("res://assets/sprites/kali_hd/kali_death.png"), "frames": 8},
 	"climb": {"texture": preload("res://assets/sprites/kali_hd/kali_climb.png"), "frames": 9},
 	"hide": {"texture": preload("res://assets/sprites/kali_hd/kali_hide.png"), "frames": 6},
+	"hurt_idle": {"texture": preload("res://assets/sprites/kali_hd/kali_hurt_idle.png"), "frames": 8},   # standing still, hurt: panting, holding her arm
 	"limp": {"texture": preload("res://assets/sprites/kali_hd/kali_limp.png"), "frames": 12},   # hurt, limping (Mission 1 end)
 }
 # "ladderclimb3.wav" - freesound.org/s/478053 (CC0): one hand/foot on a rung
@@ -3612,6 +3613,8 @@ func update_fixer_animation(delta: float) -> void:
 				show_fixer_frame("limp", int(t * 9.0) % 12)
 			elif idle_grace_timer > 0:
 				show_fixer_frame("run", int(t * 13.0) % 8)
+			elif is_limping:
+				show_fixer_frame("hurt_idle", int(t * 5.0) % 8)     # standing still but still hurt: panting
 			else:
 				show_fixer_frame("idle", int(t * 6.0) % 6)
 

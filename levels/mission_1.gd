@@ -65,7 +65,9 @@ const ROOMS = [
 		"no_dash": true,
 		# stampede_x: the stampede starts being heard (louder as she goes on). horde_x: the horde shows up,
 		# from the left, right as she reaches the neighbourhood's gate.
-		"fall_damage": 20, "limp": 0.4, "stampede_x": 200.0, "horde_x": 870.0, "end_x": 1035.0},   # end_x: the wall by the fence
+		"hp_after_fall": 20, "stagger_lock": 99.0, "untouchable": true, "limp": 0.25, "stampede_x": 200.0, "horde_x": 960.0},
+		# hp_after_fall: her HP drops to this when she lands (never raises it). stagger_lock: the bar stays there.
+		# untouchable: she can't die here (the horde only shows up as she reaches the fence, and fades to black)
 ]
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
@@ -116,6 +118,7 @@ var train_player: AudioStreamPlayer
 var train_timer: float = 4.0
 var train_running: bool = false
 var tunnels: Dictionary = {}
+var base_stagger_recovery = null         # whether her stagger bar drained by itself before a street locked it
 var base_has_dash = null                 # whether she could dash before a street took it away
 var base_move_speed: float = -1.0     # Kali's own walking speed (some streets slow her down)
 var hurt_on_landing: int = 0          # damage still to take when she lands from a fall
@@ -212,7 +215,11 @@ func place_player_in_room(index: int, arrival: String = "") -> void:
 		base_has_dash = player.has_dash
 	player.has_dash = base_has_dash and not ROOMS[index].get("no_dash", false)
 	# Falling in from the sky hurts a bit (when she lands)
-	hurt_on_landing = ROOMS[index].get("fall_damage", 0) if arrival == "fall" else 0
+	hurt_on_landing = 1 if arrival == "fall" and ROOMS[index].has("hp_after_fall") else 0
+	player.story_safe = ROOMS[index].get("untouchable", false)
+	if base_stagger_recovery == null:
+		base_stagger_recovery = player.stagger_passive_recovery
+	player.stagger_passive_recovery = base_stagger_recovery and not ROOMS[index].has("stagger_lock")
 	player.velocity = Vector2.ZERO
 	# Facing into the room
 	var width = room_width(index)
@@ -295,7 +302,7 @@ func play_sound(stream: AudioStream, volume: float) -> void:
 func update_landing_hurt() -> void:
 	if hurt_on_landing <= 0 or not player.is_on_floor():
 		return
-	player.hp = max(1, player.hp - hurt_on_landing)
+	player.hp = min(player.hp, ROOMS[current_room]["hp_after_fall"])   # left at 20 (if she had less, it stays)
 	hurt_on_landing = 0
 	play_sound(FALL_CRASH, -4.0)
 	get_tree().create_timer(0.12).timeout.connect(play_sound.bind(FALL_GROAN, -2.0))
@@ -310,6 +317,8 @@ func update_landing_hurt() -> void:
 # They never get to her: when they're about to, the mission ends.
 func update_horde() -> void:
 	var room: Dictionary = ROOMS[current_room]
+	if room.has("stagger_lock") and not changing_room:
+		player.stagger = room["stagger_lock"]          # nearly broken, the whole street
 	if finished or changing_room or not room.has("horde_x") or player.get("is_dying") == true:
 		return
 	var x = player.global_position.x - room_start(current_room)
@@ -354,7 +363,7 @@ func update_horde() -> void:
 				stampede.stop()
 		closest = min(closest, abs(sweeper.global_position.x - player.global_position.x))
 	# About to catch her (or she made it to the end of the street): the end
-	if closest < 130.0 or x > room.get("end_x", room["width"]) - 30.0:
+	if closest < 130.0:
 		finished = true
 		player.move_speed = 0.0
 		player.velocity.x = 0.0
