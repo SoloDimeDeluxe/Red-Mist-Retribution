@@ -382,46 +382,13 @@ size = Vector2(32.8, 26)
 size = Vector2(20.8, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R4Floor"]
-size = Vector2(680, 20)
+size = Vector2(1159.8, 20)
 
 [sub_resource type="RectangleShape2D" id="Shape_R4WallL"]
-size = Vector2(20, 740)
+size = Vector2(20, 820.0)
 
 [sub_resource type="RectangleShape2D" id="Shape_R4WallR"]
-size = Vector2(20, 740)
-
-[sub_resource type="RectangleShape2D" id="Shape_R4Plat0"]
-size = Vector2(60, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R4Plat1"]
-size = Vector2(70, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R4Plat2"]
-size = Vector2(70, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5Floor"]
-size = Vector2(680, 20)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5WallL"]
-size = Vector2(20, 740)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5WallR"]
-size = Vector2(20, 740)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5Plat0"]
-size = Vector2(70, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5Plat1"]
-size = Vector2(80, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5Plat2"]
-size = Vector2(70, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5Plat3"]
-size = Vector2(70, 10)
-
-[sub_resource type="RectangleShape2D" id="Shape_R5Crate0"]
-size = Vector2(30, 40)
+size = Vector2(20, 820.0)
 
 [node name="Mission1" type="Node2D"]
 script = ExtResource("1_script")
@@ -1656,194 +1623,22 @@ rotation = -0.7107
 shape = SubResource("Shape_R3Rope10")
 
 [node name="R4Floor" type="StaticBody2D" parent="Level"]
-position = Vector2(5120.0, 350)
+position = Vector2(5359.9, 430.0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R4Floor"]
 shape = SubResource("Shape_R4Floor")
 
-[node name="ColorRect" type="ColorRect" parent="Level/R4Floor"]
-offset_left = -340.0
-offset_top = -10.0
-offset_right = 340.0
-offset_bottom = 10.0
-mouse_filter = 2
-color = Color(0.06, 0.06, 0.07, 0.55)
-
 [node name="R4WallL" type="StaticBody2D" parent="Level"]
-position = Vector2(4790, 170.0)
+position = Vector2(4790, 210.0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R4WallL"]
 shape = SubResource("Shape_R4WallL")
 
 [node name="R4WallR" type="StaticBody2D" parent="Level"]
-position = Vector2(5450, 170.0)
+position = Vector2(5929.8, 210.0)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R4WallR"]
 shape = SubResource("Shape_R4WallR")
-
-[node name="R4Plat0" type="StaticBody2D" parent="Level"]
-position = Vector2(5375, 298)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R4Plat0"]
-shape = SubResource("Shape_R4Plat0")
-one_way_collision = true
-
-[node name="ColorRect" type="ColorRect" parent="Level/R4Plat0"]
-offset_left = -30.0
-offset_top = -5.0
-offset_right = 30.0
-offset_bottom = 5.0
-mouse_filter = 2
-color = Color(0.17, 0.16, 0.17, 1)
-
-[node name="R4Plat1" type="StaticBody2D" parent="Level"]
-position = Vector2(5290, 262)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R4Plat1"]
-shape = SubResource("Shape_R4Plat1")
-one_way_collision = true
-
-[node name="ColorRect" type="ColorRect" parent="Level/R4Plat1"]
-offset_left = -35.0
-offset_top = -5.0
-offset_right = 35.0
-offset_bottom = 5.0
-mouse_filter = 2
-color = Color(0.17, 0.16, 0.17, 1)
-
-[node name="R4Plat2" type="StaticBody2D" parent="Level"]
-position = Vector2(5210, 226)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R4Plat2"]
-shape = SubResource("Shape_R4Plat2")
-one_way_collision = true
-
-[node name="ColorRect" type="ColorRect" parent="Level/R4Plat2"]
-offset_left = -35.0
-offset_top = -5.0
-offset_right = 35.0
-offset_bottom = 5.0
-mouse_filter = 2
-color = Color(0.17, 0.16, 0.17, 1)
-
-[node name="Sweeper19" parent="." instance=ExtResource("3_sweeper")]
-position = Vector2(5230, 340)
-patrol_distance = 50.0
-
-[node name="R5Floor" type="StaticBody2D" parent="Level"]
-position = Vector2(6320.0, 350)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5Floor"]
-shape = SubResource("Shape_R5Floor")
-
-[node name="ColorRect" type="ColorRect" parent="Level/R5Floor"]
-offset_left = -340.0
-offset_top = -10.0
-offset_right = 340.0
-offset_bottom = 10.0
-mouse_filter = 2
-color = Color(0.06, 0.06, 0.07, 0.55)
-
-[node name="R5WallL" type="StaticBody2D" parent="Level"]
-position = Vector2(5990, 170.0)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5WallL"]
-shape = SubResource("Shape_R5WallL")
-
-[node name="R5WallR" type="StaticBody2D" parent="Level"]
-position = Vector2(6650, 170.0)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5WallR"]
-shape = SubResource("Shape_R5WallR")
-
-[node name="R5Plat0" type="StaticBody2D" parent="Level"]
-position = Vector2(6170, 262)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5Plat0"]
-shape = SubResource("Shape_R5Plat0")
-one_way_collision = true
-
-[node name="ColorRect" type="ColorRect" parent="Level/R5Plat0"]
-offset_left = -35.0
-offset_top = -5.0
-offset_right = 35.0
-offset_bottom = 5.0
-mouse_filter = 2
-color = Color(0.17, 0.16, 0.17, 1)
-
-[node name="R5Plat1" type="StaticBody2D" parent="Level"]
-position = Vector2(6260, 226)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5Plat1"]
-shape = SubResource("Shape_R5Plat1")
-one_way_collision = true
-
-[node name="ColorRect" type="ColorRect" parent="Level/R5Plat1"]
-offset_left = -40.0
-offset_top = -5.0
-offset_right = 40.0
-offset_bottom = 5.0
-mouse_filter = 2
-color = Color(0.17, 0.16, 0.17, 1)
-
-[node name="R5Plat2" type="StaticBody2D" parent="Level"]
-position = Vector2(6350, 226)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5Plat2"]
-shape = SubResource("Shape_R5Plat2")
-one_way_collision = true
-
-[node name="ColorRect" type="ColorRect" parent="Level/R5Plat2"]
-offset_left = -35.0
-offset_top = -5.0
-offset_right = 35.0
-offset_bottom = 5.0
-mouse_filter = 2
-color = Color(0.17, 0.16, 0.17, 1)
-
-[node name="R5Plat3" type="StaticBody2D" parent="Level"]
-position = Vector2(6440, 262)
-collision_layer = 2
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5Plat3"]
-shape = SubResource("Shape_R5Plat3")
-one_way_collision = true
-
-[node name="ColorRect" type="ColorRect" parent="Level/R5Plat3"]
-offset_left = -35.0
-offset_top = -5.0
-offset_right = 35.0
-offset_bottom = 5.0
-mouse_filter = 2
-color = Color(0.17, 0.16, 0.17, 1)
-
-[node name="R5Crate0" type="StaticBody2D" parent="Level"]
-position = Vector2(6100, 320.0)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R5Crate0"]
-shape = SubResource("Shape_R5Crate0")
-
-[node name="ColorRect" type="ColorRect" parent="Level/R5Crate0"]
-offset_left = -15.0
-offset_top = -20.0
-offset_right = 15.0
-offset_bottom = 20.0
-mouse_filter = 2
-color = Color(0.3, 0.25, 0.19, 1)
-
-[node name="Sweeper20" parent="." instance=ExtResource("3_sweeper")]
-position = Vector2(6250, 340)
-patrol_distance = 60.0
-
-[node name="Sweeper21" parent="." instance=ExtResource("3_sweeper")]
-position = Vector2(6410, 340)
-patrol_distance = 30.0
 
 [node name="Player" parent="." instance=ExtResource("2_player")]
 position = Vector2(450, 480)

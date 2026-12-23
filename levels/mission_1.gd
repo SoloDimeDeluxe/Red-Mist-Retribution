@@ -54,12 +54,12 @@ const ROOMS = [
 		"drop_hint": Vector2(773.0, 384.0),        # chevrons over the gap: the way on is down
 		# The way on: dropping into the gap between the building and the wall on the right. Falling anywhere else: death.
 		"fall_exit": Rect2(684.0, 430.0, 178.5, 400.0), "death_zone": Rect2(-40.0, 430.0, 724.0, 400.0)},
-	# The alley with the footbridge: the exit is the alley going deep in the middle
-	# Coming down the gap of section 4, she falls into this street from the sky, top right
-	{"texture": preload("res://assets/backgrounds/m1_alley.png"), "spawn_x": 600.0, "spawns": {"fall": Vector2(600.0, -30.0)}, "exit": Vector2(280, 360),
-		"track": {"near": Vector2(0, 688), "far": Vector2(1344, 688), "height": 280.0, "speed": 2900.0}},
-	# The residential building: its open door on the right is the way in
-	{"texture": preload("res://assets/backgrounds/m1_residential.png"), "spawn_x": 40.0, "exit": Vector2(492, 532), "goal": true},
+	# Section 5 (Valentin's design): the street before the neighbourhood. She falls in from the sky, top left,
+	# gets hurt in the fall and limps (walks slowly) the whole street. Right as she reaches the neighbourhood's
+	# gate, a big horde of Sweepers shows up, and that's the end of the mission.
+	{"texture": preload("res://assets/backgrounds/m1_barrio.png"), "world_bg": true, "width": 1119.8,
+		"spawn_x": 40.0, "spawn_y": 420.0, "floor_y": 420.0, "height": 480.0, "spawns": {"fall": Vector2(60.0, -30.0)},
+		"fall_damage": 20, "limp": 0.4, "horde_x": 790.0},
 ]
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
@@ -99,7 +99,10 @@ var train_light: ColorRect
 var train_player: AudioStreamPlayer
 var train_timer: float = 4.0
 var train_running: bool = false
-var tunnels: Dictionary = {}         # room index -> its tunnel trains (section 3)
+var tunnels: Dictionary = {}
+var base_move_speed: float = -1.0     # Kali's own walking speed (some streets slow her down)
+var hurt_on_landing: int = 0          # damage still to take when she lands from a fall
+var horde_started: bool = false         # room index -> its tunnel trains (section 3)
 
 @onready var player: CharacterBody2D = $Player
 
@@ -174,6 +177,13 @@ func place_player_in_room(index: int, arrival: String = "") -> void:
 		spawn_y = spawns[arrival].y
 	player.global_position = Vector2(start + spawn_x, 0.0)
 	player.set_feet_y(spawn_y - 2.0)
+	# Limping (section 5): slower for the whole street
+	if base_move_speed < 0.0:
+		base_move_speed = player.move_speed
+	player.move_speed = base_move_speed * ROOMS[index].get("limp", 1.0)
+	player.is_limping = ROOMS[index].has("limp")
+	# Falling in from the sky hurts a bit (when she lands)
+	hurt_on_landing = ROOMS[index].get("fall_damage", 0) if arrival == "fall" else 0
 	player.velocity = Vector2.ZERO
 	# Facing into the room
 	var width = room_width(index)
@@ -239,6 +249,47 @@ func update_exit(delta: float) -> void:
 		else:
 			go_to_room(current_room + 1, exit.get("to", ""))
 	update_falls()
+	update_landing_hurt()
+	update_horde()
+
+
+func update_landing_hurt() -> void:
+	if hurt_on_landing <= 0 or not player.is_on_floor():
+		return
+	player.hp = max(1, player.hp - hurt_on_landing)
+	hurt_on_landing = 0
+	if player.has_method("shake_camera"):
+		player.shake_camera(4.0, 0.3)
+	player.sprite.modulate = Color(1.0, 0.45, 0.45)
+	create_tween().tween_property(player.sprite, "modulate", Color.WHITE, 0.4)
+
+
+# Section 5's ending: right as she reaches the neighbourhood, a horde of Sweepers comes for her
+func update_horde() -> void:
+	var room: Dictionary = ROOMS[current_room]
+	if horde_started or finished or changing_room or not room.has("horde_x") or player.get("is_dying") == true:
+		return
+	if player.global_position.x - room_start(current_room) < room["horde_x"]:
+		return
+	horde_started = true
+	finished = true
+	player.move_speed = 0.0
+	player.velocity.x = 0.0
+	player.invulnerable_timer = 999.0              # nothing can kill her now: it's the end
+	var sweeper_scene = load("res://enemies/sweeper.tscn")
+	var floor_y: float = room["floor_y"]
+	var start = room_start(current_room)
+	# Most of them out of the neighbourhood's gate and from the right, a few cutting her off from behind
+	var spots = [930.0, 965.0, 1000.0, 1035.0, 1070.0, 1100.0, 1125.0, 560.0, 520.0, 480.0]
+	for i in spots.size():
+		await get_tree().create_timer(0.12).timeout
+		var sweeper = sweeper_scene.instantiate()
+		sweeper.position = Vector2(start + spots[i], floor_y)
+		sweeper.patrol_distance = 0.0
+		add_child(sweeper)
+		sweeper.hear_alarm(player.global_position)
+	await get_tree().create_timer(1.4).timeout
+	finish_demo()
 
 
 # Streets where the way on is a drop (falling into it takes her to the next street) or that have a deadly

@@ -26,6 +26,7 @@ signal died
 
 # Movement tuning (exported so they can be tweaked from the Inspector while testing)
 @export var move_speed: float = 140.0
+var is_limping: bool = false                          # hurt: walks with the limping animation (set by the level)
 @export var acceleration: float = 1200.0
 @export var friction: float = 1400.0
 
@@ -259,6 +260,7 @@ const FIXER_ANIMS = {
 	"death": {"texture": preload("res://assets/sprites/kali_hd/kali_death.png"), "frames": 8},
 	"climb": {"texture": preload("res://assets/sprites/kali_hd/kali_climb.png"), "frames": 9},
 	"hide": {"texture": preload("res://assets/sprites/kali_hd/kali_hide.png"), "frames": 6},
+	"limp": {"texture": preload("res://assets/sprites/kali_hd/kali_limp.png"), "frames": 12},   # hurt, limping (Mission 1 end)
 }
 # "ladderclimb3.wav" - freesound.org/s/478053 (CC0): one hand/foot on a rung
 const LADDER_STEP_SOUND = preload("res://assets/audio/sfx/ladder_climb.ogg")
@@ -3601,6 +3603,8 @@ func update_fixer_animation(delta: float) -> void:
 						show_fixer_frame("parry", 4 if fixer_after_timer > 0.08 else 5)
 					_:
 						show_fixer_frame("dash_move", 5 + min(int((0.14 - fixer_after_timer) * 21.0), 2))
+			elif idle_grace_timer > 0 and is_limping:
+				show_fixer_frame("limp", int(t * 9.0) % 12)
 			elif idle_grace_timer > 0:
 				show_fixer_frame("run", int(t * 13.0) % 8)
 			else:
