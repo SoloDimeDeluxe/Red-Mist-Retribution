@@ -26,6 +26,8 @@ signal died
 
 # Movement tuning (exported so they can be tweaked from the Inspector while testing)
 @export var move_speed: float = 140.0
+var frozen: bool = false                              # can't move at all, not even turn (set by the level)
+var walk_only: bool = false                           # too hurt to do anything but walk (set by the level)
 var is_limping: bool = false                          # hurt: walks with the limping animation (set by the level)
 var story_safe: bool = false                          # a scripted moment: nothing can hurt or kill her (no blinking either)
 @export var acceleration: float = 1200.0
@@ -496,7 +498,7 @@ func _physics_process(delta: float) -> void:
 	update_timers(delta)
 	update_defense(delta)
 
-	if is_staggered and has_dash and has_stagger_escape and Input.is_action_just_pressed("dash"):
+	if is_staggered and has_dash and has_stagger_escape and action_just_pressed("dash"):
 		try_stagger_escape()
 
 	if is_staggered or is_hurt or is_dying:
@@ -606,6 +608,8 @@ func handle_horizontal_movement(delta: float) -> void:
 		return
 
 	var input_direction = Input.get_axis("move_left", "move_right")
+	if frozen:
+		input_direction = 0.0          # stiff with fear: no moving, no turning
 
 	if input_direction != 0:
 		velocity.x = move_toward(velocity.x, input_direction * move_speed, acceleration * delta)
@@ -624,7 +628,7 @@ func handle_jump(delta: float) -> void:
 		coyote_timer -= delta
 
 	# Jump buffer: remember a jump press for a short moment
-	if Input.is_action_just_pressed("jump"):
+	if action_just_pressed("jump"):
 		jump_buffer_timer = jump_buffer_time
 	else:
 		jump_buffer_timer -= delta
@@ -634,7 +638,7 @@ func handle_jump(delta: float) -> void:
 		return
 
 	# Pressing down while standing on a one-way platform drops through it
-	if Input.is_action_just_pressed("move_down") and is_on_one_way_platform():
+	if action_just_pressed("move_down") and is_on_one_way_platform():
 		drop_through_platform()
 		coyote_timer = 0
 		return
@@ -934,18 +938,18 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func handle_ego_input() -> void:
-	if Input.is_action_just_pressed("manifest_ego"):
+	if action_just_pressed("manifest_ego"):
 		try_manifest_ego()
 
 	# Greater Split only exists while the E.G.O. is manifested
 	if not is_ego_active or is_attacking or not is_on_floor():
 		return
-	if Input.is_action_just_pressed("ego_vertical") and vertical_cooldown_timer <= 0 and has_frames("vertical"):
+	if action_just_pressed("ego_vertical") and vertical_cooldown_timer <= 0 and has_frames("vertical"):
 		vertical_cooldown_timer = greater_split_cooldown
 		combo_step = 0
 		start_attack(GREATER_SPLIT_VERTICAL)
 		velocity.x = facing_direction * GREATER_SPLIT_VERTICAL["lunge"]
-	elif Input.is_action_just_pressed("ego_horizontal") and horizontal_cooldown_timer <= 0 and has_frames("horizontal"):
+	elif action_just_pressed("ego_horizontal") and horizontal_cooldown_timer <= 0 and has_frames("horizontal"):
 		horizontal_cooldown_timer = greater_split_cooldown
 		combo_step = 0
 		start_attack(GREATER_SPLIT_HORIZONTAL)
@@ -954,7 +958,7 @@ func handle_ego_input() -> void:
 
 
 func handle_attack_input() -> void:
-	if not has_attack or is_focusing or not Input.is_action_just_pressed("attack"):
+	if not has_attack or is_focusing or not action_just_pressed("attack"):
 		return
 
 	if is_attacking:
@@ -966,8 +970,8 @@ func handle_attack_input() -> void:
 			attack_queued = true
 		return
 
-	var holding_up = Input.is_action_pressed("move_up")
-	var holding_down = Input.is_action_pressed("move_down")
+	var holding_up = action_held("move_up")
+	var holding_down = action_held("move_down")
 
 	# Down + attack in the air: diagonal plunge (always available, it's how you pogo)
 	if not is_on_floor() and holding_down and has_dive:
@@ -1223,7 +1227,7 @@ func update_timers(delta: float) -> void:
 
 
 func handle_dash_input() -> void:
-	if not has_dash or not Input.is_action_just_pressed("dash"):
+	if not has_dash or not action_just_pressed("dash"):
 		return
 	# No dash while attacking or focusing, during another dash, on cooldown, or twice in the air
 	if is_dashing or is_attacking or is_focusing or is_onrushing or dash_cooldown_timer > 0:
@@ -1253,7 +1257,7 @@ func start_dash() -> void:
 
 func update_dash(delta: float) -> void:
 	# Attack during the dash turns it into a Spear (if there are charges left)
-	if has_spear and Input.is_action_just_pressed("attack") and spear_charges > 0:
+	if has_spear and action_just_pressed("attack") and spear_charges > 0:
 		start_spear()
 		return
 
@@ -1924,7 +1928,7 @@ func find_hide_spot() -> Node2D:
 
 
 func try_start_hide() -> bool:
-	if not Input.is_action_just_pressed("move_down") or not is_on_floor():
+	if not action_just_pressed("move_down") or not is_on_floor():
 		return false
 	if is_attacking or is_dashing or is_onrushing or is_blocking or is_focusing or is_clashing or is_climbing:
 		return false
@@ -1946,9 +1950,9 @@ func update_hidden() -> void:
 	if hide_spot == null or not is_instance_valid(hide_spot):
 		stop_hide()
 		return
-	var leave = Input.get_axis("move_left", "move_right") != 0 or Input.is_action_just_pressed("jump") \
-		or Input.is_action_just_pressed("attack") or Input.is_action_just_pressed("move_up") \
-		or Input.is_action_just_pressed("dash")
+	var leave = Input.get_axis("move_left", "move_right") != 0 or action_just_pressed("jump") \
+		or action_just_pressed("attack") or action_just_pressed("move_up") \
+		or action_just_pressed("dash")
 	if leave:
 		stop_hide()
 
@@ -1981,8 +1985,8 @@ func find_ladder() -> Node2D:
 func try_start_climb() -> bool:
 	if is_attacking or is_dashing or is_onrushing or is_blocking or is_focusing or is_clashing:
 		return false
-	var wants_up = Input.is_action_pressed("move_up")
-	var wants_down = Input.is_action_pressed("move_down")
+	var wants_up = action_held("move_up")
+	var wants_down = action_held("move_down")
 	if not wants_up and not wants_down:
 		return false
 	var ladder = find_ladder()
@@ -2032,7 +2036,7 @@ func update_climb(delta: float) -> void:
 		return
 	set_collision_mask_value(2, false)
 	# Jump lets go of the ladder (with a direction, she jumps off to that side)
-	if Input.is_action_just_pressed("jump"):
+	if action_just_pressed("jump"):
 		stop_climb()
 		var side = Input.get_axis("move_left", "move_right")
 		if side != 0:
@@ -2070,7 +2074,7 @@ func drop_through_platform() -> void:
 # ---------- Focus Spirit ----------
 
 func handle_focus_input() -> void:
-	if not has_focus_spirit or not Input.is_action_just_pressed("focus_spirit"):
+	if not has_focus_spirit or not action_just_pressed("focus_spirit"):
 		return
 	if not is_on_floor() or is_attacking or is_focusing or focus_cooldown_timer > 0:
 		return
@@ -2367,7 +2371,7 @@ func sync_aura_sprite() -> void:
 # ---------- Onrush ----------
 
 func handle_onrush_input() -> void:
-	if not has_onrush or not Input.is_action_just_pressed("onrush"):
+	if not has_onrush or not action_just_pressed("onrush"):
 		return
 	if is_attacking or is_blocking or is_focusing or onrush_cooldown_timer > 0:
 		return
@@ -2904,10 +2908,10 @@ func handle_block_input() -> void:
 		return
 
 	# Hold block on the ground, when not in the middle of an attack
-	is_blocking = has_block and Input.is_action_pressed("block") and is_on_floor() and not is_attacking
+	is_blocking = has_block and action_held("block") and is_on_floor() and not is_attacking
 
 	# A fresh press opens the parry window (unless it was pressed too recently)
-	if is_blocking and Input.is_action_just_pressed("block") and parry_lockout_timer <= 0:
+	if is_blocking and action_just_pressed("block") and parry_lockout_timer <= 0:
 		parry_timer = parry_window
 		parry_lockout_timer = parry_window + parry_lockout
 
@@ -3394,7 +3398,7 @@ var idle_grace_timer: float = 0.0
 
 func update_visuals() -> void:
 	# Keep the run pose a little after letting go of the direction
-	if Input.get_axis("move_left", "move_right") != 0:
+	if Input.get_axis("move_left", "move_right") != 0 and not frozen:
 		idle_grace_timer = IDLE_GRACE_TIME
 	else:
 		idle_grace_timer = max(idle_grace_timer - get_physics_process_delta_time(), 0.0)
@@ -3715,3 +3719,12 @@ func count_frames(prefix: String) -> int:
 
 func has_frames(prefix: String) -> bool:
 	return count_frames(prefix) > 0
+
+
+# Every action but walking goes through these, so a level can leave her able to only walk
+func action_just_pressed(action: String) -> bool:
+	return not walk_only and Input.is_action_just_pressed(action)
+
+
+func action_held(action: String) -> bool:
+	return not walk_only and Input.is_action_pressed(action)

@@ -65,9 +65,10 @@ const ROOMS = [
 		"no_dash": true,
 		# stampede_x: the stampede starts being heard (louder as she goes on). horde_x: the horde shows up,
 		# from the left, right as she reaches the neighbourhood's gate.
-		"hp_after_fall": 20, "stagger_lock": 99.0, "untouchable": true, "limp": 0.25, "stampede_x": 200.0, "horde_x": 960.0},
+		"hp_after_fall": 20, "stagger_lock": 99.0, "untouchable": true, "walk_only": true, "limp": 0.25, "stampede_x": 200.0, "horde_x": 895.0},
 		# hp_after_fall: her HP drops to this when she lands (never raises it). stagger_lock: the bar stays there.
-		# untouchable: she can't die here (the horde only shows up as she reaches the fence, and fades to black)
+		# untouchable: she can't die here. horde_x: in front of the fence, as far as she gets: she freezes there,
+		# turns around to face the horde (which only shows up then) and waits until it fades to black
 ]
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
@@ -217,6 +218,8 @@ func place_player_in_room(index: int, arrival: String = "") -> void:
 	# Falling in from the sky hurts a bit (when she lands)
 	hurt_on_landing = 1 if arrival == "fall" and ROOMS[index].has("hp_after_fall") else 0
 	player.story_safe = ROOMS[index].get("untouchable", false)
+	player.walk_only = ROOMS[index].get("walk_only", false)     # too hurt: she can only walk
+	player.frozen = false
 	if base_stagger_recovery == null:
 		base_stagger_recovery = player.stagger_passive_recovery
 	player.stagger_passive_recovery = base_stagger_recovery and not ROOMS[index].has("stagger_lock")
@@ -337,6 +340,9 @@ func update_horde() -> void:
 	if not horde_started and x >= room["horde_x"]:
 		horde_started = true
 		player.story_safe = true
+		player.frozen = true
+		player.velocity.x = 0.0
+		player.facing_direction = -1        # turns around, towards where the stampede comes from
 		var sweeper_scene = load("res://enemies/sweeper.tscn")
 		var left_edge = screen_left_edge()
 		for i in 10:
@@ -670,3 +676,4 @@ func finish_demo() -> void:
 	card.parallel().tween_property(music_player, "volume_db", -60.0, 1.0)
 	await card.finished
 	get_tree().change_scene_to_file(NEXT_SCENE)
+
