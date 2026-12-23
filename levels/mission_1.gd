@@ -81,6 +81,9 @@ const TRAIN_SOUND = preload("res://assets/audio/sfx/w_train_whoosh.ogg")
 # Music: "Intervallo V-2 Boss Battle Theme 1" - Limbus Company OST, Project Moon
 const MUSIC = preload("res://assets/audio/music/intervallo_v2_limbus.ogg")
 @export var music_volume_db: float = -10.0
+# Testing: running this scene on its own from the editor (F6) starts in this street (0 = the first one,
+# 4 = the last one). -1 = always from the start. Only in the editor: an exported game ignores it.
+@export var test_start_room: int = 4
 @export var train_interval_min: float = 9.0
 @export var train_interval_max: float = 16.0
 
@@ -121,6 +124,9 @@ var horde_seen: bool = false         # room index -> its tunnel trains (section 
 
 func _ready() -> void:
 	GameSettings.ensure_loaded(get_tree())
+	# Launched straight from the editor (F6): this is the very first scene of the run
+	if OS.has_feature("editor") and Engine.get_frames_drawn() < 5 and test_start_room >= 0:
+		checkpoint_room = clamp(test_start_room, 0, ROOMS.size() - 1)
 	build_overlay()
 	# Section 3: one Sweeper up and one down, in one of the spots Valentin marked (different every time).
 	# More show up as she gets through the doors (tunnel_trains.gd)
