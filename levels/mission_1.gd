@@ -58,7 +58,9 @@ const ROOMS = [
 	# gets hurt in the fall and limps (walks slowly) the whole street. Right as she reaches the neighbourhood's
 	# gate, a big horde of Sweepers shows up, and that's the end of the mission.
 	{"texture": preload("res://assets/backgrounds/m1_barrio.png"), "world_bg": true, "width": 1119.8,
-		"spawn_x": 40.0, "spawn_y": 420.0, "floor_y": 420.0, "height": 480.0, "spawns": {"fall": Vector2(60.0, -30.0)},
+		# (she always drops in from the sky here, even when coming back after dying; she only gets hurt by the
+		# real fall from the previous street, or when testing this street with F6)
+		"spawn_x": 60.0, "spawn_y": -30.0, "floor_y": 420.0, "height": 480.0, "spawns": {"fall": Vector2(60.0, -30.0)},
 		# stampede_x: the stampede starts being heard (louder as she goes on). horde_x: the horde shows up,
 		# from the left, right as she reaches the neighbourhood's gate.
 		"fall_damage": 20, "limp": 0.4, "stampede_x": 200.0, "horde_x": 870.0},
@@ -125,8 +127,10 @@ var horde_seen: bool = false         # room index -> its tunnel trains (section 
 func _ready() -> void:
 	GameSettings.ensure_loaded(get_tree())
 	# Launched straight from the editor (F6): this is the very first scene of the run
+	var arrival = ""
 	if OS.has_feature("editor") and Engine.get_frames_drawn() < 5 and test_start_room >= 0:
 		checkpoint_room = clamp(test_start_room, 0, ROOMS.size() - 1)
+		arrival = "fall"          # as if she had just come down from the street before
 	build_overlay()
 	# Section 3: one Sweeper up and one down, in one of the spots Valentin marked (different every time).
 	# More show up as she gets through the doors (tunnel_trains.gd)
@@ -136,7 +140,7 @@ func _ready() -> void:
 	var marks = ReadabilityMarks.new()
 	add_child(marks)
 	marks.build($Level)
-	place_player_in_room(clamp(checkpoint_room, 0, ROOMS.size() - 1))
+	place_player_in_room(clamp(checkpoint_room, 0, ROOMS.size() - 1), arrival)
 
 	rain_player = AudioStreamPlayer.new()
 	var stream = RAIN.duplicate()
