@@ -17,21 +17,20 @@ const HIT_SOUNDS = [
 	preload("res://assets/audio/sfx/train_hit_3.ogg"), preload("res://assets/audio/sfx/train_hit_4.ogg"),
 	preload("res://assets/audio/sfx/train_hit_5.ogg")]
 
-# path: the route the train takes, left to right, as Valentin drew it (yellow lines). Past its last point
-# it keeps going the same way until it's out of sight (up into the sky).
+# path: the route the train takes, left to right, following Valentin's yellow lines but with only a few
+# points; it's smoothed into a curve when the street is built, so the train moves naturally.
+# Past its last point it keeps going the same way until it's out of sight (up into the sky).
 # walk: the line she walks on along that track (to know if she's on it when the train goes by).
 # height: how tall the train is drawn (picture px).
 const LANES = [
 	{"height": 62.0,
-		"path": [Vector2(0, 180), Vector2(442, 181), Vector2(482, 176), Vector2(522, 174), Vector2(543, 166),
-			Vector2(603, 142), Vector2(663, 113), Vector2(703, 85), Vector2(743, 52), Vector2(784, 14), Vector2(800, 0)],
+		"path": [Vector2(0, 181), Vector2(450, 181), Vector2(540, 168), Vector2(640, 126), Vector2(720, 72),
+			Vector2(790, 8), Vector2(830, -60)],
 		"walk": [Vector2(0, 184), Vector2(480, 183), Vector2(520, 170), Vector2(576, 148),
 			Vector2(626, 128), Vector2(682, 100), Vector2(732, 70), Vector2(758, 58)]},
 	{"height": 78.0,
-		"path": [Vector2(0, 463), Vector2(502, 463), Vector2(522, 460), Vector2(583, 441), Vector2(623, 428),
-			Vector2(643, 416), Vector2(703, 377), Vector2(723, 365), Vector2(743, 346), Vector2(784, 313),
-			Vector2(804, 288), Vector2(844, 237), Vector2(864, 215), Vector2(884, 171), Vector2(904, 122),
-			Vector2(907, 100), Vector2(908, 0)],
+		"path": [Vector2(0, 463), Vector2(500, 463), Vector2(620, 429), Vector2(720, 366), Vector2(800, 292),
+			Vector2(860, 218), Vector2(895, 145), Vector2(908, 60), Vector2(910, -100)],
 		"walk": [Vector2(0, 430), Vector2(420, 428), Vector2(545, 422), Vector2(607, 405),
 			Vector2(670, 377), Vector2(720, 346), Vector2(770, 302), Vector2(820, 246), Vector2(857, 202),
 			Vector2(882, 159), Vector2(904, 121), Vector2(925, 103)]},
@@ -81,6 +80,7 @@ func setup(start: Vector2, scale_factor: float) -> void:
 		points.append(to_level(drawn[0]) + Vector2(-2000, 0))
 		for point in drawn:
 			points.append(to_level(point))
+		points = smooth(points)
 		# ...and goes on the way the end of the track points, out into the sky
 		var last = points[points.size() - 1]
 		var direction = (last - points[points.size() - 2]).normalized()
@@ -118,6 +118,21 @@ func setup(start: Vector2, scale_factor: float) -> void:
 	alarm_player = make_player(ALARM_SOUND, -8.0)
 	train_player = make_player(TRAIN_SOUND, -2.0)
 	hit_sound_player = make_player(null, 0.0)
+
+
+# Chaikin corner cutting: every pass replaces each corner with two points, so a handful of points turns
+# into a smooth curve (the first and last points stay where they are)
+func smooth(points: PackedVector2Array, passes: int = 4) -> PackedVector2Array:
+	for _pass in passes:
+		var result = PackedVector2Array([points[0]])
+		for i in range(points.size() - 1):
+			var a = points[i]
+			var b = points[i + 1]
+			result.append(a.lerp(b, 0.25))
+			result.append(a.lerp(b, 0.75))
+		result.append(points[points.size() - 1])
+		points = result
+	return points
 
 
 func make_player(stream: AudioStream, volume: float) -> AudioStreamPlayer:
@@ -172,7 +187,8 @@ func start_train() -> void:
 	phase_time = 0.0
 	train_height = LANES[lane]["height"] * picture_scale
 	train_length = TRAIN_TEXTURE.get_width() * train_height / float(TRAIN_TEXTURE.get_height())
-	head = path_lengths[lane][1] - 40.0          # its front just short of the left edge of the street
+	# Its front just short of the left edge of the street
+	head = closest_on(lane, to_level(LANES[lane]["path"][0]))[0] - 40.0
 	trains[lane].visible = true
 	trains[lane].queue_redraw()
 	train_player.play()
