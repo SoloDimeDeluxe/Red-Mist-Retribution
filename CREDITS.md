@@ -52,6 +52,7 @@ Fangame no oficial y gratuito de Project Moon. Free, unofficial Project Moon fan
 - Golpe de llave inglesa de las ratas callejeras: "Single Iron hit hard" - Mrthenoronha, freesound.org/people/MrTheNoronha/sounds/371922/ (CC BY-NC 4.0: solo uso no comercial).
 - "¿Eh?" de las ratas callejeras: "HUH 003" - frenkfurth, freesound.org/people/frenkfurth/sounds/650917/ (CC0), cortado en 15 tomas.
 - Subir escaleras: "ladderclimb3.wav" - freesound.org/s/478053 (CC0; el autor borró su cuenta).
+- Recoger Ahn: "Coin_C_07.wav" - cabled_mess, freesound.org/s/350875 (CC0).
 - Puertas del túnel al abrirse: "hotel_room_door_opening.wav" - joedeshon, freesound.org/s/118233 (CC BY 4.0).
 - Atropellos del tren: "Body Hit On Metal Fence 1" y "2" - Gammelsmurfen778, freesound.org/s/474007 y /474008 (CC0), recortados en golpes sueltos.
 - Alarma del túnel: generada para el juego.

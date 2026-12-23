@@ -4,8 +4,8 @@ extends Node2D
 # flies to Gebura on its own (no need to chase it). Touching her adds it to Inventory.ahn.
 # Look: the Ahn coin designed by Valentin (the eye of the Head, and the QR it reads every transaction with).
 
-# Coin pick-up: generated for the game
-const CLINK = preload("res://assets/audio/sfx/ahn_clink.ogg")
+# "Coin_C_07.wav" - cabled_mess (freesound.org, CC0)
+const CLINK = preload("res://assets/audio/sfx/ahn_pickup.ogg")
 const COIN_VALUE = 5
 const TEXTURE = preload("res://assets/sprites/items/ahn_coin.png")
 
