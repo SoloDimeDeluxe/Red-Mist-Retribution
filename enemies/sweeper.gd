@@ -43,6 +43,7 @@ signal player_spotted
 @export var lose_distance: float = 420.0            # once it has seen her, it only loses her this far away...
 @export var lose_time: float = 0.8                  # ...or hidden in a crate this long (then it goes where she was heading)
 @export var track_distance: float = 110.0           # how far it keeps going the way she was running
+@export var no_marks: bool = false                # never shows the "!" or the "?" (e.g. a horde that already knows where she is)
 @export var alert_time: float = 0.65                # frozen with the "!" before the chase starts
 @export var alarm_radius: float = 340.0             # other Sweepers this close join the hunt when one spots her
 @export var leash_distance: float = 0.0             # > 0: guards its post, never strays further than this from where it starts
@@ -708,6 +709,8 @@ func build_alert_label() -> void:
 
 
 func show_alert(with_sound: bool = true) -> void:
+	if no_marks:
+		return
 	alert_label.visible = true
 	alert_label.modulate.a = 1.0
 	alert_label.scale = Vector2(0.2, 0.2)
@@ -757,6 +760,8 @@ func build_question_label() -> void:
 
 
 func show_question() -> void:
+	if no_marks:
+		return
 	question_label.visible = true
 	question_label.modulate.a = 1.0
 

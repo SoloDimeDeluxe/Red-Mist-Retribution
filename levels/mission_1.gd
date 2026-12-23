@@ -352,6 +352,7 @@ func update_horde() -> void:
 			sweeper.patrol_distance = 0.0
 			sweeper.chase_speed = 200.0          # a horde in full run: much faster than her limping
 			sweeper.investigate_speed = 200.0
+			sweeper.no_marks = true              # they already know she's there: no "!" or "?"
 			add_child(sweeper)
 			sweeper.hear_alarm(player.global_position)
 			horde.append(sweeper)
