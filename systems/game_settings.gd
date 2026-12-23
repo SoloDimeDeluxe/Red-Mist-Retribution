@@ -324,6 +324,7 @@ const TEXTS = {
 	"CREDITS_ART_CRATES": ["Cajas de madera: Valentin Reyes", "Wooden crates: Valentin Reyes"],
 	"CREDITS_ART_VAGRANT": ["Ratas callejeras: Valentin Reyes", "Back Alley Rats: Valentin Reyes"],
 	"CREDITS_ART_SWEEPER": ["Sweepers (Barrenderos): Valentin Reyes", "Sweepers: Valentin Reyes"],
+	"CREDITS_ART_AHN": ["Moneda de Ahn: Valentin Reyes", "Ahn coin: Valentin Reyes"],
 	"CREDITS_ART_FUEL_TANK": ["Regalo E.G.O. Tanque de combustible: arte de Limbus Company (Project Moon), obtenido de Dante's Planner (dante-planner.com)", "Fuel Tank E.G.O. Gift: Limbus Company art (Project Moon), taken from Dante's Planner (dante-planner.com)"],
 	"CREDITS_MUSIC": ["Música", "Music"],
 	"CREDITS_SFX": ["Efectos de sonido", "Sound effects"],

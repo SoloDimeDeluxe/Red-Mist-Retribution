@@ -24,6 +24,8 @@ var spear_pips: Array = []
 var spear_recharge_label: Label
 var abilities_label: Label
 var ahn_label: Label
+var ahn_icon: TextureRect
+const AHN_TEXTURE = preload("res://assets/sprites/items/ahn_coin.png")
 var shown_ahn: int = -1
 
 const EMOTION_COLOR = Color(0.75, 0.05, 0.1)
@@ -72,6 +74,16 @@ func _ready() -> void:
 	ahn_label.add_theme_font_size_override("font_size", 11)
 	ahn_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
 	ahn_label.visible = false
+	# The coin itself, before the number
+	ahn_icon = TextureRect.new()
+	ahn_icon.texture = AHN_TEXTURE
+	ahn_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ahn_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ahn_icon.size = Vector2(13, 13)
+	ahn_icon.position = ahn_label.position + Vector2(-16.0, 1.0)
+	ahn_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	ahn_icon.visible = false
+	root.add_child(ahn_icon)
 
 
 func make_label(parent: Control, text: String, label_position: Vector2) -> Label:
@@ -148,6 +160,7 @@ func update_ahn() -> void:
 	var gained = shown_ahn >= 0 and Inventory.ahn > shown_ahn
 	shown_ahn = Inventory.ahn
 	ahn_label.visible = shown_ahn > 0
+	ahn_icon.visible = shown_ahn > 0
 	ahn_label.text = "Ahn: %d" % shown_ahn
 	if gained:
 		# Little pop when it goes up

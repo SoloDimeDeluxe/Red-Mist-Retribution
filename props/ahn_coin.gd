@@ -2,11 +2,12 @@ extends Node2D
 
 # A bit of Ahn dropped by a rat or a broken crate. It pops out, falls for a moment and then
 # flies to Gebura on its own (no need to chase it). Touching her adds it to Inventory.ahn.
-# Placeholder look: a small gold coin drawn in code.
+# Look: the Ahn coin designed by Valentin (the eye of the Head, and the QR it reads every transaction with).
 
 # Coin pick-up: generated for the game
 const CLINK = preload("res://assets/audio/sfx/ahn_clink.ogg")
 const COIN_VALUE = 5
+const TEXTURE = preload("res://assets/sprites/items/ahn_coin.png")
 
 @export var placed: bool = false     # placed in the level: floats in place until she touches it
 var value: int = COIN_VALUE
@@ -72,6 +73,5 @@ func _draw() -> void:
 	var squash = abs(cos(age * (4.0 if placed else 9.0))) * 0.7 + 0.3
 	var bob = Vector2(0, sin(age * 3.0) * 2.0) if placed else Vector2.ZERO
 	draw_set_transform(bob, 0.0, Vector2(squash, 1.0))
-	var radius = 4.5 if placed else 3.0
-	draw_circle(Vector2.ZERO, radius, Color(0.95, 0.75, 0.25))
-	draw_circle(Vector2.ZERO, radius * 0.55, Color(1.0, 0.92, 0.55))
+	var radius = 6.0 if placed else 4.5
+	draw_texture_rect(TEXTURE, Rect2(-radius, -radius, radius * 2.0, radius * 2.0), false)
