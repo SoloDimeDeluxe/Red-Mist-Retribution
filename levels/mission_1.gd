@@ -60,10 +60,12 @@ const ROOMS = [
 	{"texture": preload("res://assets/backgrounds/m1_barrio.png"), "world_bg": true, "width": 1119.8,
 		# (she always drops in from the sky here, even when coming back after dying; she only gets hurt by the
 		# real fall from the previous street, or when testing this street with F6)
-		"spawn_x": 60.0, "spawn_y": -30.0, "floor_y": 420.0, "height": 480.0, "spawns": {"fall": Vector2(60.0, -30.0)},
+		"spawn_x": 105.0, "spawn_y": -30.0, "floor_y": 420.0, "height": 480.0, "spawns": {"fall": Vector2(105.0, -30.0)},
+		"foreground": preload("res://assets/backgrounds/m1_barrio_front.png"),     # the green bin, in front of her
+		"no_dash": true,
 		# stampede_x: the stampede starts being heard (louder as she goes on). horde_x: the horde shows up,
 		# from the left, right as she reaches the neighbourhood's gate.
-		"fall_damage": 20, "limp": 0.4, "stampede_x": 200.0, "horde_x": 870.0},
+		"fall_damage": 20, "limp": 0.4, "stampede_x": 200.0, "horde_x": 870.0, "end_x": 1035.0},   # end_x: the wall by the fence
 ]
 const TRAIN_TEXTURE = preload("res://assets/sprites/w_train.png")
 const TrainTrack = preload("res://levels/train_track.gd")
@@ -114,6 +116,7 @@ var train_player: AudioStreamPlayer
 var train_timer: float = 4.0
 var train_running: bool = false
 var tunnels: Dictionary = {}
+var base_has_dash = null                 # whether she could dash before a street took it away
 var base_move_speed: float = -1.0     # Kali's own walking speed (some streets slow her down)
 var hurt_on_landing: int = 0          # damage still to take when she lands from a fall
 var horde_started: bool = false
@@ -204,6 +207,10 @@ func place_player_in_room(index: int, arrival: String = "") -> void:
 		base_move_speed = player.move_speed
 	player.move_speed = base_move_speed * ROOMS[index].get("limp", 1.0)
 	player.is_limping = ROOMS[index].has("limp")
+	# Too hurt to dash (section 5)
+	if base_has_dash == null:
+		base_has_dash = player.has_dash
+	player.has_dash = base_has_dash and not ROOMS[index].get("no_dash", false)
 	# Falling in from the sky hurts a bit (when she lands)
 	hurt_on_landing = ROOMS[index].get("fall_damage", 0) if arrival == "fall" else 0
 	player.velocity = Vector2.ZERO
@@ -347,7 +354,7 @@ func update_horde() -> void:
 				stampede.stop()
 		closest = min(closest, abs(sweeper.global_position.x - player.global_position.x))
 	# About to catch her (or she made it to the end of the street): the end
-	if closest < 130.0 or x > room["width"] - 30.0:
+	if closest < 130.0 or x > room.get("end_x", room["width"]) - 30.0:
 		finished = true
 		player.move_speed = 0.0
 		player.velocity.x = 0.0
