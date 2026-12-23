@@ -349,37 +349,37 @@ size = Vector2(43.7, 8)
 size = Vector2(21.5, 8)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope0"]
-size = Vector2(315.0, 8)
+size = Vector2(315.0, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope1"]
-size = Vector2(93.9, 8)
+size = Vector2(93.9, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope2"]
-size = Vector2(48.1, 8)
+size = Vector2(48.1, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope3"]
-size = Vector2(51.8, 8)
+size = Vector2(51.8, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope4"]
-size = Vector2(44.1, 8)
+size = Vector2(44.1, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope5"]
-size = Vector2(50.0, 8)
+size = Vector2(50.0, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope6"]
-size = Vector2(56.3, 8)
+size = Vector2(56.3, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope7"]
-size = Vector2(43.1, 8)
+size = Vector2(43.1, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope8"]
-size = Vector2(37.3, 8)
+size = Vector2(37.3, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope9"]
-size = Vector2(32.8, 8)
+size = Vector2(32.8, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R3Rope10"]
-size = Vector2(20.8, 8)
+size = Vector2(20.8, 26)
 
 [sub_resource type="RectangleShape2D" id="Shape_R4Floor"]
 size = Vector2(680, 20)
@@ -1579,77 +1579,77 @@ shape = SubResource("Shape_R3Ramp6")
 one_way_collision = true
 
 [node name="R3Rope0" type="StaticBody2D" parent="Level"]
-position = Vector2(3757.52, 325.75)
+position = Vector2(3757.56, 334.75)
 rotation = -0.0048
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope0"]
 shape = SubResource("Shape_R3Rope0")
 
 [node name="R3Rope1" type="StaticBody2D" parent="Level"]
-position = Vector2(3962.09, 323.15)
+position = Vector2(3962.52, 332.14)
 rotation = -0.0479
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope1"]
 shape = SubResource("Shape_R3Rope1")
 
 [node name="R3Rope2" type="StaticBody2D" parent="Level"]
-position = Vector2(4033.06, 316.51)
+position = Vector2(4035.43, 325.19)
 rotation = -0.2672
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope2"]
 shape = SubResource("Shape_R3Rope2")
 
 [node name="R3Rope3" type="StaticBody2D" parent="Level"]
-position = Vector2(4080.47, 300.96)
+position = Vector2(4084.13, 309.18)
 rotation = -0.4178
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope3"]
 shape = SubResource("Shape_R3Rope3")
 
 [node name="R3Rope4" type="StaticBody2D" parent="Level"]
-position = Vector2(4123.36, 280.15)
+position = Vector2(4128.11, 287.79)
 rotation = -0.556
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope4"]
 shape = SubResource("Shape_R3Rope4")
 
 [node name="R3Rope5" type="StaticBody2D" parent="Level"]
-position = Vector2(4161.39, 253.9)
+position = Vector2(4167.34, 260.66)
 rotation = -0.7217
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope5"]
 shape = SubResource("Shape_R3Rope5")
 
 [node name="R3Rope6" type="StaticBody2D" parent="Level"]
-position = Vector2(4199.23, 218.26)
+position = Vector2(4205.95, 224.26)
 rotation = -0.8419
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope6"]
 shape = SubResource("Shape_R3Rope6")
 
 [node name="R3Rope7" type="StaticBody2D" parent="Level"]
-position = Vector2(4231.96, 181.28)
+position = Vector2(4238.84, 187.08)
 rotation = -0.8707
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope7"]
 shape = SubResource("Shape_R3Rope7")
 
 [node name="R3Rope8" type="StaticBody2D" parent="Level"]
-position = Vector2(4255.61, 152.85)
+position = Vector2(4263.4, 157.36)
 rotation = -1.046
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope8"]
 shape = SubResource("Shape_R3Rope8")
 
 [node name="R3Rope9" type="StaticBody2D" parent="Level"]
-position = Vector2(4273.21, 122.51)
+position = Vector2(4280.99, 127.03)
 rotation = -1.0445
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope9"]
 shape = SubResource("Shape_R3Rope9")
 
 [node name="R3Rope10" type="StaticBody2D" parent="Level"]
-position = Vector2(4288.51, 94.73)
+position = Vector2(4294.38, 101.55)
 rotation = -0.7107
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level/R3Rope10"]

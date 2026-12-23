@@ -39,7 +39,10 @@ const ROOMS = [
 	{"texture": preload("res://assets/backgrounds/m1_tunnel.png"), "world_bg": true, "width": 1119.8, "tunnel": true,
 		"spawn_x": 30.0, "spawn_y": 140.4, "floor_y": 347.8, "height": 480.0,
 		# Two ways out, one per track: she comes out on that same track in the next street
-		"exits": [{"x": Vector2(1074, 1116), "y": 321.4, "to": "lower"}, {"x": Vector2(1072, 1116), "y": 140.4, "to": "upper"}]},
+		# (from right after the last door's frame to the end of the street; the lower track has two heights:
+		# the walkway and the rails under it)
+		"exits": [{"x": Vector2(1060, 1120), "y": 321.4, "to": "lower"}, {"x": Vector2(1060, 1120), "y": 347.8, "to": "lower"},
+			{"x": Vector2(1060, 1120), "y": 140.4, "to": "upper"}]},
 	# Section 4 (Valentin's design): the tracks come out of the tunnel over the City and curve up into the sky.
 	# No Sweepers, but trains still run on them (edge_trains.gd). The way on is jumping into the gap between
 	# the building and the wall on the right before the train catches her; any other fall is death.

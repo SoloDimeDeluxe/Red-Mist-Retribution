@@ -202,10 +202,10 @@ func make_door(panel: Array, frame_x: Vector2, lane_data: Dictionary) -> Diction
 	# The frame's roof: always solid (she can stand on top of a door)
 	add_box(Rect2(to_level(Vector2(frame_x.x, lane_data["door_top"])), Vector2(frame_x.y - frame_x.x, 6.0) * picture_scale))
 	# The panel: solid while shut, from the roof down to the track
-	# A bit wider than the drawn panel: Kali's sprite (coat, arm) sticks out past her body, and without this
-	# margin she'd stop half inside the door
-	var top_left = to_level(Vector2(low.x - 2.0, lane_data["door_top"] + 6.0)) - Vector2(PANEL_MARGIN, 0)
-	var bottom_right = to_level(Vector2(high.x + 2.0, lane_data["door_bottom"])) + Vector2(PANEL_MARGIN, 0)
+	# The whole door is solid while shut (frame included, the doors are drawn in perspective), plus a margin:
+	# Kali's sprite (coat, arm) sticks out past her body, and without it she'd stop half inside the door
+	var top_left = to_level(Vector2(min(low.x, frame_x.x), lane_data["door_top"] + 6.0)) - Vector2(PANEL_MARGIN, 0)
+	var bottom_right = to_level(Vector2(max(high.x, frame_x.y), lane_data["door_bottom"])) + Vector2(PANEL_MARGIN, 0)
 	var solid = Rect2(top_left, bottom_right - top_left)
 	var shape = add_box(solid)
 	var slide = bounds.size.y * picture_scale * (-1.0 if lane_data["opens_up"] else 1.0)
