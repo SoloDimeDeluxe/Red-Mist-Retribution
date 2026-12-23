@@ -50,10 +50,12 @@ const ROOMS = [
 	{"texture": preload("res://assets/backgrounds/m1_city_edge.png"), "world_bg": true, "width": 1136.3, "edge_trains": true,
 		"spawn_x": 30.0, "spawn_y": 322.5, "floor_y": 620.0, "height": 480.0,
 		"spawns": {"upper": Vector2(30.0, 138.0), "lower": Vector2(30.0, 322.5)},
+		"foreground": preload("res://assets/backgrounds/m1_city_edge_rails.png"),     # the terrace's railing and boxes
 		# The way on: dropping into the gap between the building and the wall on the right. Falling anywhere else: death.
 		"fall_exit": Rect2(684.0, 430.0, 178.5, 400.0), "death_zone": Rect2(-40.0, 430.0, 724.0, 400.0)},
 	# The alley with the footbridge: the exit is the alley going deep in the middle
-	{"texture": preload("res://assets/backgrounds/m1_alley.png"), "spawn_x": 600.0, "exit": Vector2(280, 360),
+	# Coming down the gap of section 4, she falls into this street from the sky, top right
+	{"texture": preload("res://assets/backgrounds/m1_alley.png"), "spawn_x": 600.0, "spawns": {"fall": Vector2(600.0, -30.0)}, "exit": Vector2(280, 360),
 		"track": {"near": Vector2(0, 688), "far": Vector2(1344, 688), "height": 280.0, "speed": 2900.0}},
 	# The residential building: its open door on the right is the way in
 	{"texture": preload("res://assets/backgrounds/m1_residential.png"), "spawn_x": 40.0, "exit": Vector2(492, 532), "goal": true},
@@ -245,7 +247,7 @@ func update_falls() -> void:
 	var room: Dictionary = ROOMS[current_room]
 	var feet = Vector2(player.global_position.x - room_start(current_room), player.get_feet_y())
 	if room.has("fall_exit") and room["fall_exit"].has_point(feet):
-		go_to_room(current_room + 1)
+		go_to_room(current_room + 1, "fall")
 	elif room.has("death_zone") and room["death_zone"].has_point(feet):
 		player.die()
 
